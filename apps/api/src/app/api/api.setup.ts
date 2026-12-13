@@ -1,4 +1,6 @@
+import { ERROR_CODE } from '@common/http/api-error-codes';
 import { EnvConfigService } from '@infra/config/config.service';
+import { AUTH_COOKIE } from '@modules/auth/auth.constants';
 import {
   BadRequestException,
   INestApplication,
@@ -12,11 +14,12 @@ import { ValidationError } from 'class-validator';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
-import { ERROR_CODE } from './errors/api-error-codes';
 import { formatValidationErrors } from './errors/validation-error.formatter';
 
+export const API_PREFIX = 'api';
+
 export const setupApiRouting = (app: NestExpressApplication): void => {
-  app.setGlobalPrefix('api');
+  app.setGlobalPrefix(API_PREFIX);
   app.enableVersioning({
     type: VersioningType.MEDIA_TYPE,
     key: 'v=',
@@ -77,6 +80,7 @@ export const createOpenApiDocument = (app: INestApplication): OpenAPIObject => {
       },
       'bearer',
     )
+    .addCookieAuth(AUTH_COOKIE.RefreshToken)
     .addSecurityRequirements('bearer')
     .setVersion('1.0')
     .build();

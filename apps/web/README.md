@@ -65,9 +65,9 @@ still check types before Vite bundles the app. Formatting and the Oxlint
 installation are maintained at the root. The root
 [Oxlint config](../../.oxlintrc.json) defines React and accessibility rules,
 import boundaries and generated-code exclusions. Run `pnpm api:generate` again
-after changing API DTOs during development. See the
-[shared API client guide](../../README.md#shared-api-client) for the one-off
-`OPENAPI_INPUT` override.
+after changing API DTOs during development. The
+[shared API client](../../README.md#shared-api-client) always uses the document
+exported by this workspace.
 
 ## Files screen
 

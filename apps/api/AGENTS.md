@@ -18,7 +18,7 @@
   `@ApiProperty` or `@ApiPropertyOptional` for enums and ambiguous nested types.
   Controller and method names determine SDK operation IDs. Check callers after
   renames, even if the URL stays the same.
-- Keep error codes and response shapes consistent with `src/app/api/errors`. Let
+- Keep error codes and response shapes consistent with `src/common/http`. Let
   `ApiExceptionFilter` normalize and log HTTP failures. Preserve context for
   unexpected failures without logging tokens, credentials or request bodies.
 

@@ -33,7 +33,7 @@ export class AuthController {
     return AuthResponseDto.from(authResponse);
   }
 
-  @Public()
+  @Public('cookie')
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(

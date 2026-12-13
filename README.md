@@ -93,17 +93,20 @@ enums, and `createClient` from `@starter/api-client`. Create a client with the
 app's Axios instance and API base URL, then pass it to each endpoint as
 `{ client }`. The app owns its session and transport configuration.
 
-`pnpm api:generate` regenerates the ignored SDK from the offline NestJS OpenAPI
-export. Add `@starter/api-client#sdk:generate` as a prerequisite for Turbo tasks
-that consume the SDK. Set `OPENAPI_INPUT` and run the package generator directly
-to use an alternate schema.
+`pnpm api:generate` runs Prisma Client generation, the offline NestJS OpenAPI
+export and Hey API in order. The only SDK input is
+`apps/api/.generated/openapi.json`. No API environment files, credentials,
+database, storage or running servers are needed after dependency setup.
 
 ```sh
-OPENAPI_INPUT=/absolute/path/to/openapi.json pnpm --filter @starter/api-client sdk:generate
+pnpm api:generate
+pnpm typecheck
 ```
 
-This replaces the local generated output. Run `pnpm api:generate --force` to
-restore the SDK from the repository API.
+Run these commands after changing a DTO, controller or public enum while a dev
+server is running. Add `@starter/api-client#sdk:generate` as a prerequisite for
+Turbo tasks that consume the SDK. Use `pnpm api:generate --force` to bypass the
+cache for diagnostics.
 
 ## Naming a new project
 
@@ -164,15 +167,14 @@ Complete and review one stage before starting the next.
 
 - Use the root `.node-version` for development and CI. The root `package.json`
   defines the supported Node range and pins pnpm through `packageManager`.
-- Turbo generates Prisma Client for the API tasks that need it. The API's
-  `postinstall` also supports direct Nest start commands. Prisma generation
-  works without database credentials or a running database.
+- Turbo generates Prisma Client for API tasks that need it. Before a direct Nest
+  start on a fresh checkout, run `pnpm --filter @starter/api db:generate`.
 - The source web's `ws` override is omitted because the resulting workspace
   dependency graph contains no `ws` package.
 - Web declares Ant Design Icons directly for pnpm's strict dependency layout.
 - The SDK package consumes an OpenAPI JSON document exported offline by Nest.
   Turbo generates the SDK and TanStack route tree before web tasks that use
-  them. These artifacts and Prisma Client are ignored by Git.
+  them. Prisma Client, the OpenAPI document and the SDK are ignored by Git.
 - Preserve each application's working-directory assumptions and local
   environment loading. Keep backend and frontend compiler/module configurations
   separate.
@@ -252,17 +254,13 @@ pnpm exec turbo run dev build lint typecheck --dry=json
 - Added API-specific Turbo environment passthrough for the existing runtime
   configuration and Prisma build hook. Root caching remains disabled.
 
-For this migration, dependencies were installed with
-`pnpm install --frozen-lockfile --ignore-scripts`. Dependency lifecycle scripts
-have not been enabled or validated. Prisma client generation was run separately
-with temporary placeholder database settings; no database connection or
-migration was performed. For a normal local setup, configure the API environment
-in `apps/api` before generating the client or building:
+Install dependencies from the root. Turbo prepares Prisma Client before API
+checks. Only runtime and database operations require application settings.
 
 ```sh
-pnpm --filter ./apps/api run db:generate
+pnpm install --frozen-lockfile --ignore-scripts
 pnpm typecheck --filter=@starter/api
-pnpm --filter ./apps/api run lint
+pnpm lint --filter=@starter/api
 ```
 
 Type checks do not emit JavaScript or incremental cache files. API startup also

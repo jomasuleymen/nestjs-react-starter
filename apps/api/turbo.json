@@ -33,7 +33,7 @@
       ]
     },
     "db:generate": {
-      "inputs": ["package.json", "prisma.config.ts", "prisma/**/*.prisma"],
+      "inputs": ["package.json", "prisma.generate.config.ts", "prisma/**/*.prisma"],
       "outputs": ["src/generated/prisma/**"]
     },
     "openapi:generate": {

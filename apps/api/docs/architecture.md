@@ -85,6 +85,17 @@ decorators and request-user types from `@modules/auth`.
 the `ObjectStorage` injection token, so application services do not depend on
 AWS SDK types or translate AWS errors directly.
 
+## OpenAPI
+
+The HTTP bootstrap and the offline exporter share `setupApiRouting` and
+`createOpenApiDocument`. Both use the Nest Swagger compiler plugin. OpenAPI
+documents successful responses only. The exception filter still uses the error
+DTO and codes in `src/common/http`.
+
+Bearer authentication is the default. `@Public()` documents anonymous access.
+`@Public('cookie')` documents the refresh cookie and still bypasses the bearer
+guard. The refresh handler and service must validate that cookie.
+
 ## Configuration
 
 - Environment precedence is `process.env > .env.local > .env`.
