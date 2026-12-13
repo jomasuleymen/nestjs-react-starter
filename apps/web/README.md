@@ -19,12 +19,12 @@ restores the session when the app starts without an access token.
 ## Local development
 
 Run commands from the monorepo root with Node.js 24 and the pinned pnpm version.
-Configure the API using [its setup guide](../api/README.md) first, including an
-existing account, database, Redis, and S3 bucket/application credentials.
+To start the web app alone, run the following commands. Turbo generates the SDK
+and route tree without a running API.
 
 ```sh
 pnpm install --frozen-lockfile --ignore-scripts
-pnpm dev
+pnpm dev --filter=@starter/web
 ```
 
 Open `http://localhost:5173`. Vite proxies `/api` to `http://localhost:3000`, so
@@ -40,32 +40,29 @@ Direct browser uploads require bucket CORS: allow `http://localhost:5173`, the
 configured. Its endpoint must be reachable by the browser, not just by Docker
 containers.
 
-To run only the frontend with an existing API:
-
-```sh
-pnpm dev --filter=@starter/web
-```
+For sign-in and file operations, configure the API using
+[its setup guide](../api/README.md) and use an existing account. Run `pnpm dev`
+from the root to start HTTP and web together.
 
 ## Generated code and checks
 
 Run from the monorepo root:
 
 ```sh
-pnpm api:generate
+pnpm generate
 pnpm lint --filter=@starter/web
 pnpm typecheck --filter=@starter/web
 pnpm build --filter=@starter/web
 ```
 
 Turbo exports OpenAPI from Nest to `apps/api/.generated/openapi.json` and
-generates the workspace SDK and route tree before web tasks that need them.
-Direct app scripts bypass generation; use them once prerequisites exist. Type
-checking uses `tsc --noEmit` for browser and tooling code separately. Builds
-still check types before Vite bundles the app. Formatting and the Oxlint
-installation are maintained at the root. The root
-[Oxlint config](../../.oxlintrc.json) defines React and accessibility rules,
-import boundaries and generated-code exclusions. Run `pnpm api:generate` again
-after changing API DTOs during development. The
+generates the workspace SDK and route tree before web tasks that need them. The
+root build runs type checking for browser and tooling code before Vite. The
+direct package command `pnpm --filter @starter/web build` runs Vite alone and
+skips generation and type checking. Formatting and the Oxlint installation are
+maintained at the root. The root [Oxlint config](../../.oxlintrc.json) defines
+React and accessibility rules, import boundaries and generated-code exclusions.
+Run `pnpm api:generate` again after changing API DTOs during development. The
 [shared API client](../../README.md#shared-api-client) always uses the document
 exported by this workspace.
 
@@ -98,5 +95,5 @@ Local verification completed on 2026-11-04:
 
 The existing Ant Design chunk exceeds Vite's 500 kB warning threshold. Route
 generation also emits a tool circular-dependency warning. Neither blocks the
-checks. Production hosting, fresh-machine setup, Docker packaging, and CI/CD
-remain later stages.
+checks. See the [root guide](../../README.md#clean-checkout) for current CI and
+installation instructions.

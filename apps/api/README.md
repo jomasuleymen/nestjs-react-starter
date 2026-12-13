@@ -6,9 +6,10 @@ NestJS modular monolith with separate API and background entrypoints.
 
 ```bash
 pnpm install --frozen-lockfile --ignore-scripts
+pnpm check
 ```
 
-Run installation from the monorepo root. Prisma Client and the OpenAPI export
+Run both commands from the monorepo root. Prisma Client and the OpenAPI export
 can be generated without API runtime configuration or services. Run
 `pnpm exec turbo run openapi:generate --filter=@starter/api` to write the schema
 to `apps/api/.generated/openapi.json`, or `pnpm api:generate` to also refresh
@@ -73,8 +74,8 @@ provisioning, and limits. No database migrations were run by the agent.
 
 ```bash
 pnpm dev
-BACKGROUND_ROLE=worker BACKGROUND_JOBS=files pnpm --filter ./apps/api run start:background:dev
-BACKGROUND_ROLE=scheduler BACKGROUND_JOBS=files pnpm --filter ./apps/api run start:background:dev
+BACKGROUND_ROLE=worker BACKGROUND_JOBS=files pnpm dev:background
+BACKGROUND_ROLE=scheduler BACKGROUND_JOBS=files pnpm dev:background
 ```
 
 Run these commands from the monorepo root. An empty or missing `BACKGROUND_JOBS`
@@ -107,7 +108,9 @@ entrypoints remain `dist/main.js` and `dist/background.js`. OpenAPI export uses
 
 Run `pnpm format` or `pnpm format:check` from the root; formatting is not an app
 task. Database commands use the `db:*` prefix (`db:generate`, `db:migrate`,
-`db:deploy`, `db:seed`, `db:studio`, `db:validate`, `db:reset`).
+`db:deploy`, `db:studio`, `db:validate`, `db:reset`). The `db:seed` script calls
+Prisma, but `prisma.config.ts` has no seed command configured. No administrator
+is provisioned automatically.
 
 The root [Oxlint config](../../.oxlintrc.json) defines the API's Node
 environment and excludes generated code.

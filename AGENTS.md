@@ -24,6 +24,12 @@ touch.
 
 ## Verification
 
+For a clean checkout, follow CI from the root with
+`pnpm install --frozen-lockfile --ignore-scripts` and `pnpm check`. Respect
+installation approvals. The check runs Prettier, lint, type checking and both
+builds. Turbo runs the generators. Use `pnpm generate` to prepare the IDE
+without building. Keep all four generated outputs out of Git.
+
 Use root scripts so Turbo runs generation dependencies. Verify isolation before
 running tasks that bootstrap Nest or access services. For one app, use
 `pnpm typecheck --filter=@starter/web` and `pnpm lint --filter=@starter/web`

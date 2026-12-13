@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "routes:generate": "tsr generate",
-    "build": "pnpm run typecheck && vite build",
+    "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
     "lint": "oxlint --type-aware --deny-warnings -c ../../.oxlintrc.json src/ vite.config.ts",

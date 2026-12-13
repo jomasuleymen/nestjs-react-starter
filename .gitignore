@@ -18,4 +18,5 @@ Thumbs.db
 /apps/api/.generated/
 /apps/api/src/generated/prisma/
 /apps/web/src/api/generated/
+/apps/web/src/routeTree.gen.ts
 /packages/api-client/src/generated/

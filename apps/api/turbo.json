@@ -15,6 +15,20 @@
         "S3_*"
       ]
     },
+    "start:background:dev": {
+      "dependsOn": ["db:generate"],
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "NODE_ENV",
+        "LOG_LEVEL",
+        "BACKGROUND_ROLE",
+        "BACKGROUND_JOBS",
+        "REDIS_*",
+        "DATABASE_*",
+        "S3_*"
+      ]
+    },
     "build": { "dependsOn": ["db:generate"] },
     "typecheck": { "dependsOn": ["db:generate"] },
     "lint": { "dependsOn": ["db:generate"] },

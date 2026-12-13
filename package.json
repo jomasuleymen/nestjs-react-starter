@@ -6,14 +6,17 @@
     "node": ">=24.15.0 <25"
   },
   "scripts": {
-    "dev": "turbo dev",
-    "build": "turbo build",
-    "lint": "turbo lint",
-    "typecheck": "turbo typecheck",
+    "dev": "turbo run dev",
+    "dev:background": "turbo run start:background:dev --filter=@starter/api",
+    "generate": "turbo run sdk:generate routes:generate",
+    "api:generate": "turbo run sdk:generate --filter=@starter/api-client",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "api:generate": "turbo sdk:generate --filter=@starter/api-client",
-    "db:seed": "turbo db:seed --filter=@starter/api",
+    "check": "pnpm format:check && turbo run lint typecheck build",
+    "db:seed": "turbo run db:seed --filter=@starter/api",
     "infra:up": "docker compose --env-file apps/api/.env -f compose.yaml up -d",
     "infra:down": "docker compose --env-file apps/api/.env -f compose.yaml down"
   },

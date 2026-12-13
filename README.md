@@ -1,8 +1,25 @@
 # NestJS React Starter
 
-Incremental NestJS/React monorepo starter. The API and frontend now retain
-authentication, files, and their infrastructure. Application folder layouts and
-retained feature behavior remain the reference for migration.
+NestJS API, React web app and generated TypeScript SDK in a pnpm workspace.
+
+## Clean checkout
+
+Use the Node version in [`.node-version`](.node-version) and the pnpm version in
+[`package.json`](package.json). Run from the repository root.
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm check
+```
+
+The first install needs access to the npm registry unless the store and package
+metadata are already cached. The check generates Prisma Client, OpenAPI, the SDK
+and the route tree. It requires no `.env`, databases, storage, containers or
+running API. All four generated outputs are ignored by Git.
+
+For development, `pnpm generate` prepares the editor without a full check. Start
+web alone with `pnpm dev --filter=@starter/web`. For sign-in and uploads, follow
+the [API setup](apps/api/README.md) and run `pnpm dev` instead.
 
 ## Source baseline
 
@@ -111,8 +128,9 @@ cache for diagnostics.
 ## Naming a new project
 
 - Set the repository name in the root `package.json` (currently `starter`).
-  Private package names such as `@starter/api` can stay generic; commands select
-  `./apps/api` instead of a package name.
+  Private package names such as `@starter/api` can stay generic. If you rename
+  them, update workspace dependencies, imports, Turbo tasks and filters
+  together.
 - Set `COMPOSE_PROJECT_NAME` in `apps/api/.env` to choose the Docker resource
   namespace. The default is `starter`; container names are derived by Compose.
   Changing this namespace does not rename existing volumes or move their data.
@@ -132,36 +150,15 @@ the [catalog](pnpm-workspace.yaml) and the [API](apps/api/package.json),
 manifests for exact versions. Review major upgrades separately from structural
 changes and verify the affected packages together.
 
-## Stages
+## Continuous integration
 
-Complete and review one stage before starting the next.
+[GitHub Actions](.github/workflows/ci.yml) runs the clean checkout commands on
+pull requests and pushes to `master`. It caches the pnpm store and uses a single
+Turbo graph for checks and builds. The job fails if installation or generation
+changes tracked files or leaves unexpected untracked files.
 
-1. **pnpm foundation (created).** Private root package, workspace definition,
-   package-manager pin, Node.js pin matching the API, and root ignore rules.
-2. **Turborepo (installed and configured).** Root commands delegate to
-   application scripts through Turbo. Validate application task execution after
-   the applications are present; configure caching during integration.
-3. **API template cleanup.** The API is in `apps/api`, with HTTP and background
-   entry points. Only auth and files remain; the Prisma schema is reduced to
-   `User`, `Session`, and `File`. Dependencies retain their imported versions.
-   Build and startup remain separate verification steps.
-4. **Web (implemented and verified locally).** Source routing, HTTP layer,
-   authentication UI, layouts, and Vite configuration are in `apps/web`. Only
-   auth, files, and the workspace remain. The client is regenerated against the
-   reduced API. Static checks, production build, and browser flows passed.
-5. **Integration.** Verify the existing web-to-API flow, authentication,
-   generated client workflow, and background tasks. Configure root task commands
-   around the existing application scripts. Check cache inputs and outputs
-   before trusting cached results.
-6. **Version refresh and starter handoff.** Review current stable dependency
-   versions and apply compatibility upgrades one at a time. Document environment
-   setup and local commands. Check setup from a fresh directory. Keep existing
-   features within the agreed template scope.
-7. **Docker.** Adapt the existing infrastructure configuration to the monorepo
-   and verify container packaging and startup. Choose frontend hosting here;
-   Nginx is outside the current plan.
-8. **CI, then CD.** Add automated checks and builds, then deployment for the
-   chosen environment. Configure personal settings and secrets at this stage.
+The workflow does not migrate databases, publish packages or deploy
+applications. Configure deployment separately for the target environment.
 
 ## Compatibility checkpoints
 
@@ -169,12 +166,7 @@ Complete and review one stage before starting the next.
   defines the supported Node range and pins pnpm through `packageManager`.
 - Turbo generates Prisma Client for API tasks that need it. Before a direct Nest
   start on a fresh checkout, run `pnpm --filter @starter/api db:generate`.
-- The source web's `ws` override is omitted because the resulting workspace
-  dependency graph contains no `ws` package.
 - Web declares Ant Design Icons directly for pnpm's strict dependency layout.
-- The SDK package consumes an OpenAPI JSON document exported offline by Nest.
-  Turbo generates the SDK and TanStack route tree before web tasks that use
-  them. Prisma Client, the OpenAPI document and the SDK are ignored by Git.
 - Preserve each application's working-directory assumptions and local
   environment loading. Keep backend and frontend compiler/module configurations
   separate.
@@ -185,16 +177,18 @@ Run from the repository root:
 
 ```sh
 pnpm dev
+pnpm generate
+pnpm api:generate
+pnpm check
 pnpm build
 pnpm lint
 pnpm typecheck
-pnpm api:generate
 pnpm format:check
-pnpm db:seed
 ```
 
-`pnpm format` applies the shared format. Formatting commands exist only at the
-root; use `pnpm typecheck` for type checks.
+`pnpm check` checks formatting, then runs lint, type checking and builds in one
+Turbo graph. Each shared prerequisite runs once. `pnpm format` applies the
+shared format.
 
 Database commands live in the API package:
 
@@ -208,74 +202,27 @@ pnpm --filter @starter/api db:studio
 `db:migrate` creates/applies development migrations; `db:reset` is destructive.
 These commands are manual, never part of install, dev, or CI.
 
-`pnpm db:seed` builds a standalone Nest entrypoint and creates an active admin
-from `SEED_ADMIN_LOGIN` and `SEED_ADMIN_PASSWORD` in `apps/api/.env` or the
-shell. Use a login of 3–50 characters and a password of at least 12 characters
-and at most 72 UTF-8 bytes. Login is trimmed and lowercased, matching
-authentication. The seed never updates existing accounts or passwords; it fails
-if the selected account is not an active admin. It requires the normal API
-environment and database schema, does not start HTTP/Redis/S3 clients, and never
-applies migrations. Turbo never caches it.
+The `db:seed` script invokes Prisma, but
+[`prisma.config.ts`](apps/api/prisma.config.ts) has no seed command. A clean
+installation does not create an administrator.
 
-API `dev` delegates to the HTTP watch command. Run the background roles
-separately as described in the [API guide](apps/api/README.md). Copy
+API `dev` delegates to the HTTP watch command. Run `pnpm dev:background` for
+each role separately as described in the [API guide](apps/api/README.md). Copy
 `apps/api/.env.example` to `apps/api/.env` and configure it before running
 `pnpm infra:up`. Use `pnpm infra:down` to stop the local infrastructure.
 
 `dev` is persistent and uncached. Turbo caches generation, builds, lint, and
 type checks locally. App task dependencies preserve the Prisma → OpenAPI → SDK
-generation chain and TanStack route generation. Shared compiler/lint/formatting
-configuration and frontend build environment files participate in the relevant
-cache keys. Production compilation preserves `apps/api/dist/main.js` and
-`apps/api/dist/background.js`.
+generation chain and TanStack route generation. The Oxlint configuration affects
+only lint. Web builds include `NODE_ENV`, `VITE_*` and Vite's production
+environment files in their cache keys. Production compilation preserves
+`apps/api/dist/main.js` and `apps/api/dist/background.js`.
 
 To inspect the task graph without running application commands:
 
 ```sh
 pnpm exec turbo run dev build lint typecheck --dry=json
 ```
-
-## API migration adjustments
-
-- Copied all 245 tracked source files, including the original project guidance,
-  docs, and Compose file. No nested Git metadata, installed dependencies,
-  ignored files, or private environment files were copied. Compose has not been
-  adapted or started; infrastructure work remains a later stage.
-- Replaced the copied npm lockfile with the shared root `pnpm-lock.yaml` after
-  importing it. All 83 original direct dependency versions were checked against
-  the source lockfile. Every workspace dependency version is present in either
-  the source npm lockfile or the existing root pnpm lockfile.
-- Added `dev` as an alias for `start:api:dev`; changed the `start` and
-  `prebuild` script calls from npm to pnpm without changing the commands they
-  delegate to.
-- Declared `@types/body-parser` `1.19.6` directly. It was already present
-  transitively in the source lockfile, but pnpm isolation exposed its missing
-  direct declaration during type checking.
-- Added API-specific Turbo environment passthrough for the existing runtime
-  configuration and Prisma build hook. Root caching remains disabled.
-
-Install dependencies from the root. Turbo prepares Prisma Client before API
-checks. Only runtime and database operations require application settings.
-
-```sh
-pnpm install --frozen-lockfile --ignore-scripts
-pnpm typecheck --filter=@starter/api
-pnpm lint --filter=@starter/api
-```
-
-Type checks do not emit JavaScript or incremental cache files. API startup also
-requires the services and settings described in its original docs; those have
-not been provisioned during this stage.
-
-## Current verification boundary
-
-Turbo `2.11.10` is installed as an exact root development dependency, and the
-workspace lockfile records the API dependencies. API client generation and
-static checks passed. The initial type check exposed the missing direct type
-dependency noted above; it passed after that declaration was added. Source
-comparison found 243 byte-identical files before the explicitly requested API
-template cleanup. That original migration comparison is historical; the API now
-intentionally differs from the source business application.
 
 ## API template scope
 
@@ -293,13 +240,11 @@ intentionally differs from the source business application.
   file.
 - Declare the existing logger's `colorette` dependency directly at the already
   resolved `2.0.20` version rather than depending on transitive hoisting.
-- The API package is named `@starter/api`; documented pnpm filters select its
-  directory so commands survive package renames. `file-job.contracts.ts` defines
-  queue payload contracts, not the removed business contracts domain.
+- The API package is named `@starter/api`. `file-job.contracts.ts` defines queue
+  payload contracts.
 
-This is a fresh-project schema, not a migration for an existing source database.
-The standalone `pnpm db:seed` command now provides initial admin provisioning.
-No database migrations or seed writes were run by the agent.
+This is a fresh-project schema. Existing databases need a separate migration
+plan.
 
 Cleanup verification passed: Prisma client generation and schema validation,
 TypeScript 6 checking without emit, lint without autofix, Turbo dry-run
@@ -315,5 +260,4 @@ Frontend setup, retained behavior, and verification are documented in
 [apps/web/README.md](apps/web/README.md). Start both apps with `pnpm dev` after
 configuring the API environment and local infrastructure.
 
-Dependency lifecycle scripts, production container packaging, and CI/CD remain
-separate stages. The original source repositories remain the fallback.
+Production container packaging and deployment depend on the target environment.

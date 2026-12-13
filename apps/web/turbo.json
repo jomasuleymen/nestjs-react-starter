@@ -7,8 +7,8 @@
       "passThroughEnv": ["VITE_*"]
     },
     "build": {
-      "dependsOn": ["@starter/api-client#sdk:generate", "routes:generate"],
-      "env": ["VITE_*"],
+      "dependsOn": ["typecheck"],
+      "env": ["NODE_ENV", "VITE_*"],
       "inputs": [
         "$TURBO_DEFAULT$",
         ".env",
@@ -17,10 +17,17 @@
         ".env.production.local"
       ]
     },
-    "typecheck": { "dependsOn": ["@starter/api-client#sdk:generate", "routes:generate"] },
-    "lint": { "dependsOn": ["@starter/api-client#sdk:generate", "routes:generate"] },
+    "typecheck": {
+      "dependsOn": ["@starter/api-client#sdk:generate", "routes:generate"],
+      "env": ["!VITE_*"]
+    },
+    "lint": {
+      "dependsOn": ["@starter/api-client#sdk:generate", "routes:generate"],
+      "env": ["!VITE_*"]
+    },
     "routes:generate": {
-      "inputs": ["package.json", "vite.config.ts", "src/routes/**"],
+      "inputs": ["package.json", "tsr.config.json", "src/routes/**"],
+      "env": ["!VITE_*"],
       "outputs": ["src/routeTree.gen.ts"]
     }
   }
