@@ -1,5 +1,10 @@
 import { EnvConfigService } from '@infra/config/config.service';
-import { BadRequestException, INestApplication, ValidationPipe, VersioningType } from '@nestjs/common';
+import {
+  BadRequestException,
+  INestApplication,
+  ValidationPipe,
+  VersioningType,
+} from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import bodyParser from 'body-parser';

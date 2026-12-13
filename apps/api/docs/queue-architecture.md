@@ -13,34 +13,33 @@ the monorepo root.
 it is absent or empty, every registered background domain starts.
 
 Run each background configuration as a separate deployment. The files worker
-uses `BACKGROUND_ROLE=worker BACKGROUND_JOBS=files`; the singleton scheduler uses
-`BACKGROUND_ROLE=scheduler BACKGROUND_JOBS=files`. Register a domain and its supported roles in
-`BackgroundModule` before using its name in `BACKGROUND_JOBS`.
+uses `BACKGROUND_ROLE=worker BACKGROUND_JOBS=files`; the singleton scheduler
+uses `BACKGROUND_ROLE=scheduler BACKGROUND_JOBS=files`. Register a domain and
+its supported roles in `BackgroundModule` before using its name in
+`BACKGROUND_JOBS`.
 
 ## Module Layout
 
 Each queue-backed domain should use this shape:
 
 - `<domain>.module.ts` owns HTTP controllers and synchronous domain providers.
-- `queue/<domain>-queue.module.ts` exports API-side producers. HTTP producers
-  should register queue-specific fail-fast Redis settings with
-  `BullModule.registerQueueAsync`; producers receive queues through
-  `@InjectQueue`.
-- `queue/<domain>-worker.module.ts` registers the BullMQ queue with persistent
-  worker settings and then registers processors.
+- `queue/<domain>-queue.module.ts` registers the queue and exports `BullModule`
+  so background services can use `@InjectQueue`.
+- `queue/<domain>-worker.module.ts` imports the queue and domain modules and
+  registers processors.
 - `queue/<domain>-scheduler.module.ts` imports the queue module and registers
-  repeatable jobs.
+  services that upsert schedules on bootstrap.
 - `queue/<domain>-job.contracts.ts` contains job names and payload types.
 
-Do not register processors in the HTTP module. Do not register repeatable jobs
-from producers. Producers only enqueue jobs; scheduler services own repeatable
-job bootstrap.
+Keep processors and schedulers out of HTTP modules. Add a producer only for
+on-demand jobs. HTTP producers need separate fail-fast Redis settings.
 
 ## Job Rules
 
 - Queue Redis must use `maxmemory-policy=noeviction`; the Compose service sets
   this explicitly and enables AOF persistence.
-- Give repeatable and idempotent jobs stable `jobId` values.
+- Give each schedule a stable scheduler ID. BullMQ generates the job ID for each
+  occurrence.
 - Handlers must be idempotent because BullMQ retries failed jobs and can rerun
   stalled jobs.
 - Persist business state in PostgreSQL before doing external side effects when
@@ -54,19 +53,33 @@ job bootstrap.
 
 ## Files Cleanup
 
-The scheduler registers the stable repeatable job `files:cleanup:v1`. The worker
-processes expired `PENDING` uploads and files in `DELETING` state. It marks a
-record `DELETED` only after the object is deleted or confirmed absent. Temporary
-object-storage failures leave the record in `DELETING` so a later run retries
-it.
+The scheduler calls `upsertJobScheduler` on the `files` queue with scheduler ID
+`files:cleanup:v1` and job name `files.cleanup`. New schedules start at the next
+quarter hour and repeat every 15 minutes. The worker reads current state from
+the database. The job needs no payload and inherits the queue's retry policy.
+
+The worker processes expired `PENDING` uploads and files in `DELETING` state. It
+marks a record `DELETED` only after the object is deleted or confirmed absent.
+Temporary object-storage failures leave the record in `DELETING` so a later run
+retries it.
+
+### Existing BullMQ 5 queues
+
+Fresh queues need no migration. The old `jobId` was an input to the v5 repeat
+key. Reusing its text as the scheduler ID does not remove the old definition.
+Before switching an existing queue to v6, stop the old scheduler and follow the
+[BullMQ migration guide](https://docs.bullmq.io/guide/migrations/migrate-from-v5-to-v6#migrating-legacy-repeatable-jobs)
+using a v5 client. Identify the old definition by queue, job name and interval.
+Create and verify the new schedule, then retire only the matching legacy
+definition. Check that only one cleanup schedule remains before starting v6
+workers. Application startup never deletes legacy schedules.
 
 ## Adding A Queue
 
 1. Add the queue name to the domain's job contracts.
 2. Add job names and payloads in `queue/<domain>-job.contracts.ts`.
-3. Add an API queue module and a fail-fast producer for enqueue operations.
-4. Register the BullMQ queue with persistent Redis settings in the worker
-   module.
+3. Register the background queue in its queue module.
+4. Add a separate fail-fast producer if HTTP requests enqueue jobs.
 5. Add processors and handlers to the worker module.
 6. Add a scheduler module only when repeatable jobs are required.
 7. Register worker and scheduler modules for the domain in `BackgroundModule`.

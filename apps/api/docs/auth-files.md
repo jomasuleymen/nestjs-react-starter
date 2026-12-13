@@ -18,10 +18,10 @@ during login and stores only client metadata. Refresh validates that the same
 session exists and never creates another session. Logout clears the browser
 cookie only.
 
-The template defines `USER` and `ADMIN` roles and retains the existing role guard
-and decorators. File ownership is enforced for both roles; admin status does not
-grant access to another user's files. Account registration and initial user
-provisioning are not included in this stage.
+The template defines `USER` and `ADMIN` roles and retains the existing role
+guard and decorators. File ownership is enforced for both roles; admin status
+does not grant access to another user's files. Account registration and initial
+user provisioning are not included in this stage.
 
 Access authentication verifies the JWT and loads the active user from
 PostgreSQL. Blocking a user therefore takes effect immediately instead of

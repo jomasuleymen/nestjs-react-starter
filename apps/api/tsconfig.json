@@ -1,10 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "noImplicitAny": true,
-    "strictNullChecks": true,
     "strictPropertyInitialization": false,
-    "useUnknownInCatchVariables": true,
 
     "target": "es2025",
     "lib": ["es2025"],
@@ -27,7 +24,6 @@
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
 
-    "forceConsistentCasingInFileNames": true,
     "noPropertyAccessFromIndexSignature": true,
 
     "paths": {
@@ -35,9 +31,7 @@
       "@common/*": ["./src/common/*"],
       "@generated/*": ["./src/generated/*"],
       "@infra/*": ["./src/infrastructure/*"],
-      "@modules/*": ["./src/modules/*"],
-
-      "@/*": ["./src/*"]
+      "@modules/*": ["./src/modules/*"]
     }
   },
 

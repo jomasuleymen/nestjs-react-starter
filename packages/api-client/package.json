@@ -10,11 +10,11 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "axios": "^1.21.1"
+    "axios": "catalog:"
   },
   "devDependencies": {
-    "@hey-api/openapi-ts": "^0.99.0",
-    "@types/node": "^26.6.6",
-    "typescript": "^6.0.3"
+    "@hey-api/openapi-ts": "0.99.0",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
   }
 }

@@ -3,5 +3,6 @@
   "compilerOptions": {
     "outDir": "./.generated/nest"
   },
-  "include": ["src/generate-openapi.ts"]
+  "include": ["src/generate-openapi.ts"],
+  "exclude": []
 }

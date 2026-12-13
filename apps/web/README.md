@@ -28,15 +28,17 @@ pnpm dev
 ```
 
 Open `http://localhost:5173`. Vite proxies `/api` to `http://localhost:3000`, so
-the frontend works without an `.env` file. To change origins, copy `.env.example`
-to `.env.local` inside this directory. `VITE_API_URL` is an origin, without `/api`;
-keep it empty for the local proxy. `VITE_API_PROXY_TARGET` configures Vite only.
-Never put credentials in `VITE_*` variables.
+the frontend works without an `.env` file. To change origins, copy
+`.env.example` to `.env.local` inside this directory. `VITE_API_URL` is an
+origin, without `/api`; keep it empty for the local proxy.
+`VITE_API_PROXY_TARGET` configures Vite only. Never put credentials in `VITE_*`
+variables.
 
 Direct browser uploads require bucket CORS: allow `http://localhost:5173`, the
 `PUT`, `GET`, and `HEAD` methods, and the signed upload headers, including
-`Content-Type` and `x-amz-checksum-sha256`. The current local bucket is configured.
-Its endpoint must be reachable by the browser, not just by Docker containers.
+`Content-Type` and `x-amz-checksum-sha256`. The current local bucket is
+configured. Its endpoint must be reachable by the browser, not just by Docker
+containers.
 
 To run only the frontend with an existing API:
 
@@ -57,15 +59,15 @@ pnpm build --filter=@starter/web
 
 Turbo exports OpenAPI from Nest to `apps/api/.generated/openapi.json` and
 generates the workspace SDK and route tree before web tasks that need them.
-Direct app scripts bypass generation; use them once prerequisites exist.
-Type checking uses `tsc --noEmit` for browser and tooling code separately.
-Builds still check types before Vite bundles the app. Formatting and the Oxlint
-installation are maintained at the root. This app's `.oxlintrc.json` extends the
-root baseline and owns its React/accessibility rules, import boundaries, and
-generated-code exclusions.
-Run `pnpm api:generate` again after changing API DTOs during development.
-See the [shared API client guide](../../README.md#shared-api-client) for the
-one-off `OPENAPI_INPUT` override.
+Direct app scripts bypass generation; use them once prerequisites exist. Type
+checking uses `tsc --noEmit` for browser and tooling code separately. Builds
+still check types before Vite bundles the app. Formatting and the Oxlint
+installation are maintained at the root. The root
+[Oxlint config](../../.oxlintrc.json) defines React and accessibility rules,
+import boundaries and generated-code exclusions. Run `pnpm api:generate` again
+after changing API DTOs during development. See the
+[shared API client guide](../../README.md#shared-api-client) for the one-off
+`OPENAPI_INPUT` override.
 
 ## Files screen
 
@@ -75,9 +77,9 @@ cancellation, and failed-upload cleanup. Completed uploads can be downloaded or
 deleted. Failed deletion keeps the row and displays the API error.
 
 The displayed list belongs to the mounted page. Reloading or leaving the page
-clears the list without deleting server files. The API has no file-list endpoint;
-this step does not add one. Supported types are PDF, Word, Excel, JPEG, PNG, and
-WebP; the existing frontend size limit is 50 MB.
+clears the list without deleting server files. The API has no file-list
+endpoint; this step does not add one. Supported types are PDF, Word, Excel,
+JPEG, PNG, and WebP; the existing frontend size limit is 50 MB.
 
 ## Verification
 

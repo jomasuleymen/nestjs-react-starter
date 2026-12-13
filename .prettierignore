@@ -3,6 +3,9 @@ dist
 coverage
 .turbo
 .generated
+.env
+.env.*
+!.env.example
 *.tsbuildinfo
 *.log
 pnpm-lock.yaml

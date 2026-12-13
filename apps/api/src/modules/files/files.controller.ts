@@ -26,10 +26,12 @@ export class FilesController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: CreateUploadDto,
   ): Promise<UploadUrlResponseDto> {
-    // oxlint-disable-next-line typescript/no-misused-spread -- The validated DTO is passed as plain data.
     const upload = await this.filesService.createUpload({
       ownerUserId: user.id,
-      ...dto,
+      originalName: dto.originalName,
+      contentType: dto.contentType,
+      sizeBytes: dto.sizeBytes,
+      checksumSha256: dto.checksumSha256,
     });
 
     return UploadUrlResponseDto.from(upload);
