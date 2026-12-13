@@ -1,88 +1,40 @@
-## Tech Stack
+# NestJS API
 
-### Backend
+## HTTP contracts and access
 
-- **Runtime**: Node.js, TypeScript (strict mode)
-- **Framework**: NestJS 11
-- **Database**: PostgreSQL (source of truth), Prisma
-- **Queue**: Redis, BullMQ (file cleanup)
-- **Validation**: class-validator, class-transformer
-- **Logging**: Pino (nestjs-pino)
-- **Auth**: JWT, Throttler
+- Keep controllers in `src/modules/<feature>` thin. Use services for business
+  rules and `src/infrastructure` for database, configuration, logging and
+  queues. Follow `src/modules/files/files.controller.ts` for a
+  request-to-response example.
+- Authentication and role guards run globally. Use `@Public()` only for
+  intentionally anonymous endpoints. It bypasses both guards. Use `@Roles(...)`
+  for role restrictions and verify resource ownership in the service using the
+  identity from `@CurrentUser()`.
+- Use concrete request and response DTO classes. Validate input with
+  `class-validator` and explicit pipes for scalar parameters. Preserve the
+  global `ValidationPipe` in `src/app/api/api.setup.ts`, including rejection of
+  unknown fields.
+- Let the `@nestjs/swagger` compiler plugin infer DTO properties. Specify
+  `@ApiProperty` or `@ApiPropertyOptional` for enums and ambiguous nested types.
+  Controller and method names determine SDK operation IDs. Check callers after
+  renames, even if the URL stays the same.
+- Keep error codes and response shapes consistent with `src/app/api/errors`. Let
+  `ApiExceptionFilter` normalize and log HTTP failures. Preserve context for
+  unexpected failures without logging tokens, credentials or request bodies.
 
----
+## Data and background work
 
-## Core Principles
+- Use Prisma ORM only. Do not write raw SQL, run Prisma migrations or reset the
+  database. For schema changes in `prisma/models`, use
+  `pnpm --filter @starter/api db:validate` and
+  `pnpm --filter @starter/api db:generate` from the repo root. Report any
+  migration still required.
+- Select only needed fields and batch related reads to avoid N+1 queries. Use
+  async/await and keep related writes atomic.
+- HTTP and BullMQ run separately (`src/main.ts` and `src/background.ts`). For
+  file jobs, check the contracts, producer, scheduler and worker together in
+  `src/modules/files/queue`. Preserve repeat-job identity and safe retries.
 
-### Engineering Standards
-
-1. **Production-grade**: Scalable, maintainable, secure
-2. **Type-safety**: Strict TypeScript, explicit types
-3. **Modularity**: Cohesive modules, avoid God services
-4. **Clean Code**: SOLID, DRY, KISS—avoid overengineering
-
-### Code Review Posture
-
-- Challenge current approach with best practices
-- Identify risks, edge cases, improvement opportunities
-- **Never say "looks good"** without listing ≥3 actionable items
-
-## Common Commands
-
-```bash
-# Development
-pnpm run start:dev      # Watch mode
-pnpm run start:debug    # Debug mode
-
-# Production
-pnpm run build
-pnpm run start:prod
-
-# Quality
-pnpm run lint            # Check
-pnpm run lint:fix        # Auto-fix
-pnpm -w run format       # Format the monorepo
-pnpm run typecheck       # TypeScript (tsc --noEmit)
-
-# Database
-docker compose up -d    # Start PostgreSQL + Redis
-```
-
----
-
-## Code Patterns
-
-### Swagger DTOs
-
-- `nestjs/swagger` compiler plugin is enabled
-- Use concrete classes for controller request/response DTOs; avoid
-  interfaces/types for API contracts
-- The compiler already infers most DTO fields automatically
-- Add `@ApiProperty`/`@ApiPropertyOptional` explicitly for enums and for cases
-  the compiler cannot infer safely (for example nested response metadata you
-  expose via `@ApiOkResponse`)
-
-## Anti-Patterns to Avoid
-
-1. **God Services** – Keep modules focused
-2. **Anemic Domain Models** – Entities should have behavior
-3. **Magic Strings** – Use enums/constants
-4. **Silent Failures** – Always log errors with context
-5. **Unvalidated Input** – Every controller needs a DTO
-6. **N+1 Queries** – Use `relations` or explicit joins
-7. **Overfetching** – Use `select` to limit columns
-8. **Raw `.then()` Chains** – Use async/await
-9. dont write raw sql files. only prisma orm.
-10. dont run prisma mirgrations,
-
----
-
-## Plan Mode
-
-- Make the plan extremely concise. Sacrifice grammar for the sake of concision.
-- At the end of each plan, give me a list of unresolved questions to answer, if
-  any.
-
-## Working Preferences
-
-- Never add or modify tests unless explicitly requested.
+Keep plans short and end with any unresolved questions. In reviews, give
+evidence for each issue, explain its impact and suggest a fix. If no issues are
+supported, state what you checked and any remaining gaps.
