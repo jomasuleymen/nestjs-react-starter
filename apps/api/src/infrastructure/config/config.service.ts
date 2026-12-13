@@ -1,28 +1,35 @@
-import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import ms from 'ms';
 import { EnvEnvironment, PinoLogLevel } from './config.constants';
 import { EnvironmentVariables } from './config.validation';
 
-@Injectable()
 export class EnvConfigService {
-  constructor(private readonly configService: ConfigService<EnvironmentVariables, true>) {}
+  constructor(private readonly config: Readonly<EnvironmentVariables>) {}
+
+  private required<K extends keyof EnvironmentVariables>(
+    key: K,
+  ): NonNullable<EnvironmentVariables[K]> {
+    const value = this.config[key];
+    if (value === undefined) {
+      throw new Error(`Missing configuration for ${key}`);
+    }
+    return value;
+  }
 
   /* GENERAL APPLICATION SETTINGS */
   getNodeEnv(): EnvEnvironment {
-    return this.configService.getOrThrow('NODE_ENV', { infer: true });
+    return this.required('NODE_ENV');
   }
 
   getPort(): number {
-    return this.configService.getOrThrow('PORT', { infer: true });
+    return this.required('PORT');
   }
 
   getCorsEnabled(): boolean {
-    return this.configService.getOrThrow('CORS_ENABLED', { infer: true });
+    return this.required('CORS_ENABLED');
   }
 
   getCorsOrigins(): string[] | undefined {
-    const value = this.configService.get('CORS_ORIGINS', { infer: true });
+    const value = this.config.CORS_ORIGINS;
 
     if (!value) {
       return undefined;
@@ -35,37 +42,33 @@ export class EnvConfigService {
   }
 
   getLogLevel(): PinoLogLevel {
-    return this.configService.getOrThrow('LOG_LEVEL', { infer: true });
+    return this.required('LOG_LEVEL');
   }
 
   /* JWT SETTINGS */
   getJwtAccessSecret(): string {
-    return this.configService.getOrThrow('JWT_ACCESS_SECRET', { infer: true });
+    return this.required('JWT_ACCESS_SECRET');
   }
 
   getJwtRefreshSecret(): string {
-    return this.configService.getOrThrow('JWT_REFRESH_SECRET', { infer: true });
+    return this.required('JWT_REFRESH_SECRET');
   }
 
   getJwtAccessTokenTtlSeconds(): number {
-    const value = this.configService.getOrThrow('JWT_ACCESS_TOKEN_TTL', {
-      infer: true,
-    });
+    const value = this.required('JWT_ACCESS_TOKEN_TTL');
 
     return Math.floor(ms(value as ms.StringValue) / ms('1s'));
   }
 
   getJwtRefreshTokenTtlSeconds(): number {
-    const value = this.configService.getOrThrow('JWT_REFRESH_TOKEN_TTL', {
-      infer: true,
-    });
+    const value = this.required('JWT_REFRESH_TOKEN_TTL');
 
     return Math.floor(ms(value as ms.StringValue) / ms('1s'));
   }
 
   /* SWAGGER SETTINGS */
   getSwaggerEnabled(): boolean {
-    return this.configService.getOrThrow('SWAGGER_ENABLED', { infer: true });
+    return this.required('SWAGGER_ENABLED');
   }
 
   /* DATABASE SETTINGS */
@@ -80,70 +83,68 @@ export class EnvConfigService {
   }
 
   getDatabaseHost(): string {
-    return this.configService.getOrThrow('DATABASE_HOST', { infer: true });
+    return this.required('DATABASE_HOST');
   }
 
   getDatabasePort(): number {
-    return this.configService.getOrThrow('DATABASE_PORT', { infer: true });
+    return this.required('DATABASE_PORT');
   }
 
   getDatabaseUser(): string {
-    return this.configService.getOrThrow('DATABASE_USER', { infer: true });
+    return this.required('DATABASE_USER');
   }
 
   getDatabasePassword(): string {
-    return this.configService.getOrThrow('DATABASE_PASSWORD', { infer: true });
+    return this.required('DATABASE_PASSWORD');
   }
 
   getDatabaseName(): string {
-    return this.configService.getOrThrow('DATABASE_NAME', { infer: true });
+    return this.required('DATABASE_NAME');
   }
 
   getDatabaseLogging(): boolean {
-    return this.configService.getOrThrow('DATABASE_LOGGING', { infer: true });
+    return this.required('DATABASE_LOGGING');
   }
 
   /* QUEUE SETTINGS */
   getRedisHost(): string {
-    return this.configService.getOrThrow('REDIS_HOST', { infer: true });
+    return this.required('REDIS_HOST');
   }
 
   getRedisPort(): number {
-    return this.configService.getOrThrow('REDIS_PORT', { infer: true });
+    return this.required('REDIS_PORT');
   }
 
   getRedisPassword(): string | undefined {
-    return this.configService.get('REDIS_PASSWORD', { infer: true });
+    return this.config.REDIS_PASSWORD;
   }
 
   /* S3 SETTINGS */
   getS3Endpoint(): string {
-    return this.configService.getOrThrow('S3_ENDPOINT', { infer: true });
+    return this.required('S3_ENDPOINT');
   }
 
   getS3PublicEndpoint(): string {
-    return this.configService.getOrThrow('S3_PUBLIC_ENDPOINT', { infer: true });
+    return this.required('S3_PUBLIC_ENDPOINT');
   }
 
   getS3Bucket(): string {
-    return this.configService.getOrThrow('S3_BUCKET', { infer: true });
+    return this.required('S3_BUCKET');
   }
 
   getS3Region(): string {
-    return this.configService.getOrThrow('S3_REGION', { infer: true });
+    return this.required('S3_REGION');
   }
 
   getS3AccessKey(): string {
-    return this.configService.getOrThrow('S3_ACCESS_KEY', { infer: true });
+    return this.required('S3_ACCESS_KEY');
   }
 
   getS3SecretKey(): string {
-    return this.configService.getOrThrow('S3_SECRET_KEY', { infer: true });
+    return this.required('S3_SECRET_KEY');
   }
 
   getS3ForcePathStyle(): boolean {
-    return this.configService.getOrThrow('S3_FORCE_PATH_STYLE', {
-      infer: true,
-    });
+    return this.required('S3_FORCE_PATH_STYLE');
   }
 }

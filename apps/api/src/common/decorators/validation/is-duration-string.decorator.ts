@@ -7,7 +7,7 @@ export function IsDurationString(validationOptions?: ValidationOptions): Propert
       name: 'isDurationString',
       validator: {
         validate: (value: unknown): boolean => {
-          if (typeof value !== 'string') {
+          if (typeof value !== 'string' || !value) {
             return false;
           }
 

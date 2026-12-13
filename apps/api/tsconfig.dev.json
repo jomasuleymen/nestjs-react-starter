@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "outDir": "./.generated/http"
+  },
+  "include": ["src/main.ts", "env.d.ts"]
+}

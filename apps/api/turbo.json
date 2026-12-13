@@ -12,7 +12,6 @@
         "JWT_*",
         "SWAGGER_ENABLED",
         "DATABASE_*",
-        "REDIS_*",
         "S3_*"
       ]
     },

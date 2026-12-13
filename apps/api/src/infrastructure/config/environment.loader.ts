@@ -1,25 +1,13 @@
 import { config } from 'dotenv';
 import { EnvEnvironment } from './config.constants';
 
-const ENV_FILE_PATHS = ['.env.local', '.env'];
-
-let isEnvironmentLoaded = false;
-
 export const loadEnvironment = (): void => {
-  if (isEnvironmentLoaded) {
-    return;
-  }
-
   config({
-    path: ENV_FILE_PATHS,
+    path: ['.env.local', '.env'],
     override: false,
     quiet: true,
   });
-  isEnvironmentLoaded = true;
 };
 
-export const isProductionEnvironment = (): boolean => {
-  loadEnvironment();
-
-  return process.env['NODE_ENV'] === EnvEnvironment.Production;
-};
+export const isProductionEnvironment = (): boolean =>
+  process.env['NODE_ENV']?.trim() === EnvEnvironment.Production;

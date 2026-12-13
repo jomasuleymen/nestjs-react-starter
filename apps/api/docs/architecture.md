@@ -89,10 +89,13 @@ AWS SDK types or translate AWS errors directly.
 
 - Environment precedence is `process.env > .env.local > .env`.
 - `environment.loader.ts` is the only component that reads env files.
-- `ConfigModule` validates and caches the loaded environment once at startup.
-- Application code accesses configuration through `EnvConfigService`; direct
-  `process.env` access is limited to bootstrap/background selection.
-- Defaults live only in `EnvironmentVariables`; config getters do not repeat
-  them.
+- HTTP and background entrypoints load the environment before startup. The
+  background entrypoint then selects the role and jobs.
+- `InfrastructureModule.register` validates the selected schemas in a provider
+  factory. `EnvConfigService` reads the frozen result. Defaults live in the
+  schemas. Nest preview skips the factory.
+- Auth and files import `PrismaModule` directly. HTTP does not require Redis.
+  The files worker uses PostgreSQL, S3 and Redis. The scheduler only needs
+  Redis.
 - Production secrets must be injected by the deployment environment and must not
   be committed or baked into the application image.

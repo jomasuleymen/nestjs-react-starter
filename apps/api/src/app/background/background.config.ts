@@ -37,6 +37,10 @@ const parseJobs = (role: BackgroundRole, value?: string): BackgroundJob[] => {
         .filter(Boolean),
     ),
   ];
+  if (!jobs.length) {
+    throw new Error('BACKGROUND_JOBS must contain at least one job name');
+  }
+
   const unknownJobs = jobs.filter((job) => !BACKGROUND_JOBS.has(job as BackgroundJob));
 
   if (unknownJobs.length > 0) {

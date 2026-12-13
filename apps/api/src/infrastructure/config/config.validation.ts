@@ -1,6 +1,9 @@
+import 'reflect-metadata';
 import { ToBoolean } from '@common/decorators/transform/to-boolean.decorator';
-import { IsDurationString } from '@common/decorators/validation/is-duration-string.decorator';
-import { plainToInstance, Transform, Type } from 'class-transformer';
+import { TrimString } from '@common/decorators/transform/trim-string.decorator';
+import type { AuthEnvironment } from '@modules/auth/auth.environment';
+import type { StorageEnvironment } from '@modules/files/object-storage/storage.environment';
+import { ClassConstructor, plainToInstance, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsEnum,
@@ -9,27 +12,28 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  IsUrl,
   Matches,
   Max,
   Min,
-  MinLength,
   validateSync,
 } from 'class-validator';
 import { EnvEnvironment, PINO_LOG_LEVEL, PinoLogLevel } from './config.constants';
 
-const TrimString = () =>
-  Transform(({ value }) => (typeof value === 'string' ? value.trim() : value));
-
-const HAS_NON_WHITESPACE = /\S/;
-
-export class EnvironmentVariables {
-  // General Application Settings
+export class AppEnvironment {
   @TrimString()
   @IsEnum(EnvEnvironment)
   @IsOptional()
   NODE_ENV: EnvEnvironment = EnvEnvironment.Development;
+}
 
+export class LoggingEnvironment {
+  @TrimString()
+  @IsIn(Object.values(PINO_LOG_LEVEL))
+  @IsOptional()
+  LOG_LEVEL: PinoLogLevel = PINO_LOG_LEVEL.Info;
+}
+
+export class HttpEnvironment {
   @Type(() => Number)
   @IsInt()
   @Min(1)
@@ -46,43 +50,13 @@ export class EnvironmentVariables {
   @IsOptional()
   CORS_ORIGINS?: string;
 
-  @TrimString()
-  @IsIn(Object.values(PINO_LOG_LEVEL))
-  @IsOptional()
-  LOG_LEVEL: PinoLogLevel = PINO_LOG_LEVEL.Info;
-
-  // JWT Settings
-  @IsString()
-  @IsNotEmpty()
-  @MinLength(32)
-  @Matches(HAS_NON_WHITESPACE)
-  JWT_ACCESS_SECRET: string;
-
-  @IsString()
-  @IsNotEmpty()
-  @MinLength(32)
-  @Matches(HAS_NON_WHITESPACE)
-  JWT_REFRESH_SECRET: string;
-
-  @TrimString()
-  @IsString()
-  @IsNotEmpty()
-  @IsDurationString()
-  JWT_ACCESS_TOKEN_TTL: string;
-
-  @TrimString()
-  @IsString()
-  @IsNotEmpty()
-  @IsDurationString()
-  JWT_REFRESH_TOKEN_TTL: string;
-
-  // Swagger Settings
   @ToBoolean()
   @IsBoolean()
   @IsOptional()
   SWAGGER_ENABLED: boolean = false;
+}
 
-  // Database Settings
+export class DatabaseEnvironment {
   @TrimString()
   @IsString()
   @IsNotEmpty()
@@ -101,7 +75,7 @@ export class EnvironmentVariables {
 
   @IsString()
   @IsNotEmpty()
-  @Matches(HAS_NON_WHITESPACE)
+  @Matches(/\S/)
   DATABASE_PASSWORD: string;
 
   @TrimString()
@@ -113,8 +87,9 @@ export class EnvironmentVariables {
   @IsBoolean()
   @IsOptional()
   DATABASE_LOGGING: boolean = false;
+}
 
-  // Queue Settings
+export class QueueEnvironment {
   @TrimString()
   @IsString()
   @IsNotEmpty()
@@ -128,71 +103,46 @@ export class EnvironmentVariables {
 
   @IsString()
   @IsOptional()
-  @Matches(HAS_NON_WHITESPACE)
+  @Matches(/\S/)
   REDIS_PASSWORD?: string;
-
-  // S3 Settings
-  @TrimString()
-  @IsString()
-  @IsNotEmpty()
-  @IsUrl({ require_protocol: true, require_tld: false })
-  S3_ENDPOINT: string;
-
-  @TrimString()
-  @IsString()
-  @IsNotEmpty()
-  @IsUrl({ require_protocol: true, require_tld: false })
-  S3_PUBLIC_ENDPOINT: string;
-
-  @TrimString()
-  @IsString()
-  @IsNotEmpty()
-  S3_BUCKET: string;
-
-  @TrimString()
-  @IsString()
-  @IsNotEmpty()
-  S3_REGION: string = 'us-east-1';
-
-  @IsString()
-  @IsNotEmpty()
-  @Matches(HAS_NON_WHITESPACE)
-  S3_ACCESS_KEY: string;
-
-  @IsString()
-  @IsNotEmpty()
-  @Matches(HAS_NON_WHITESPACE)
-  S3_SECRET_KEY: string;
-
-  @ToBoolean()
-  @IsBoolean()
-  @IsOptional()
-  S3_FORCE_PATH_STYLE: boolean = true;
 }
 
-export function validate(config: Record<string, unknown>): EnvironmentVariables {
-  const validatedConfig = plainToInstance(EnvironmentVariables, config);
+export type EnvironmentVariables = Partial<
+  AppEnvironment &
+    LoggingEnvironment &
+    HttpEnvironment &
+    AuthEnvironment &
+    DatabaseEnvironment &
+    QueueEnvironment &
+    StorageEnvironment
+>;
 
-  const errors = validateSync(validatedConfig, {
-    skipMissingProperties: false,
-    whitelist: true,
-    forbidUnknownValues: true,
-    validationError: {
-      target: false,
-      value: false,
-    },
-  });
+export type EnvironmentSchema = ClassConstructor<EnvironmentVariables>;
 
-  if (errors.length > 0) {
-    const errorMessages = errors
-      .map((error) => {
-        const messages = Object.values(error.constraints ?? {}).join(', ');
+export function validate(
+  config: NodeJS.ProcessEnv,
+  schemas: readonly EnvironmentSchema[],
+): Readonly<EnvironmentVariables> {
+  const errors: string[] = [];
+  const values: EnvironmentVariables = {};
 
-        return `${error.property}: ${messages}`;
-      })
-      .join(', ');
-    throw new Error(`Environment validation failed: ${errorMessages}`);
+  const activeSchemas: EnvironmentSchema[] = [AppEnvironment, LoggingEnvironment, ...schemas];
+  for (const schema of activeSchemas) {
+    const section = plainToInstance(schema, config);
+    const failures = validateSync(section, {
+      whitelist: true,
+      forbidUnknownValues: true,
+      validationError: { target: false, value: false },
+    });
+    for (const failure of failures) {
+      const messages = Object.values(failure.constraints ?? {}).join(', ');
+      errors.push(`${failure.property}: ${messages}`);
+    }
+    Object.assign(values, section);
   }
 
-  return Object.freeze(validatedConfig);
+  if (errors.length > 0) {
+    throw new Error(`Environment validation failed: ${errors.join(', ')}`);
+  }
+  return Object.freeze(values);
 }
