@@ -3,6 +3,6 @@
   "categories": { "correctness": "error" },
   "plugins": ["typescript", "import"],
   "options": { "typeAware": true },
-  "ignorePatterns": ["**/dist/**"],
+  "ignorePatterns": ["**/dist/**", "packages/api-client/src/generated/**"],
   "rules": { "typescript/no-floating-promises": "error" }
 }

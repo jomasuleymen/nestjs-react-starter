@@ -1,4 +1,4 @@
-import type { FileStatus } from '@api/generated/types.gen';
+import type { FileStatus } from '@starter/api-client';
 
 export type FileUploadPhase = 'completing' | 'hashing' | 'requesting' | 'uploading';
 

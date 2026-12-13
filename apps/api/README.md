@@ -9,7 +9,10 @@ pnpm install --frozen-lockfile --ignore-scripts
 ```
 
 Run installation from the monorepo root. Prisma Client and the OpenAPI export can
-be generated without API runtime configuration or services.
+be generated without API runtime configuration or services. Run
+`pnpm exec turbo run openapi:generate --filter=@starter/api` to write the schema
+to `apps/api/.generated/openapi.json`. The exporter uses `.env.example` and
+Nest preview mode.
 If you use a direct `start:*` command before running a Turbo task, run
 `pnpm --filter ./apps/api run db:generate` first.
 

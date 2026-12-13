@@ -1,0 +1,20 @@
+{
+  "name": "@starter/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "sdk:generate": "openapi-ts",
+    "lint": "oxlint --type-aware --deny-warnings -c ../../.oxlintrc.json src/ openapi-ts.config.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "axios": "^1.21.1"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "^0.99.0",
+    "@types/node": "^26.6.6",
+    "typescript": "^6.0.3"
+  }
+}

@@ -18,3 +18,4 @@ Thumbs.db
 /apps/api/.generated/
 /apps/api/src/generated/prisma/
 /apps/web/src/api/generated/
+/packages/api-client/src/generated/

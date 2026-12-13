@@ -1,0 +1,12 @@
+{
+  "$schema": "../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "lint": { "dependsOn": ["sdk:generate"] },
+    "typecheck": { "dependsOn": ["sdk:generate"] },
+    "sdk:generate": {
+      "dependsOn": ["@starter/api#openapi:generate"],
+      "outputs": ["src/generated/**"]
+    }
+  }
+}

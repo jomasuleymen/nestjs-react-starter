@@ -6,14 +6,15 @@ Migrated from the reference frontend without changing its retained architecture:
 - `src/app`: composition, providers, navigation, and responsive layouts.
 - `src/routes`: thin routes, session guards, and permission checks.
 - `src/modules`: auth, files, and workspace.
-- `src/api/generated`: generated OpenAPI client; regenerate instead of editing.
-- `src/api/http`: Axios transport, in-memory access token, and refresh handling.
+- `@starter/api-client` — shared OpenAPI endpoint functions and types.
+- `src/api/http` — configured SDK client, Axios transport, token storage, and
+  refresh handling.
 - `src/shared`: business-neutral components, configuration, and theme state.
 
 The contracts, management, and admin business screens are excluded. Both `USER`
 and `ADMIN` can open the workspace and files. File ownership remains enforced by
-the API. Access tokens stay in memory; the refresh cookie restores the session
-after a reload. Only theme preferences and the logout signal use Web Storage.
+the API. The current token storage uses `localStorage`. The refresh cookie
+restores the session when the app starts without an access token.
 
 ## Local development
 
@@ -55,7 +56,7 @@ pnpm build --filter=@starter/web
 ```
 
 Turbo exports OpenAPI from Nest to `apps/api/.generated/openapi.json` and
-generates the SDK and route tree before root Turbo commands that need them.
+generates the workspace SDK and route tree before web tasks that need them.
 Direct app scripts bypass generation; use them once prerequisites exist.
 Type checking uses `tsc --noEmit` for browser and tooling code separately.
 Builds still check types before Vite bundles the app. Formatting and the Oxlint
@@ -63,8 +64,8 @@ installation are maintained at the root. This app's `.oxlintrc.json` extends the
 root baseline and owns its React/accessibility rules, import boundaries, and
 generated-code exclusions.
 Run `pnpm api:generate` again after changing API DTOs during development.
-For a one-off override, run `OPENAPI_INPUT=/path/to/openapi.json pnpm --filter
-./apps/web exec openapi-ts`. The normal Turbo workflow uses the local export.
+See the [shared API client guide](../../README.md#shared-api-client) for the
+one-off `OPENAPI_INPUT` override.
 
 ## Files screen
 

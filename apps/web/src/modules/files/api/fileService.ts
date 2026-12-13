@@ -1,13 +1,13 @@
-import axios from 'axios';
-
 import {
   filesCompleteUpload,
   filesCreateDownloadUrl,
   filesCreateUpload,
   filesDeleteFile,
-} from '@api/generated/sdk.gen';
-import type { FileResponseDto } from '@api/generated/types.gen';
-import { ApiError, normalizeApiError } from '@api/http';
+  type FileResponseDto,
+} from '@starter/api-client';
+import axios from 'axios';
+
+import { ApiError, apiClient, normalizeApiError } from '@api/http';
 
 import type {
   DeleteFileInput,
@@ -87,7 +87,7 @@ const reportProgress = (
 
 const cleanupFailedUpload = async (fileId: string): Promise<void> => {
   try {
-    await filesDeleteFile({ path: { id: fileId }, throwOnError: true });
+    await filesDeleteFile({ client: apiClient, path: { id: fileId }, throwOnError: true });
   } catch {
     // Preserve the upload error. Server-side cleanup handles stale pending files.
   }
@@ -119,6 +119,7 @@ export const uploadFile = async ({
         originalName: file.name,
         sizeBytes: file.size,
       },
+      client: apiClient,
       signal,
       throwOnError: true,
     });
@@ -138,6 +139,7 @@ export const uploadFile = async ({
 
     reportProgress(onProgress, { percent: 100, phase: 'completing' });
     const completeResponse = await filesCompleteUpload({
+      client: apiClient,
       path: { id: fileId },
       signal,
       throwOnError: true,
@@ -168,6 +170,7 @@ export const downloadFile = async ({
 }: DownloadFileInput): Promise<FileDownload> => {
   try {
     const response = await filesCreateDownloadUrl({
+      client: apiClient,
       path: { id: fileId },
       signal,
       throwOnError: true,
@@ -183,7 +186,7 @@ export const downloadFile = async ({
 
 export const deleteFile = async ({ fileId, signal }: DeleteFileInput): Promise<void> => {
   try {
-    await filesDeleteFile({ path: { id: fileId }, signal, throwOnError: true });
+    await filesDeleteFile({ client: apiClient, path: { id: fileId }, signal, throwOnError: true });
   } catch (error: unknown) {
     throw normalizeApiError(error);
   }

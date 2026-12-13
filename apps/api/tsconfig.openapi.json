@@ -2,5 +2,6 @@
   "extends": "./tsconfig.build.json",
   "compilerOptions": {
     "outDir": "./.generated/nest"
-  }
+  },
+  "include": ["src/generate-openapi.ts"]
 }

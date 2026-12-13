@@ -1,5 +1,5 @@
 import { EnvConfigService } from '@infra/config/config.service';
-import { BadRequestException, ValidationPipe, VersioningType } from '@nestjs/common';
+import { BadRequestException, INestApplication, ValidationPipe, VersioningType } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import bodyParser from 'body-parser';
@@ -60,7 +60,7 @@ const setupSecurity = (app: NestExpressApplication): void => {
   app.set('trust proxy', true);
 };
 
-export const createOpenApiDocument = (app: NestExpressApplication): OpenAPIObject => {
+export const createOpenApiDocument = (app: INestApplication): OpenAPIObject => {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Starter API')
     .setDescription('Authentication and file storage API')
@@ -82,7 +82,7 @@ export const createOpenApiDocument = (app: NestExpressApplication): OpenAPIObjec
   });
 };
 
-const setupSwagger = (app: NestExpressApplication): void => {
+const setupSwagger = (app: INestApplication): void => {
   const config = app.get(EnvConfigService);
 
   if (!config.getSwaggerEnabled()) {

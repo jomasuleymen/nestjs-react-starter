@@ -9,5 +9,6 @@ pnpm-lock.yaml
 apps/api/src/generated
 apps/api/prisma/migrations
 apps/web/src/api/generated
+packages/api-client/src/generated
 apps/web/src/routeTree.gen.ts
 .agents

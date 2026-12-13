@@ -37,7 +37,7 @@
       "inputs": ["package.json", "prisma.config.ts", "prisma/**/*.prisma"],
       "outputs": ["src/generated/prisma/**"]
     },
-    "openapi:export": {
+    "openapi:generate": {
       "dependsOn": ["db:generate"],
       "outputs": [".generated/openapi.json"]
     }

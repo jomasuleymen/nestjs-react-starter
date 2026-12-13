@@ -1,10 +1,10 @@
+import { createClient, type RefreshResponseDto } from '@starter/api-client';
 import axios, {
   type AxiosError,
   type AxiosRequestConfig,
   type InternalAxiosRequestConfig,
 } from 'axios';
 
-import type { RefreshResponseDto } from '@api/generated/types.gen';
 import { env } from '@shared/config/env';
 
 import { normalizeApiError } from './apiError';
@@ -22,9 +22,15 @@ const refreshClient = axios.create({
   withCredentials: true,
 });
 
-export const httpClient = axios.create({
+const httpClient = axios.create({
   baseURL: env.apiBaseUrl,
   timeout: requestTimeout,
+  withCredentials: true,
+});
+
+export const apiClient = createClient({
+  axios: httpClient,
+  baseURL: env.apiBaseUrl,
   withCredentials: true,
 });
 

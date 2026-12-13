@@ -1,9 +1,14 @@
+import { authGetMe, authLogin, authLogout, type AuthUserDto } from '@starter/api-client';
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 
-import { authGetMe, authLogin, authLogout } from '@api/generated/sdk.gen';
-import type { AuthUserDto } from '@api/generated/types.gen';
-import { isApiError, normalizeApiError, restoreAccessToken, tokenStorage } from '@api/http';
+import {
+  apiClient,
+  isApiError,
+  normalizeApiError,
+  restoreAccessToken,
+  tokenStorage,
+} from '@api/http';
 
 import { ROLES, rolePermissions, type AuthUser, type Role } from './permissions';
 
@@ -89,7 +94,7 @@ const loadSession = async (generation: number): Promise<AuthState> => {
       return store.getState();
     }
 
-    const response = await authGetMe({ throwOnError: true });
+    const response = await authGetMe({ client: apiClient, throwOnError: true });
     if (!isCurrent()) {
       return store.getState();
     }
@@ -127,7 +132,7 @@ const ensureSession = async (): Promise<AuthState> => {
 
 const login = async (credentials: LoginCredentials): Promise<AuthUser> => {
   try {
-    const response = await authLogin({ body: credentials, throwOnError: true });
+    const response = await authLogin({ body: credentials, client: apiClient, throwOnError: true });
     cancelSessionBootstrap();
     tokenStorage.set(response.data.accessToken);
     const user = toAuthUser(response.data.user);
@@ -144,6 +149,7 @@ const logout = async (): Promise<void> => {
 
   try {
     await authLogout({
+      client: apiClient,
       headers: accessToken === null ? undefined : { Authorization: `Bearer ${accessToken}` },
       throwOnError: true,
     });

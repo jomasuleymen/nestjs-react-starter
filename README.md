@@ -19,23 +19,23 @@ reference and fallback while building the monorepo in this directory.
 
 ```text
 apps/
-  api/   # NestJS API
-  web/   # React frontend
+  api/         # NestJS API
+  web/         # React frontend
+packages/
+  api-client/  # OpenAPI SDK for bundled frontend apps
 ```
 
-Preserve module layouts, validation, authentication, and the locked dependency
-baseline for retained features. The source business domain has been removed from
-the API by explicit scope change. Do not extract shared packages or replace the
-existing OpenAPI contract with hand-written shared types.
+The NestJS API owns the OpenAPI contract. Frontends consume generated types and
+operations through `@starter/api-client`.
 
 Package-manager and task configuration may need small compatibility adjustments.
 Record each adjustment separately from application logic changes.
 
 ## Workspace configuration
 
-The root owns workspace orchestration and shared tooling policy. Each app owns its
-framework configuration and commands; application code stays inside `apps/api`
-and `apps/web`. There is no `packages` workspace.
+The root owns workspace orchestration and shared tooling policy. Each app owns
+its framework configuration and commands. Private workspace packages live under
+`packages/`.
 
 | Location                                                                 | Responsibility                                                                                                       |
 | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
@@ -47,7 +47,8 @@ and `apps/web`. There is no `packages` workspace.
 | `tsconfig.base.json`                                                     | Shared strict TypeScript rules; module formats and aliases stay app-specific                                         |
 | `apps/api/turbo.json`, `apps/web/turbo.json`                             | App-specific generation dependencies, cache outputs, and environment handling                                        |
 | `apps/api/tsconfig.json`, `tsconfig.build.json`, `tsconfig.openapi.json` | API/tooling type checks, production compilation, and offline OpenAPI compilation                                     |
-| `apps/web/tsconfig*.json`, `vite.config.ts`, `openapi-ts.config.ts`      | Browser/tooling type checks, Vite, and SDK generation                                                                |
+| `apps/web/tsconfig*.json`, `vite.config.ts`                              | Browser/tooling type checks and Vite                                                                                 |
+| `packages/api-client/openapi-ts.config.ts`                               | SDK generation from the NestJS OpenAPI export                                                                        |
 
 App scripts run their tools directly. Use root commands with `--filter` when
 generation dependencies must run first, including on a fresh checkout:
@@ -75,18 +76,34 @@ generated-code exclusions, while the web config owns browser/React/accessibility
 rules, import boundaries, and its generated-code exclusions. App lint scripts
 select their local config explicitly, using the shared root executable.
 
-Run `pnpm lint` for all apps, or `pnpm --filter @starter/web lint` for one app.
-A future `packages/<name>` workspace can use the same local-config pattern with
-`"extends": ["../../.oxlintrc.json"]` and its own lint script; no additional
-Oxlint installation is needed. Declare its `plugins` explicitly, as the app
-configs do, to avoid re-enabling Oxlint's default plugins when extending a base.
-This repository still includes only `apps/*`.
+Run `pnpm lint` for all workspace projects, or `pnpm lint --filter=@starter/web`
+for the web app. The SDK uses the root Oxlint config directly.
 
 pnpm uses strict Node.js engines, exact versions for new dependencies, and an
 explicit dependency build-script allowlist. Existing
 application dependency ranges and locked versions are retained. The target has
 no peer-version exceptions: the source's `nestjs-zod` overrides do not apply to
 this app's class-validator/class-transformer stack.
+
+## Shared API client
+
+Add `@starter/api-client` as a `workspace:*` dependency in a new bundled
+frontend that uses the same API. Import endpoint functions, contract types,
+enums, and `createClient` from `@starter/api-client`. Create a client with the
+app's Axios instance and API base URL, then pass it to each endpoint as
+`{ client }`. The app owns its session and transport configuration.
+
+`pnpm api:generate` regenerates the ignored SDK from the offline NestJS OpenAPI
+export. Add `@starter/api-client#sdk:generate` as a prerequisite for Turbo tasks
+that consume the SDK. Set `OPENAPI_INPUT` and run the package generator directly
+to use an alternate schema.
+
+```sh
+OPENAPI_INPUT=/absolute/path/to/openapi.json pnpm --filter @starter/api-client sdk:generate
+```
+
+This replaces the local generated output. Run `pnpm api:generate --force` to
+restore the SDK from the repository API.
 
 ## Naming a new project
 
@@ -160,9 +177,9 @@ Complete and review one stage before starting the next.
 - Web declares the source-resolved Ant Design Icons version directly for pnpm's
   strict dependency layout. React DOM types stay at source version `19.2.3` to
   match the existing React types; peer validation passes.
-- Web consumes an OpenAPI JSON document exported offline by Nest. Turbo
-  generates the SDK and TanStack route tree before web tasks that use them.
-  These artifacts and Prisma Client are ignored by Git.
+- The SDK package consumes an OpenAPI JSON document exported offline by Nest.
+  Turbo generates the SDK and TanStack route tree before web tasks that use
+  them. These artifacts and Prisma Client are ignored by Git.
 - Preserve each application's working-directory assumptions and local environment
   loading. Keep backend and frontend compiler/module configurations separate.
 

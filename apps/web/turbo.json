@@ -3,11 +3,11 @@
   "extends": ["//"],
   "tasks": {
     "dev": {
-      "dependsOn": ["sdk:generate", "routes:generate"],
+      "dependsOn": ["@starter/api-client#sdk:generate", "routes:generate"],
       "passThroughEnv": ["VITE_*"]
     },
     "build": {
-      "dependsOn": ["sdk:generate", "routes:generate"],
+      "dependsOn": ["@starter/api-client#sdk:generate", "routes:generate"],
       "env": ["VITE_*"],
       "inputs": [
         "$TURBO_DEFAULT$",
@@ -17,13 +17,8 @@
         ".env.production.local"
       ]
     },
-    "typecheck": { "dependsOn": ["sdk:generate", "routes:generate"] },
-    "lint": { "dependsOn": ["sdk:generate", "routes:generate"] },
-    "sdk:generate": {
-      "dependsOn": ["@starter/api#openapi:export"],
-      "inputs": ["package.json", "openapi-ts.config.ts"],
-      "outputs": ["src/api/generated/**"]
-    },
+    "typecheck": { "dependsOn": ["@starter/api-client#sdk:generate", "routes:generate"] },
+    "lint": { "dependsOn": ["@starter/api-client#sdk:generate", "routes:generate"] },
     "routes:generate": {
       "inputs": ["package.json", "vite.config.ts", "src/routes/**"],
       "outputs": ["src/routeTree.gen.ts"]

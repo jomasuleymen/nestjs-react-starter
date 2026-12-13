@@ -12,7 +12,7 @@
     "typecheck": "turbo typecheck",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "api:generate": "turbo sdk:generate --filter=@starter/web",
+    "api:generate": "turbo sdk:generate --filter=@starter/api-client",
     "db:seed": "turbo db:seed --filter=@starter/api",
     "infra:up": "docker compose --env-file apps/api/.env -f compose.yaml up -d",
     "infra:down": "docker compose --env-file apps/api/.env -f compose.yaml down"
