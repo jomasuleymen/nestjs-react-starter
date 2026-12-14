@@ -11,7 +11,11 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { CreateUploadDto, UploadUrlResponseDto } from './dto/create-upload.dto';
+import {
+  createUploadSchema,
+  type CreateUploadDto,
+  UploadUrlResponseDto,
+} from './dto/create-upload.dto';
 import { DownloadUrlResponseDto } from './dto/download-url-response.dto';
 import { FileResponseDto } from './dto/file-response.dto';
 import { FilesService } from './files.service';
@@ -24,7 +28,7 @@ export class FilesController {
   @Post('uploads')
   async createUpload(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateUploadDto,
+    @Body({ schema: createUploadSchema }) dto: CreateUploadDto,
   ): Promise<UploadUrlResponseDto> {
     const upload = await this.filesService.createUpload({
       ownerUserId: user.id,

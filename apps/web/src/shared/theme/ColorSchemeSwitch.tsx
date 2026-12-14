@@ -1,24 +1,23 @@
-import { MoonOutlined, SunOutlined } from '@ant-design/icons';
-import { Button, Tooltip } from 'antd';
+import { Moon, Sun } from 'lucide-react';
 
-import { useThemeStore } from './themeStore';
+import { Button } from '@shared/ui/button';
+
+import { useColorScheme } from './useColorScheme';
 
 export const ColorSchemeSwitch = () => {
-  const colorScheme = useThemeStore((state) => state.colorScheme);
-  const setColorScheme = useThemeStore((state) => state.setColorScheme);
-
+  const [colorScheme, setColorScheme] = useColorScheme();
   const isDark = colorScheme === 'dark';
   const label = isDark ? 'Включить светлую тему' : 'Включить тёмную тему';
 
   return (
-    <Tooltip title={label}>
-      <Button
-        aria-label={label}
-        icon={isDark ? <SunOutlined /> : <MoonOutlined />}
-        size="large"
-        type="text"
-        onClick={() => setColorScheme(isDark ? 'light' : 'dark')}
-      />
-    </Tooltip>
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      title={label}
+      onClick={() => setColorScheme(isDark ? 'light' : 'dark')}
+    >
+      {isDark ? <Sun /> : <Moon />}
+    </Button>
   );
 };

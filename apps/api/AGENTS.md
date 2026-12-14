@@ -10,10 +10,10 @@
   intentionally anonymous endpoints. It bypasses both guards. Use `@Roles(...)`
   for role restrictions and verify resource ownership in the service using the
   identity from `@CurrentUser()`.
-- Use concrete request and response DTO classes. Validate input with
-  `class-validator` and explicit pipes for scalar parameters. Preserve the
-  global `ValidationPipe` in `src/app/api/api.setup.ts`, including rejection of
-  unknown fields.
+- Use strict Zod schemas with Nest's global StandardSchemaValidationPipe for
+  request bodies. Name schemas for Swagger and derive input DTO types. Keep
+  explicit pipes for scalar parameters. Project responses onto public DTO fields
+  explicitly, including nested objects.
 - Let the `@nestjs/swagger` compiler plugin infer DTO properties. Specify
   `@ApiProperty` or `@ApiPropertyOptional` for enums and ambiguous nested types.
   Controller and method names determine SDK operation IDs. Check callers after

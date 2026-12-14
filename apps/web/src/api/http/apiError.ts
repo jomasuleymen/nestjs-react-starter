@@ -58,20 +58,26 @@ export const normalizeApiError = (error: unknown): ApiError => {
     });
   }
 
-  const status = error.response.status;
+  const { status, data }: { status: number; data: unknown } = error.response;
+  const validationFailed =
+    status === 400 &&
+    typeof data === 'object' &&
+    data !== null &&
+    'errorCode' in data &&
+    data.errorCode === 'VALIDATION_FAILED';
   const kind: ApiErrorKind =
     status === 401
       ? 'authentication'
       : status === 403
         ? 'authorization'
-        : status === 422
+        : validationFailed || status === 422
           ? 'validation'
           : 'http';
 
-  return new ApiError(readMessage(error.response.data) ?? 'Сервер не смог выполнить запрос', {
+  return new ApiError(readMessage(data) ?? 'Сервер не смог выполнить запрос', {
     kind,
     status,
-    details: error.response.data,
+    details: data,
     cause: error,
   });
 };

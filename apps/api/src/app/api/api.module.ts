@@ -1,11 +1,8 @@
 import { RequestContextModule } from '@common/request-context';
-import { DatabaseEnvironment, HttpEnvironment } from '@infra/config/config.validation';
 import { InfrastructureModule } from '@infra/infrastructure.module';
-import { AuthEnvironment } from '@modules/auth/auth.environment';
 import { AuthModule } from '@modules/auth/auth.module';
 import { FilesModule } from '@modules/files/files.module';
-import { StorageEnvironment } from '@modules/files/object-storage/storage.environment';
-import { ClassSerializerInterceptor, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import ms from 'ms';
@@ -15,12 +12,7 @@ import { ApiExceptionFilter } from './errors/api-exception.filter';
 
 @Module({
   imports: [
-    InfrastructureModule.register(
-      HttpEnvironment,
-      AuthEnvironment,
-      DatabaseEnvironment,
-      StorageEnvironment,
-    ),
+    InfrastructureModule,
     ClsModule.forRoot({
       global: true,
       middleware: {
@@ -46,10 +38,6 @@ import { ApiExceptionFilter } from './errors/api-exception.filter';
     {
       provide: APP_INTERCEPTOR,
       useClass: RequestContextInterceptor,
-    },
-    {
-      provide: APP_INTERCEPTOR,
-      useClass: ClassSerializerInterceptor,
     },
     {
       provide: APP_GUARD,

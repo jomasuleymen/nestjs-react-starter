@@ -1,9 +1,4 @@
-export const ROLES = {
-  ADMIN: 'ADMIN',
-  USER: 'USER',
-} as const;
-
-export type Role = (typeof ROLES)[keyof typeof ROLES];
+import { UserRole, type AuthUserDto } from '@starter/api-client';
 
 export const PERMISSIONS = {
   FILES_VIEW: 'files:view',
@@ -12,38 +7,32 @@ export const PERMISSIONS = {
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
-export interface AuthUser {
-  id: string;
-  login: string;
-  permissions: readonly Permission[];
-  role: Role;
-}
-
 export interface AccessRule {
   permissions?: readonly Permission[];
-  roles?: readonly Role[];
+  roles?: readonly UserRole[];
 }
 
 export const roleLabels = {
-  [ROLES.ADMIN]: 'Администратор',
-  [ROLES.USER]: 'Пользователь',
-} as const satisfies Record<Role, string>;
+  [UserRole.ADMIN]: 'Администратор',
+  [UserRole.USER]: 'Пользователь',
+} satisfies Record<UserRole, string>;
 
-export const rolePermissions = {
-  [ROLES.ADMIN]: [PERMISSIONS.WORKSPACE_VIEW, PERMISSIONS.FILES_VIEW],
-  [ROLES.USER]: [PERMISSIONS.WORKSPACE_VIEW, PERMISSIONS.FILES_VIEW],
-} as const satisfies Record<Role, readonly Permission[]>;
+export const rolePermissions: Record<UserRole, readonly Permission[]> = {
+  [UserRole.ADMIN]: [PERMISSIONS.WORKSPACE_VIEW, PERMISSIONS.FILES_VIEW],
+  [UserRole.USER]: [PERMISSIONS.WORKSPACE_VIEW, PERMISSIONS.FILES_VIEW],
+};
 
 export const ACCESS_RULES = {
   FILES: { permissions: [PERMISSIONS.FILES_VIEW] },
   WORKSPACE: { permissions: [PERMISSIONS.WORKSPACE_VIEW] },
+  ADMIN_ONLY: { roles: [UserRole.ADMIN] },
 } as const satisfies Record<string, AccessRule>;
 
-export const canAccess = (user: AuthUser, rule: AccessRule): boolean => {
-  const hasRole = rule.roles === undefined || rule.roles.includes(user.role);
-  const hasPermissions =
-    rule.permissions === undefined ||
-    rule.permissions.every((permission) => user.permissions.includes(permission));
-
-  return hasRole && hasPermissions;
-};
+export function canAccess({ role }: AuthUserDto, rule: AccessRule): boolean {
+  const permissions = rolePermissions[role];
+  return (
+    Array.isArray(permissions) &&
+    (rule.roles === undefined || rule.roles.includes(role)) &&
+    (rule.permissions === undefined || rule.permissions.every((item) => permissions.includes(item)))
+  );
+}

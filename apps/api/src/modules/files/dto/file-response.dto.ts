@@ -1,6 +1,6 @@
 import { FileStatus } from '@generated/prisma/enums';
 import { ApiProperty } from '@nestjs/swagger';
-import { plainToInstance } from 'class-transformer';
+import { pick } from 'es-toolkit/object';
 import type { FileRecord } from '../files.types';
 
 export class FileResponseDto {
@@ -17,6 +17,15 @@ export class FileResponseDto {
   updatedAt: Date;
 
   static from(file: FileRecord): FileResponseDto {
-    return plainToInstance(FileResponseDto, file);
+    return pick(file, [
+      'id',
+      'originalName',
+      'contentType',
+      'sizeBytes',
+      'checksumSha256',
+      'status',
+      'createdAt',
+      'updatedAt',
+    ]);
   }
 }

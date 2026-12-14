@@ -1,13 +1,16 @@
-import { IsString, MaxLength, MinLength } from 'class-validator';
+import { z } from 'zod';
 
-export class LoginDto {
-  @IsString()
-  @MinLength(3)
-  @MaxLength(50)
-  login: string;
+export const loginSchema = z
+  .strictObject({
+    login: z
+      .string({ error: 'Должно быть строкой' })
+      .min(3, 'Минимальная длина: 3 символа')
+      .max(50, 'Максимальная длина: 50 символов'),
+    password: z
+      .string({ error: 'Должно быть строкой' })
+      .min(1, 'Введите пароль')
+      .max(128, 'Максимальная длина: 128 символов'),
+  })
+  .meta({ id: 'LoginDto' });
 
-  @IsString()
-  @MinLength(1)
-  @MaxLength(128)
-  password: string;
-}
+export type LoginDto = z.infer<typeof loginSchema>;

@@ -18,8 +18,8 @@ and the route tree. It requires no `.env`, databases, storage, containers or
 running API. All four generated outputs are ignored by Git.
 
 For development, `pnpm generate` prepares the editor without a full check. Start
-web alone with `pnpm dev --filter=@starter/web`. For sign-in and uploads, follow
-the [API setup](apps/api/README.md) and run `pnpm dev` instead.
+web alone with `pnpm dev --filter=@starter/web`. For sign-in, follow the
+[API setup](apps/api/README.md) and run `pnpm dev` instead.
 
 ## Source baseline
 
@@ -79,8 +79,6 @@ pnpm typecheck --filter=@starter/web
 
 Direct commands such as `pnpm --filter @starter/web dev` intentionally bypass
 Turbo; generate prerequisites first. Keep environment files local to each app.
-API startup, background roles, Swagger, frontend routing, and application module
-layouts retain their existing behavior.
 
 Formatting is owned by the root: `pnpm format` and `pnpm format:check` use the
 single root Prettier installation and configuration. Oxlint and its type-aware
@@ -138,9 +136,8 @@ cache for diagnostics.
   `DATABASE_NAME` and `S3_BUCKET` in the API environment when needed.
 - Swagger's display title is in `apps/api/src/app/api/api.setup.ts`.
 - Frontend branding is in `apps/web/index.html`,
-  `apps/web/src/app/layouts/AppBrand.tsx`, and
-  `apps/web/src/modules/auth/pages/LoginPage.tsx`. Browser storage keys use the
-  generic `starter` prefix.
+  `apps/web/src/shared/components/Brand.tsx` and `apps/web/src/styles.css`.
+  Review browser storage keys before sharing an origin with other projects.
 
 ## Technology versions
 
@@ -166,7 +163,8 @@ applications. Configure deployment separately for the target environment.
   defines the supported Node range and pins pnpm through `packageManager`.
 - Turbo generates Prisma Client for API tasks that need it. Before a direct Nest
   start on a fresh checkout, run `pnpm --filter @starter/api db:generate`.
-- Web declares Ant Design Icons directly for pnpm's strict dependency layout.
+- Web owns its shadcn/ui components and Tailwind 4 theme. See the
+  [web guide](apps/web/README.md).
 - Preserve each application's working-directory assumptions and local
   environment loading. Keep backend and frontend compiler/module configurations
   separate.
@@ -202,9 +200,8 @@ pnpm --filter @starter/api db:studio
 `db:migrate` creates/applies development migrations; `db:reset` is destructive.
 These commands are manual, never part of install, dev, or CI.
 
-The `db:seed` script invokes Prisma, but
-[`prisma.config.ts`](apps/api/prisma.config.ts) has no seed command. A clean
-installation does not create an administrator.
+An optional [administrator seed](apps/api/README.md#administrator-seed) runs
+only through an explicit `pnpm db:seed`. No account is created during setup.
 
 API `dev` delegates to the HTTP watch command. Run `pnpm dev:background` for
 each role separately as described in the [API guide](apps/api/README.md). Copy
@@ -224,40 +221,13 @@ To inspect the task graph without running application commands:
 pnpm exec turbo run dev build lint typecheck --dry=json
 ```
 
-## API template scope
+## Template scope
 
-- Retain auth, role guards, file uploads/downloads, ownership, checksums,
-  validation, two-phase deletion, and file cleanup workers/schedulers.
-- Remove contracts, clients, organizations, affiliates, parties, sales managers,
-  directories, document templates, document rendering, and Gotenberg.
-- Retain PostgreSQL/Prisma, S3, and BullMQ/Redis for file cleanup. Remove the
-  unused cache layer and standalone Redis connection.
-- Use `USER` and `ADMIN` roles; the default is `USER`. Remove business
-  relationships and the system-generated-file machinery from the schema and file
-  service.
-- Remove unused helpers, dependencies, business docs, the project-specific
-  initial account SQL script, and the Gotenberg service from the copied Compose
-  file.
-- Declare the existing logger's `colorette` dependency directly at the already
-  resolved `2.0.20` version rather than depending on transitive hoisting.
-- The API package is named `@starter/api`. `file-job.contracts.ts` defines queue
-  payload contracts.
+The API includes auth, role guards, file uploads and downloads, ownership,
+checksums and asynchronous cleanup. The [web application](apps/web/README.md)
+opens Workspace after sign-in. Both roles can explore the sidebar and permission
+checks and manage their own uploads through the SDK.
 
-This is a fresh-project schema. Existing databases need a separate migration
-plan.
-
-Cleanup verification passed: Prisma client generation and schema validation,
-TypeScript 6 checking without emit, lint without autofix, Turbo dry-run
-assertions, and `git diff --check`. In-memory assertions cover file ownership,
-repeated deletion, concurrent state changes, missing/unavailable storage,
-cleanup retries, file-only background selection, generic roles, and
-configuration validation without Gotenberg. These use mocked persistence and
-storage, not live services.
-
-API build, HTTP/background startup, and live PostgreSQL/Redis/RustFS integration
-passed the [pre-frontend verification gate](apps/api/docs/verification.md).
-Frontend setup, retained behavior, and verification are documented in
-[apps/web/README.md](apps/web/README.md). Start both apps with `pnpm dev` after
-configuring the API environment and local infrastructure.
-
-Production container packaging and deployment depend on the target environment.
+The schema targets fresh projects. Existing databases and BullMQ 5 schedules
+need their own transition plan. See the [API guide](apps/api/README.md) before
+connecting existing infrastructure.

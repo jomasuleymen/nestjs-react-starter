@@ -1,38 +1,26 @@
 import {
   createRootRouteWithContext,
   Outlet,
+  useRouter,
   type ErrorComponentProps,
 } from '@tanstack/react-router';
-import { Button, Result } from 'antd';
 
 import { isApiError } from '@api/http';
-import { PublicStatusPage } from '@shared/components/PublicStatusPage';
+import { NotFoundPage, PublicStatusPage } from '@shared/components/PublicStatusPage';
 import { SessionLoading } from '@shared/components/SessionLoading';
 
 import type { RouterContext } from './-context';
 
-const NotFoundPage = () => (
-  <PublicStatusPage
-    status="404"
-    subTitle="Проверьте адрес или вернитесь на стартовую страницу."
-    title="Страница не найдена"
-  />
-);
-
-const RouteErrorPage = ({ error, reset }: ErrorComponentProps) => (
-  <Result
-    extra={
-      <Button onClick={reset} type="primary">
-        Повторить
-      </Button>
-    }
-    status="error"
-    subTitle={
-      isApiError(error) ? error.message : 'Произошла непредвиденная ошибка. Повторите попытку.'
-    }
-    title="Не удалось загрузить страницу"
-  />
-);
+function RouteErrorPage({ error }: ErrorComponentProps) {
+  const router = useRouter();
+  return (
+    <PublicStatusPage
+      retry={() => void router.invalidate()}
+      title="Не удалось загрузить страницу"
+      subTitle={isApiError(error) ? error.message : 'Произошла непредвиденная ошибка.'}
+    />
+  );
+}
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   component: Outlet,

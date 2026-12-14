@@ -1,46 +1,26 @@
-import { Typography, theme } from 'antd';
-import { useId, type ReactNode } from 'react';
+import { Link } from '@tanstack/react-router';
+import { ArrowLeft } from 'lucide-react';
+import type { ReactNode } from 'react';
 
-export interface PageLayoutProps {
-  actions?: ReactNode;
+interface PageLayoutProps {
+  title: string;
+  description: string;
   children: ReactNode;
-  description?: ReactNode;
-  title: ReactNode;
 }
 
-export const PageLayout = ({ actions, children, description, title }: PageLayoutProps) => {
-  const { token } = theme.useToken();
-  const titleId = useId();
-
+export function PageLayout({ title, description, children }: PageLayoutProps) {
   return (
-    <section aria-labelledby={titleId}>
-      <header
-        style={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: token.margin,
-          marginBlockEnd: token.marginLG,
-        }}
+    <>
+      <Link
+        to="/workspace"
+        className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
       >
-        <div style={{ flex: '1 1 320px', minWidth: 0 }}>
-          <Typography.Title
-            id={titleId}
-            level={1}
-            style={{ margin: 0, fontSize: token.fontSizeHeading2 }}
-          >
-            {title}
-          </Typography.Title>
-          {description ? (
-            <Typography.Paragraph style={{ marginBlock: `${token.marginXS}px 0` }} type="secondary">
-              {description}
-            </Typography.Paragraph>
-          ) : null}
-        </div>
-        {actions ? <div style={{ maxWidth: '100%' }}>{actions}</div> : null}
-      </header>
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        Workspace
+      </Link>
+      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+      <p className="mt-2 mb-6 max-w-2xl text-muted-foreground">{description}</p>
       {children}
-    </section>
+    </>
   );
-};
+}

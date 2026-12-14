@@ -1,6 +1,6 @@
 import { ApiError } from '@api/http';
 
-export const MAX_FILE_SIZE_BYTES = 50_000_000;
+export const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024;
 
 const validationError = (message: string): ApiError =>
   new ApiError(message, { kind: 'validation' });

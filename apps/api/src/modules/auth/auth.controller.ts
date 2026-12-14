@@ -9,7 +9,7 @@ import { AuthenticatedUser, SessionMetadata } from './auth.types';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { Public } from './decorators/public.decorator';
 import { AuthResponseDto, AuthUserDto, RefreshResponseDto } from './dto/auth-response.dto';
-import { LoginDto } from './dto/login.dto';
+import { loginSchema, type LoginDto } from './dto/login.dto';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -23,7 +23,7 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
-    @Body() dto: LoginDto,
+    @Body({ schema: loginSchema }) dto: LoginDto,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthResponseDto> {

@@ -1,43 +1,21 @@
-import { authGetMe, authLogin, authLogout, type AuthUserDto } from '@starter/api-client';
+import {
+  authGetMe,
+  authLogin,
+  authLogout,
+  type AuthUserDto,
+  type LoginDto,
+} from '@starter/api-client';
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 
-import {
-  apiClient,
-  isApiError,
-  normalizeApiError,
-  restoreAccessToken,
-  tokenStorage,
-} from '@api/http';
-
-import { ROLES, rolePermissions, type AuthUser, type Role } from './permissions';
-
-export interface LoginCredentials {
-  login: string;
-  password: string;
-}
+import { apiClient, normalizeApiError, sessionClient, tokenStorage } from '@api/http';
 
 export type AuthState =
   | { status: 'bootstrapping'; user: null }
   | { status: 'anonymous'; user: null }
-  | { status: 'authenticated'; user: AuthUser };
+  | { status: 'authenticated'; user: AuthUserDto };
 
 export type SessionInvalidationReason = 'expired' | 'external' | 'logout';
-
-const backendRoles = {
-  ADMIN: ROLES.ADMIN,
-  USER: ROLES.USER,
-} as const satisfies Record<AuthUserDto['role'], Role>;
-
-const toAuthUser = (dto: AuthUserDto): AuthUser => {
-  const role = backendRoles[dto.role];
-  return {
-    id: dto.id,
-    login: dto.login,
-    permissions: rolePermissions[role],
-    role,
-  };
-};
 
 const store = createStore<AuthState>()(() => ({
   status: 'bootstrapping',
@@ -86,29 +64,20 @@ const loadSession = async (generation: number): Promise<AuthState> => {
   const isCurrent = (): boolean => generation === bootstrapGeneration;
 
   try {
-    if (!tokenStorage.get()) {
-      await restoreAccessToken();
-    }
-
-    if (!isCurrent()) {
-      return store.getState();
-    }
-
     const response = await authGetMe({ client: apiClient, throwOnError: true });
     if (!isCurrent()) {
       return store.getState();
     }
 
-    const user = toAuthUser(response.data);
+    const user = response.data;
     return setState({ status: 'authenticated', user });
   } catch (error: unknown) {
     if (!isCurrent()) {
       return store.getState();
     }
 
-    const apiError = isApiError(error) ? error : normalizeApiError(error);
+    const apiError = normalizeApiError(error);
     if (apiError.status === 401) {
-      tokenStorage.clear();
       return setState({ status: 'anonymous', user: null });
     }
 
@@ -126,18 +95,24 @@ const ensureSession = async (): Promise<AuthState> => {
     return current;
   }
 
+  if (!tokenStorage.get()) {
+    return setState({ status: 'anonymous', user: null });
+  }
+
   sessionBootstrap ??= loadSession(bootstrapGeneration);
   return sessionBootstrap;
 };
 
-const login = async (credentials: LoginCredentials): Promise<AuthUser> => {
+const login = async (credentials: LoginDto): Promise<void> => {
   try {
-    const response = await authLogin({ body: credentials, client: apiClient, throwOnError: true });
+    const response = await authLogin({
+      body: credentials,
+      client: sessionClient,
+      throwOnError: true,
+    });
     cancelSessionBootstrap();
     tokenStorage.set(response.data.accessToken);
-    const user = toAuthUser(response.data.user);
-    setState({ status: 'authenticated', user });
-    return user;
+    setState({ status: 'authenticated', user: response.data.user });
   } catch (error: unknown) {
     throw normalizeApiError(error);
   }
@@ -149,7 +124,7 @@ const logout = async (): Promise<void> => {
 
   try {
     await authLogout({
-      client: apiClient,
+      client: sessionClient,
       headers: accessToken === null ? undefined : { Authorization: `Bearer ${accessToken}` },
       throwOnError: true,
     });
@@ -183,7 +158,4 @@ export const authSession = {
 
 export type AuthSession = typeof authSession;
 
-export const useAuth = (): AuthState => useStore(store);
-export const useCurrentUser = (): AuthUser | null => useStore(store, (state) => state.user);
-export const useIsAuthenticated = (): boolean =>
-  useStore(store, (state) => state.status === 'authenticated');
+export const useCurrentUser = (): AuthUserDto | null => useStore(store, (state) => state.user);

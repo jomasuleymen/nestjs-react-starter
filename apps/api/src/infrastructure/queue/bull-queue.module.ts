@@ -8,9 +8,7 @@ import { BullQueueDefaultJobsOptions } from './bull-queue.config';
     BullModule.forRootAsync({
       useFactory: (envConfigService: EnvConfigService) => ({
         connection: {
-          host: envConfigService.getRedisHost(),
-          port: envConfigService.getRedisPort(),
-          password: envConfigService.getRedisPassword(),
+          ...envConfigService.getRedisConnection(),
           maxRetriesPerRequest: null,
           enableReadyCheck: false,
           retryDelayOnFailover: 200,

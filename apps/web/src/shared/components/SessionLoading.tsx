@@ -1,23 +1,13 @@
-import { Card, Skeleton, theme } from 'antd';
+import { LoaderCircle } from 'lucide-react';
 
-export const SessionLoading = () => {
-  const { token } = theme.useToken();
-
+export function SessionLoading() {
   return (
-    <main
-      aria-busy="true"
-      aria-label="Восстановление сессии"
-      style={{
-        display: 'grid',
-        minHeight: '100vh',
-        padding: 24,
-        placeItems: 'center',
-        background: token.colorBgLayout,
-      }}
+    <div
+      role="status"
+      className="grid min-h-dvh place-content-center justify-items-center gap-3 text-sm text-muted-foreground"
     >
-      <Card style={{ width: 'min(100%, 480px)' }}>
-        <Skeleton active paragraph={{ rows: 3 }} />
-      </Card>
-    </main>
+      <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" />
+      Загрузка…
+    </div>
   );
-};
+}

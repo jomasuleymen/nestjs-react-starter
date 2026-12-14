@@ -1,17 +1,18 @@
 import { ERROR_CODE, ErrorCode } from '@common/http/api-error-codes';
-import { ExceptionResponseDto } from '@common/http/exception-response.dto';
+import {
+  ExceptionResponseDto,
+  ValidationErrorResponseDto,
+} from '@common/http/exception-response.dto';
 import { Prisma } from '@generated/prisma/client';
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus } from '@nestjs/common';
-import { ValidationError } from 'class-validator';
 import { Request, Response } from 'express';
 import { Logger } from 'nestjs-pino';
-import { formatValidationErrors, ValidationErrorItem } from './validation-error.formatter';
 
 interface HttpExceptionBody {
   error?: string;
   errorCode?: ErrorCode;
-  message?: string | string[] | ValidationError[];
-  validationErrors?: ValidationErrorItem[];
+  message?: string | string[];
+  validationErrors?: ValidationErrorResponseDto[];
 }
 
 interface NormalizedException {
@@ -19,7 +20,7 @@ interface NormalizedException {
   errorCode: ErrorCode;
   message: string;
   error: string;
-  validationErrors?: ValidationErrorItem[];
+  validationErrors?: ValidationErrorResponseDto[];
 }
 
 const HTTP_STATUS_ERROR_CODE: Partial<Record<HttpStatus, ErrorCode>> = {
@@ -89,7 +90,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
     }
 
     const body = response as HttpExceptionBody;
-    const validationErrors = this.getValidationErrors(body);
+    const validationErrors = body.validationErrors;
 
     return {
       statusCode,
@@ -144,22 +145,10 @@ export class ApiExceptionFilter implements ExceptionFilter {
     return HTTP_STATUS_ERROR_CODE[statusCode as HttpStatus] ?? ERROR_CODE.INTERNAL_SERVER_ERROR;
   }
 
-  private getValidationErrors(body: HttpExceptionBody): ValidationErrorItem[] | undefined {
-    if (body.validationErrors?.length) {
-      return body.validationErrors;
-    }
-
-    if (Array.isArray(body.message) && body.message.every(isValidationError)) {
-      return formatValidationErrors(body.message);
-    }
-
-    return undefined;
-  }
-
   private getHttpExceptionMessage(
     message: HttpExceptionBody['message'],
     fallback: string,
-    validationErrors?: ValidationErrorItem[],
+    validationErrors?: ValidationErrorResponseDto[],
   ): string {
     if (validationErrors) {
       return 'Validation failed';
@@ -203,10 +192,6 @@ export class ApiExceptionFilter implements ExceptionFilter {
 
     this.logger.debug(payload, 'Request rejected');
   }
-}
-
-function isValidationError(value: unknown): value is ValidationError {
-  return value instanceof ValidationError;
 }
 
 function getRequestId(request: Request): string | undefined {

@@ -1,115 +1,160 @@
-import { Alert, Button, Card, Form, Input, theme, Typography } from 'antd';
-import { useState } from 'react';
+import { ArrowRight, Eye, EyeOff, LoaderCircle } from 'lucide-react';
+import { useState, type SubmitEvent } from 'react';
+import { useToggle } from 'usehooks-ts';
+import { z } from 'zod';
 
 import { isApiError } from '@api/http';
+import { Brand } from '@shared/components/Brand';
 import { ColorSchemeSwitch } from '@shared/theme/ColorSchemeSwitch';
+import { Button } from '@shared/ui/button';
+import { Input } from '@shared/ui/input';
 
-import { authSession, type LoginCredentials } from '../model/authStore';
+import { authSession } from '../model/authStore';
+import { LoginArtwork } from '../components/LoginArtwork';
 
 interface LoginPageProps {
   notice?: string;
   onSuccess: () => void;
 }
 
-export const LoginPage = ({ notice, onSuccess }: LoginPageProps) => {
-  const [errorMessage, setErrorMessage] = useState<string>();
-  const [submitting, setSubmitting] = useState(false);
-  const { token } = theme.useToken();
+const credentials = z.object({
+  login: z
+    .string()
+    .trim()
+    .min(3, 'Введите логин длиной от 3 символов')
+    .max(50, 'Максимум 50 символов'),
+  password: z.string().min(1, 'Введите пароль').max(128, 'Максимум 128 символов'),
+});
 
-  const handleSubmit = async (values: LoginCredentials): Promise<void> => {
-    setSubmitting(true);
+export function LoginPage({ notice, onSuccess }: LoginPageProps) {
+  const [errorMessage, setErrorMessage] = useState<string>();
+  const [errors, setErrors] = useState<{ login?: string[]; password?: string[] }>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [visible, togglePassword] = useToggle();
+
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (submitting) return;
+    const form = event.currentTarget;
+    const result = credentials.safeParse(Object.fromEntries(new FormData(form)));
     setErrorMessage(undefined);
+    if (!result.success) {
+      const { fieldErrors } = z.flattenError(result.error);
+      setErrors(fieldErrors);
+      form.querySelector<HTMLInputElement>(fieldErrors.login ? '#login' : '#password')?.focus();
+      return;
+    }
+
+    setErrors({});
+    setSubmitting(true);
     try {
-      await authSession.login(values);
+      await authSession.login(result.data);
       onSuccess();
-    } catch (error: unknown) {
-      setErrorMessage(isApiError(error) ? error.message : 'Не удалось выполнить операцию');
+    } catch (error) {
+      setErrorMessage(
+        isApiError(error) && error.kind !== 'validation'
+          ? error.message
+          : 'Проверьте логин и пароль и попробуйте снова.',
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <main
-      style={{
-        display: 'grid',
-        minHeight: '100vh',
-        padding: token.padding,
-        placeItems: 'center',
-        background: token.colorBgLayout,
-      }}
-    >
-      <Card
-        size="small"
-        style={{
-          width: 'min(100%, 360px)',
-          boxShadow: token.boxShadowSecondary,
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: token.marginSM,
-          }}
-        >
-          <Typography.Title level={2} style={{ margin: 0 }}>
-            Starter
-          </Typography.Title>
+    <main className="grid min-h-dvh lg:grid-cols-2">
+      <div className="flex flex-col px-6 py-5 sm:px-12 sm:py-9">
+        <div className="flex items-center justify-between">
+          <Brand />
           <ColorSchemeSwitch />
         </div>
-        <Typography.Paragraph
-          style={{ marginBlock: `${token.marginXS}px ${token.margin}px` }}
-          type="secondary"
-        >
-          Войдите, чтобы продолжить работу.
-        </Typography.Paragraph>
-        {notice ? (
-          <Alert showIcon style={{ marginBottom: token.margin }} title={notice} type="warning" />
-        ) : null}
-        {errorMessage ? (
-          <Alert
-            showIcon
-            style={{ marginBottom: token.margin }}
-            title={errorMessage}
-            type="error"
-          />
-        ) : null}
-        <Form<LoginCredentials>
-          layout="vertical"
-          onFinish={(values) => void handleSubmit(values)}
-          requiredMark={false}
-        >
-          <Form.Item
-            label="Логин"
-            name="login"
-            rules={[
-              { required: true, message: 'Введите логин' },
-              {
-                min: 3,
-                max: 50,
-                message: 'Логин должен содержать от 3 до 50 символов',
-              },
-            ]}
+        <div className="mx-auto my-auto w-full max-w-[380px] pt-12 pb-24">
+          <h1 className="text-[2rem] font-semibold tracking-tight">Вход в аккаунт</h1>
+          <p className="mt-2 text-muted-foreground">
+            {notice ?? 'Введите логин и пароль, чтобы продолжить.'}
+          </p>
+          <form
+            className="mt-9 space-y-6"
+            noValidate
+            onSubmit={(event) => void handleSubmit(event)}
+            aria-busy={submitting}
           >
-            <Input autoComplete="username" autoFocus />
-          </Form.Item>
-          <Form.Item
-            label="Пароль"
-            name="password"
-            rules={[
-              { required: true, message: 'Введите пароль' },
-              { max: 128, message: 'Пароль не должен превышать 128 символов' },
-            ]}
-          >
-            <Input.Password autoComplete="current-password" />
-          </Form.Item>
-          <Button block htmlType="submit" loading={submitting} type="primary">
-            Войти
-          </Button>
-        </Form>
-      </Card>
+            <div className="grid gap-2">
+              <label className="text-sm font-medium" htmlFor="login">
+                Логин
+              </label>
+              <Input
+                id="login"
+                name="login"
+                placeholder="Введите логин"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                minLength={3}
+                maxLength={50}
+                aria-invalid={!!errors.login}
+                aria-describedby={errors.login ? 'login-error' : undefined}
+              />
+              {errors.login && (
+                <p id="login-error" role="alert" className="text-sm text-destructive">
+                  {errors.login[0]}
+                </p>
+              )}
+            </div>
+            <div className="grid gap-2">
+              <label className="text-sm font-medium" htmlFor="password">
+                Пароль
+              </label>
+              <div className="relative">
+                <Input
+                  className="pr-12"
+                  id="password"
+                  name="password"
+                  placeholder="Введите пароль"
+                  type={visible ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  required
+                  maxLength={128}
+                  aria-invalid={!!errors.password}
+                  aria-describedby={errors.password ? 'password-error' : undefined}
+                />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="absolute top-0.5 right-0.5 text-muted-foreground [&_svg]:size-[18px]"
+                  aria-label={visible ? 'Скрыть пароль' : 'Показать пароль'}
+                  onClick={togglePassword}
+                >
+                  {visible ? <EyeOff /> : <Eye />}
+                </Button>
+              </div>
+              {errors.password && (
+                <p id="password-error" role="alert" className="text-sm text-destructive">
+                  {errors.password[0]}
+                </p>
+              )}
+            </div>
+            {errorMessage && (
+              <p className="text-sm text-destructive" role="alert">
+                {errorMessage}
+              </p>
+            )}
+            <Button type="submit" className="mt-2 h-12 w-full text-base" disabled={submitting}>
+              {submitting ? (
+                <>
+                  Входим… <LoaderCircle className="motion-safe:animate-spin" />
+                </>
+              ) : (
+                <>
+                  Войти <ArrowRight />
+                </>
+              )}
+            </Button>
+          </form>
+        </div>
+      </div>
+      <LoginArtwork />
     </main>
   );
-};
+}

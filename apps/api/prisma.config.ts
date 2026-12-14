@@ -1,34 +1,22 @@
-import 'dotenv/config';
-import { defineConfig, env } from 'prisma/config';
+import { defineConfig } from 'prisma/config';
+import { getDatabaseUrl } from './src/infrastructure/config/config.service';
+import { DatabaseEnvironment } from './src/infrastructure/config/config.validation';
+import { loadEnvironment } from './src/infrastructure/config/environment.loader';
 
-function buildDatabaseUrl(): string | undefined {
-  const requiredVariables = [
-    'DATABASE_HOST',
-    'DATABASE_PORT',
-    'DATABASE_USER',
-    'DATABASE_PASSWORD',
-    'DATABASE_NAME',
-  ] as const;
-
-  if (requiredVariables.every((name) => process.env[name] === undefined)) {
-    return undefined;
-  }
-
-  const host = env('DATABASE_HOST');
-  const port = env('DATABASE_PORT');
-  const user = encodeURIComponent(env('DATABASE_USER'));
-  const password = encodeURIComponent(env('DATABASE_PASSWORD'));
-  const database = env('DATABASE_NAME');
-
-  return `postgresql://${user}:${password}@${host}:${port}/${database}?schema=public`;
+loadEnvironment();
+const database = DatabaseEnvironment.safeParse(process.env);
+if (!database.success) {
+  const fields = database.error.issues.map((issue) => issue.path.join('.'));
+  throw new Error(`Invalid database configuration: ${fields.join(', ')}`);
 }
 
 export default defineConfig({
   schema: 'prisma',
   migrations: {
     path: 'prisma/migrations',
+    seed: 'node --require ts-node/register seed.ts',
   },
   datasource: {
-    url: buildDatabaseUrl(),
+    url: getDatabaseUrl(database.data),
   },
 });

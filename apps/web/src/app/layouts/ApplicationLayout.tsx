@@ -1,43 +1,39 @@
-import { Outlet } from '@tanstack/react-router';
-import { Layout } from 'antd';
+import { Link, Outlet } from '@tanstack/react-router';
+import { LogOut } from 'lucide-react';
 
-import { useAuth } from '@modules/auth';
-import { useViewport } from '@shared/hooks/useViewport';
+import { authSession, useCurrentUser } from '@modules/auth';
+import { Brand } from '@shared/components/Brand';
+import { ColorSchemeSwitch } from '@shared/theme/ColorSchemeSwitch';
+import { Button } from '@shared/ui/button';
 
-import { AppHeader } from './AppHeader';
-import { AppShellProvider } from './AppShellProvider';
-import { AppSidebar } from './AppSidebar';
-import { MobileSidebar } from './MobileSidebar';
-import { PageContent } from './PageContent';
-
-const ApplicationShell = () => {
-  const viewport = useViewport();
-  const isMobile = viewport === 'mobile';
+export function ApplicationLayout() {
+  const user = useCurrentUser();
 
   return (
-    <Layout hasSider={!isMobile} style={{ height: '100dvh', minHeight: '100vh' }}>
-      {!isMobile ? <AppSidebar /> : null}
-      <Layout style={{ minWidth: 0 }}>
-        <AppHeader />
-        <PageContent>
-          <Outlet />
-        </PageContent>
-      </Layout>
-      {isMobile ? <MobileSidebar /> : null}
-    </Layout>
+    <>
+      <header className="border-b">
+        <div className="mx-auto flex max-w-6xl items-center gap-1 px-4 py-4 sm:gap-3 sm:px-8">
+          <Link to="/workspace" aria-label="Starter — Workspace" className="inline-flex rounded-xl">
+            <Brand />
+          </Link>
+          <span className="ml-auto min-w-0 truncate text-sm text-muted-foreground">
+            {user?.login}
+          </span>
+          <ColorSchemeSwitch />
+          <Button
+            variant="ghost"
+            className="px-3"
+            aria-label="Выйти"
+            onClick={() => void authSession.logout()}
+          >
+            <LogOut />
+            <span className="hidden sm:inline">Выйти</span>
+          </Button>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-8">
+        <Outlet />
+      </main>
+    </>
   );
-};
-
-export const ApplicationLayout = () => {
-  const auth = useAuth();
-
-  if (auth.status !== 'authenticated') {
-    return null;
-  }
-
-  return (
-    <AppShellProvider user={auth.user}>
-      <ApplicationShell />
-    </AppShellProvider>
-  );
-};
+}

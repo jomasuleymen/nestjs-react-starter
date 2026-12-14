@@ -1,4 +1,4 @@
-import { plainToInstance } from 'class-transformer';
+import { pick } from 'es-toolkit/object';
 import type { PresignedDownload } from '../files.types';
 
 export class DownloadUrlResponseDto {
@@ -7,6 +7,6 @@ export class DownloadUrlResponseDto {
   expiresAt: Date;
 
   static from(download: PresignedDownload): DownloadUrlResponseDto {
-    return plainToInstance(DownloadUrlResponseDto, download);
+    return pick(download, ['fileId', 'downloadUrl', 'expiresAt']);
   }
 }

@@ -37,9 +37,10 @@ The root Compose file reads `apps/api/.env` and pins these releases:
 | Redis      | `redis:8.10.3-alpine`  |
 | S3 storage | `rustfs/rustfs:1.0.4`  |
 
-PostgreSQL 18.6 is the current stable release; 19 is still a release candidate.
-See the
-[PostgreSQL version table](https://www.postgresql.org/support/versioning/).
+All local Compose ports bind to `127.0.0.1`. Express ignores forwarded client
+addresses by default. If deployed behind a reverse proxy, configure trusted
+proxy addresses for that environment before relying on client IP rate limits.
+
 Before using BullMQ 6 with an existing v5 queue, review the
 [scheduler migration](docs/queue-architecture.md#existing-bullmq-5-queues).
 Redis uses AOF persistence and `maxmemory-policy=noeviction` as required for
@@ -80,8 +81,11 @@ BACKGROUND_ROLE=scheduler BACKGROUND_JOBS=files pnpm dev:background
 
 Run these commands from the monorepo root. An empty or missing `BACKGROUND_JOBS`
 starts the registered jobs for the selected role. Currently only `files` exists.
-PostgreSQL and S3 storage are needed for the API; Redis is used by background
-workers and schedulers. Runtime configuration lives in `apps/api`.
+All three processes validate the same environment, including HTTP, JWT,
+PostgreSQL, Redis and S3 settings. Only the API listens on the HTTP port. Use
+separate placeholder values that satisfy validation for secrets a process does
+not use. Redis must respond to the cache startup check before a process becomes
+ready. Runtime configuration lives in `apps/api`.
 
 When Swagger is enabled, UI is available at `http://localhost:3000/swagger`. All
 API routes use the `/api` prefix.
@@ -108,12 +112,26 @@ entrypoints remain `dist/main.js` and `dist/background.js`. OpenAPI export uses
 
 Run `pnpm format` or `pnpm format:check` from the root; formatting is not an app
 task. Database commands use the `db:*` prefix (`db:generate`, `db:migrate`,
-`db:deploy`, `db:studio`, `db:validate`, `db:reset`). The `db:seed` script calls
-Prisma, but `prisma.config.ts` has no seed command configured. No administrator
-is provisioned automatically.
+`db:deploy`, `db:studio`, `db:validate`, `db:reset`).
 
 The root [Oxlint config](../../.oxlintrc.json) defines the API's Node
 environment and excludes generated code.
+
+## Administrator seed
+
+After applying migrations to the intended database, set `SEED_ADMIN_LOGIN` (3–50
+characters) and `SEED_ADMIN_PASSWORD` (at least 12 characters and at most 72
+UTF-8 bytes for bcrypt) in the process environment. Run `pnpm db:seed` from the
+repository root. Remove the credentials from the environment afterwards.
+
+The [seed](seed.ts) normalizes the login, hashes the password and inserts one
+admin. If the login exists, the existing account, password and role stay
+unchanged. Setup, dev startup and CI never run the seed.
+
+Database commands and runtime use the same configuration precedence. Check the
+target before any database operation. Process variables override `.env.local`,
+which overrides `.env`. Generation and schema validation use a separate config
+without a datasource.
 
 ## Architecture
 

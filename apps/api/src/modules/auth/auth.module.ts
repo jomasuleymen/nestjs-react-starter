@@ -1,4 +1,3 @@
-import { PrismaModule } from '@infra/database/prisma.module';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
@@ -11,7 +10,7 @@ import { RolesGuard } from './guards/roles.guard';
 import { PasswordService } from './password.service';
 
 @Module({
-  imports: [PrismaModule, JwtModule.register({})],
+  imports: [JwtModule.register({})],
   controllers: [AuthController],
   providers: [
     AuthService,

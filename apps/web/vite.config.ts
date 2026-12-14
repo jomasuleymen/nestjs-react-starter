@@ -1,5 +1,6 @@
 import { fileURLToPath, URL } from 'node:url';
 
+import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
@@ -33,6 +34,7 @@ export default defineConfig(({ command, isPreview, mode }) => {
       }),
 
       react(),
+      tailwindcss(),
 
       isProd &&
         compression({
@@ -57,23 +59,6 @@ export default defineConfig(({ command, isPreview, mode }) => {
       reportCompressedSize: false,
 
       license: true,
-
-      rolldownOptions: {
-        output: {
-          codeSplitting: {
-            groups: [
-              {
-                name: 'react',
-                test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/,
-              },
-              {
-                name: 'antd',
-                test: /node_modules[\\/](?:antd|@ant-design)[\\/]/,
-              },
-            ],
-          },
-        },
-      },
     },
 
     server: isDev

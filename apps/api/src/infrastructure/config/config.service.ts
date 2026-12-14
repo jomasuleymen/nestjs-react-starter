@@ -1,31 +1,28 @@
-import ms from 'ms';
 import { EnvEnvironment, PinoLogLevel } from './config.constants';
-import { EnvironmentVariables } from './config.validation';
+import type { z } from 'zod';
+import type { DatabaseEnvironment, EnvironmentVariables } from './config.validation';
+
+export function getDatabaseUrl(config: z.infer<typeof DatabaseEnvironment>): string {
+  const user = encodeURIComponent(config.DATABASE_USER);
+  const password = encodeURIComponent(config.DATABASE_PASSWORD);
+  const database = encodeURIComponent(config.DATABASE_NAME);
+  return `postgresql://${user}:${password}@${config.DATABASE_HOST}:${config.DATABASE_PORT}/${database}?schema=public`;
+}
 
 export class EnvConfigService {
   constructor(private readonly config: Readonly<EnvironmentVariables>) {}
 
-  private required<K extends keyof EnvironmentVariables>(
-    key: K,
-  ): NonNullable<EnvironmentVariables[K]> {
-    const value = this.config[key];
-    if (value === undefined) {
-      throw new Error(`Missing configuration for ${key}`);
-    }
-    return value;
-  }
-
   /* GENERAL APPLICATION SETTINGS */
   getNodeEnv(): EnvEnvironment {
-    return this.required('NODE_ENV');
+    return this.config.NODE_ENV;
   }
 
   getPort(): number {
-    return this.required('PORT');
+    return this.config.PORT;
   }
 
   getCorsEnabled(): boolean {
-    return this.required('CORS_ENABLED');
+    return this.config.CORS_ENABLED;
   }
 
   getCorsOrigins(): string[] | undefined {
@@ -42,109 +39,74 @@ export class EnvConfigService {
   }
 
   getLogLevel(): PinoLogLevel {
-    return this.required('LOG_LEVEL');
+    return this.config.LOG_LEVEL;
   }
 
   /* JWT SETTINGS */
   getJwtAccessSecret(): string {
-    return this.required('JWT_ACCESS_SECRET');
+    return this.config.JWT_ACCESS_SECRET;
   }
 
   getJwtRefreshSecret(): string {
-    return this.required('JWT_REFRESH_SECRET');
+    return this.config.JWT_REFRESH_SECRET;
   }
 
   getJwtAccessTokenTtlSeconds(): number {
-    const value = this.required('JWT_ACCESS_TOKEN_TTL');
-
-    return Math.floor(ms(value as ms.StringValue) / ms('1s'));
+    return this.config.JWT_ACCESS_TOKEN_TTL;
   }
 
   getJwtRefreshTokenTtlSeconds(): number {
-    const value = this.required('JWT_REFRESH_TOKEN_TTL');
-
-    return Math.floor(ms(value as ms.StringValue) / ms('1s'));
+    return this.config.JWT_REFRESH_TOKEN_TTL;
   }
 
   /* SWAGGER SETTINGS */
   getSwaggerEnabled(): boolean {
-    return this.required('SWAGGER_ENABLED');
+    return this.config.SWAGGER_ENABLED;
   }
 
   /* DATABASE SETTINGS */
   getDatabaseUrl(): string {
-    const user = encodeURIComponent(this.getDatabaseUser());
-    const password = encodeURIComponent(this.getDatabasePassword());
-    const host = this.getDatabaseHost();
-    const port = this.getDatabasePort();
-    const database = this.getDatabaseName();
-
-    return `postgresql://${user}:${password}@${host}:${port}/${database}?schema=public`;
-  }
-
-  getDatabaseHost(): string {
-    return this.required('DATABASE_HOST');
-  }
-
-  getDatabasePort(): number {
-    return this.required('DATABASE_PORT');
-  }
-
-  getDatabaseUser(): string {
-    return this.required('DATABASE_USER');
-  }
-
-  getDatabasePassword(): string {
-    return this.required('DATABASE_PASSWORD');
-  }
-
-  getDatabaseName(): string {
-    return this.required('DATABASE_NAME');
+    return getDatabaseUrl(this.config);
   }
 
   getDatabaseLogging(): boolean {
-    return this.required('DATABASE_LOGGING');
+    return this.config.DATABASE_LOGGING;
   }
 
-  /* QUEUE SETTINGS */
-  getRedisHost(): string {
-    return this.required('REDIS_HOST');
-  }
-
-  getRedisPort(): number {
-    return this.required('REDIS_PORT');
-  }
-
-  getRedisPassword(): string | undefined {
-    return this.config.REDIS_PASSWORD;
+  getRedisConnection() {
+    return {
+      host: this.config.REDIS_HOST,
+      port: this.config.REDIS_PORT,
+      password: this.config.REDIS_PASSWORD,
+    };
   }
 
   /* S3 SETTINGS */
   getS3Endpoint(): string {
-    return this.required('S3_ENDPOINT');
+    return this.config.S3_ENDPOINT;
   }
 
   getS3PublicEndpoint(): string {
-    return this.required('S3_PUBLIC_ENDPOINT');
+    return this.config.S3_PUBLIC_ENDPOINT;
   }
 
   getS3Bucket(): string {
-    return this.required('S3_BUCKET');
+    return this.config.S3_BUCKET;
   }
 
   getS3Region(): string {
-    return this.required('S3_REGION');
+    return this.config.S3_REGION;
   }
 
   getS3AccessKey(): string {
-    return this.required('S3_ACCESS_KEY');
+    return this.config.S3_ACCESS_KEY;
   }
 
   getS3SecretKey(): string {
-    return this.required('S3_SECRET_KEY');
+    return this.config.S3_SECRET_KEY;
   }
 
   getS3ForcePathStyle(): boolean {
-    return this.required('S3_FORCE_PATH_STYLE');
+    return this.config.S3_FORCE_PATH_STYLE;
   }
 }

@@ -1,6 +1,6 @@
 import { UserRole } from '@generated/prisma/enums';
 import { ApiProperty } from '@nestjs/swagger';
-import { plainToInstance } from 'class-transformer';
+import { pick } from 'es-toolkit/object';
 import type { AuthenticatedUser, AuthSessionResult, TokenPair } from '../auth.types';
 
 export class AuthUserDto {
@@ -11,7 +11,7 @@ export class AuthUserDto {
   role: UserRole;
 
   static from(user: AuthenticatedUser): AuthUserDto {
-    return plainToInstance(AuthUserDto, user);
+    return pick(user, ['id', 'login', 'role']);
   }
 }
 
@@ -20,10 +20,10 @@ export class AuthResponseDto {
   user: AuthUserDto;
 
   static from(auth: AuthSessionResult): AuthResponseDto {
-    return plainToInstance(AuthResponseDto, {
+    return {
       accessToken: auth.accessToken,
       user: AuthUserDto.from(auth.user),
-    } satisfies AuthResponseDto);
+    };
   }
 }
 
@@ -31,6 +31,6 @@ export class RefreshResponseDto {
   accessToken: string;
 
   static from(tokenPair: TokenPair): RefreshResponseDto {
-    return plainToInstance(RefreshResponseDto, tokenPair satisfies RefreshResponseDto);
+    return { accessToken: tokenPair.accessToken };
   }
 }

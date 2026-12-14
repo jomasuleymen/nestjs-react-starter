@@ -20,7 +20,7 @@ src/
       dto/
       object-storage/
       queue/
-  infrastructure/                 # Database, config, logging, queues
+  infrastructure/                 # Database, config, logging, queues, cache
   common/                         # Reusable non-business building blocks
   generated/                      # Generated Prisma client
 ```
@@ -85,6 +85,18 @@ decorators and request-user types from `@modules/auth`.
 the `ObjectStorage` injection token, so application services do not depend on
 AWS SDK types or translate AWS errors directly.
 
+## Request and response boundaries
+
+Use `@Body({ schema: loginSchema })` with a strict Zod object, a stable
+`.meta({ id: 'LoginDto' })` and a DTO type derived with `z.infer`. The global
+Standard Schema pipe handles parameters with a schema. A bare `@Body()` would
+skip validation. Keep explicit pipes for scalar parameters. The HTTP error
+filter emits status 400 and `VALIDATION_FAILED` for invalid bodies.
+
+Project responses onto explicit public fields, including nested values. The
+Swagger compiler plugin reads the response classes. A TypeScript return type
+alone cannot remove private fields from a runtime object.
+
 ## OpenAPI
 
 The HTTP bootstrap and the offline exporter share `setupApiRouting` and
@@ -102,11 +114,26 @@ guard. The refresh handler and service must validate that cookie.
 - `environment.loader.ts` is the only component that reads env files.
 - HTTP and background entrypoints load the environment before startup. The
   background entrypoint then selects the role and jobs.
-- `InfrastructureModule.register` validates the selected schemas in a provider
-  factory. `EnvConfigService` reads the frozen result. Defaults live in the
-  schemas. Nest preview skips the factory.
-- Auth and files import `PrismaModule` directly. HTTP does not require Redis.
-  The files worker uses PostgreSQL, S3 and Redis. The scheduler only needs
-  Redis.
+- API and background modules import `InfrastructureModule` directly. Its
+  provider factory validates one environment schema for every runtime.
+  `EnvConfigService` reads the frozen result. Nest preview skips the factory.
+  Prisma CLI and seed reuse just the database fields. Seed also validates
+  administrator credentials.
+- The global `InfrastructureModule` exports logging, Prisma, BullMQ
+  configuration and the Redis cache. Only the worker and scheduler register the
+  files queue. All roles validate HTTP, JWT and S3 settings even when unused.
 - Production secrets must be injected by the deployment environment and must not
   be committed or baked into the application image.
+
+## Redis cache
+
+Inject `CacheService` from `@infra/cache/cache.service`. Call
+`set(key, value, ttlMs)` with a string and a positive integer TTL in
+milliseconds. `get(key)` returns a string or `null` on a miss. Use `delete(key)`
+to invalidate one entry. Connection and command errors propagate to callers. No
+responses are cached automatically.
+
+The cache uses the same Redis server as BullMQ with a separate connection,
+bounded command timeouts and the `starter:cache:` key prefix. Include the tenant
+or user in keys for scoped data. Both workloads share memory under `noeviction`.
+Monitor capacity because a full instance can reject queue writes.

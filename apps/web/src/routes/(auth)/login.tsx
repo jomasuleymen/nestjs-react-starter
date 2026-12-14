@@ -1,10 +1,9 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 import { z } from 'zod';
 
 import { LoginPage } from '@modules/auth';
 
-import { createAnonymousOnlyRouteGuard, sanitizeInternalRedirect } from '../-guards';
-import { resolveLandingRoute } from '../-landing-route';
+import { sanitizeInternalRedirect } from '../-guards';
 
 const loginSearchSchema = z.object({
   reason: z.enum(['session-expired']).optional(),
@@ -12,7 +11,12 @@ const loginSearchSchema = z.object({
 });
 
 export const Route = createFileRoute('/(auth)/login')({
-  beforeLoad: createAnonymousOnlyRouteGuard(),
+  beforeLoad: async ({ context }) => {
+    const session = await context.auth.ensureSession();
+    if (session.status === 'authenticated') {
+      throw redirect({ to: '/workspace', replace: true });
+    }
+  },
   component: LoginRoute,
   validateSearch: loginSearchSchema,
 });
@@ -20,17 +24,10 @@ export const Route = createFileRoute('/(auth)/login')({
 function LoginRoute() {
   const navigate = Route.useNavigate();
   const { reason, redirect: requestedRedirect } = Route.useSearch();
-  const { auth } = Route.useRouteContext();
 
   const handleSuccess = (): void => {
     const redirectTo = sanitizeInternalRedirect(requestedRedirect);
-    const snapshot = auth.getState();
-    const fallback = snapshot.status === 'authenticated' ? resolveLandingRoute(snapshot.user) : '/';
-    if (redirectTo !== undefined) {
-      void navigate({ href: redirectTo, replace: true });
-      return;
-    }
-    void navigate({ to: fallback, replace: true });
+    void navigate({ href: redirectTo ?? '/workspace', replace: true });
   };
 
   return (

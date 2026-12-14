@@ -1,148 +1,70 @@
-import 'reflect-metadata';
-import { ToBoolean } from '@common/decorators/transform/to-boolean.decorator';
-import { TrimString } from '@common/decorators/transform/trim-string.decorator';
-import type { AuthEnvironment } from '@modules/auth/auth.environment';
-import type { StorageEnvironment } from '@modules/files/object-storage/storage.environment';
-import { ClassConstructor, plainToInstance, Type } from 'class-transformer';
-import {
-  IsBoolean,
-  IsEnum,
-  IsIn,
-  IsInt,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  Matches,
-  Max,
-  Min,
-  validateSync,
-} from 'class-validator';
-import { EnvEnvironment, PINO_LOG_LEVEL, PinoLogLevel } from './config.constants';
+import ms from 'ms';
+import { z } from 'zod';
+import { EnvEnvironment, PINO_LOG_LEVEL } from './config.constants';
 
-export class AppEnvironment {
-  @TrimString()
-  @IsEnum(EnvEnvironment)
-  @IsOptional()
-  NODE_ENV: EnvEnvironment = EnvEnvironment.Development;
-}
+const port = z.coerce.number().int().min(1).max(65_535);
+const booleanSetting = z
+  .string()
+  .trim()
+  .pipe(z.stringbool({ truthy: ['1', 'true'], falsy: ['0', 'false'] }));
 
-export class LoggingEnvironment {
-  @TrimString()
-  @IsIn(Object.values(PINO_LOG_LEVEL))
-  @IsOptional()
-  LOG_LEVEL: PinoLogLevel = PINO_LOG_LEVEL.Info;
-}
+const secret = z.string().min(32).regex(/\S/);
+const duration = z
+  .string()
+  .trim()
+  .transform((value) => (value ? Math.floor(ms(value as ms.StringValue) / 1000) : 0))
+  .pipe(z.number().int().positive());
 
-export class HttpEnvironment {
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(65_535)
-  PORT: number;
+const endpoint = z
+  .string()
+  .trim()
+  .pipe(z.url({ protocol: /^https?$/ }));
+const credential = z.string().regex(/\S/);
 
-  @ToBoolean()
-  @IsBoolean()
-  @IsOptional()
-  CORS_ENABLED: boolean = true;
+export const DatabaseEnvironment = z.object({
+  DATABASE_HOST: z.string().trim().min(1),
+  DATABASE_PORT: port,
+  DATABASE_USER: z.string().trim().min(1),
+  DATABASE_PASSWORD: credential,
+  DATABASE_NAME: z.string().trim().min(1),
+  DATABASE_LOGGING: booleanSetting.default(false),
+});
 
-  @TrimString()
-  @IsString()
-  @IsOptional()
-  CORS_ORIGINS?: string;
+const environmentSchema = DatabaseEnvironment.extend({
+  NODE_ENV: z.string().trim().pipe(z.enum(EnvEnvironment)).default(EnvEnvironment.Development),
+  LOG_LEVEL: z.string().trim().pipe(z.enum(PINO_LOG_LEVEL)).default(PINO_LOG_LEVEL.Info),
 
-  @ToBoolean()
-  @IsBoolean()
-  @IsOptional()
-  SWAGGER_ENABLED: boolean = false;
-}
+  PORT: port,
+  CORS_ENABLED: booleanSetting.default(true),
+  CORS_ORIGINS: z.string().trim().optional(),
+  SWAGGER_ENABLED: booleanSetting.default(false),
 
-export class DatabaseEnvironment {
-  @TrimString()
-  @IsString()
-  @IsNotEmpty()
-  DATABASE_HOST: string;
+  JWT_ACCESS_SECRET: secret,
+  JWT_REFRESH_SECRET: secret,
+  JWT_ACCESS_TOKEN_TTL: duration,
+  JWT_REFRESH_TOKEN_TTL: duration,
 
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(65_535)
-  DATABASE_PORT: number;
+  REDIS_HOST: z.string().trim().min(1).default('localhost'),
+  REDIS_PORT: port.default(6379),
+  REDIS_PASSWORD: credential.optional(),
 
-  @TrimString()
-  @IsString()
-  @IsNotEmpty()
-  DATABASE_USER: string;
+  S3_ENDPOINT: endpoint,
+  S3_PUBLIC_ENDPOINT: endpoint,
+  S3_BUCKET: z.string().trim().min(1),
+  S3_REGION: z.string().trim().min(1).default('us-east-1'),
+  S3_ACCESS_KEY: credential,
+  S3_SECRET_KEY: credential,
+  S3_FORCE_PATH_STYLE: booleanSetting.default(true),
+});
 
-  @IsString()
-  @IsNotEmpty()
-  @Matches(/\S/)
-  DATABASE_PASSWORD: string;
+export type EnvironmentVariables = z.infer<typeof environmentSchema>;
 
-  @TrimString()
-  @IsString()
-  @IsNotEmpty()
-  DATABASE_NAME: string;
-
-  @ToBoolean()
-  @IsBoolean()
-  @IsOptional()
-  DATABASE_LOGGING: boolean = false;
-}
-
-export class QueueEnvironment {
-  @TrimString()
-  @IsString()
-  @IsNotEmpty()
-  REDIS_HOST: string = 'localhost';
-
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(65_535)
-  REDIS_PORT: number = 6379;
-
-  @IsString()
-  @IsOptional()
-  @Matches(/\S/)
-  REDIS_PASSWORD?: string;
-}
-
-export type EnvironmentVariables = Partial<
-  AppEnvironment &
-    LoggingEnvironment &
-    HttpEnvironment &
-    AuthEnvironment &
-    DatabaseEnvironment &
-    QueueEnvironment &
-    StorageEnvironment
->;
-
-export type EnvironmentSchema = ClassConstructor<EnvironmentVariables>;
-
-export function validate(
-  config: NodeJS.ProcessEnv,
-  schemas: readonly EnvironmentSchema[],
-): Readonly<EnvironmentVariables> {
-  const errors: string[] = [];
-  const values: EnvironmentVariables = {};
-
-  const activeSchemas: EnvironmentSchema[] = [AppEnvironment, LoggingEnvironment, ...schemas];
-  for (const schema of activeSchemas) {
-    const section = plainToInstance(schema, config);
-    const failures = validateSync(section, {
-      whitelist: true,
-      forbidUnknownValues: true,
-      validationError: { target: false, value: false },
-    });
-    for (const failure of failures) {
-      const messages = Object.values(failure.constraints ?? {}).join(', ');
-      errors.push(`${failure.property}: ${messages}`);
-    }
-    Object.assign(values, section);
-  }
-
-  if (errors.length > 0) {
+export function validate(config: NodeJS.ProcessEnv): Readonly<EnvironmentVariables> {
+  const result = environmentSchema.safeParse(config);
+  if (!result.success) {
+    // Never include environment values in startup errors.
+    const errors = result.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.code}`);
     throw new Error(`Environment validation failed: ${errors.join(', ')}`);
   }
-  return Object.freeze(values);
+  return Object.freeze(result.data);
 }

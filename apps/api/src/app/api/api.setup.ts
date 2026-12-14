@@ -4,17 +4,15 @@ import { AUTH_COOKIE } from '@modules/auth/auth.constants';
 import {
   BadRequestException,
   INestApplication,
-  ValidationPipe,
+  StandardSchemaValidationPipe,
   VersioningType,
 } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import bodyParser from 'body-parser';
-import { ValidationError } from 'class-validator';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
-import { formatValidationErrors } from './errors/validation-error.formatter';
 
 export const API_PREFIX = 'api';
 
@@ -28,18 +26,20 @@ export const setupApiRouting = (app: NestExpressApplication): void => {
 
 const setupValidation = (app: NestExpressApplication): void => {
   app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-      transformOptions: {
-        enableImplicitConversion: true,
-      },
-      exceptionFactory: (errors: ValidationError[]) =>
+    new StandardSchemaValidationPipe({
+      exceptionFactory: (issues) =>
         new BadRequestException({
           errorCode: ERROR_CODE.VALIDATION_FAILED,
           message: 'Ошибка валидации',
-          validationErrors: formatValidationErrors(errors),
+          validationErrors: issues.flatMap((issue) => {
+            if ('keys' in issue && Array.isArray(issue.keys)) {
+              return issue.keys.map((field: string) => ({ field, message: 'Поле не разрешено' }));
+            }
+            const field =
+              issue.path?.map((part) => (typeof part === 'object' ? part.key : part)).join('.') ??
+              '';
+            return [{ field, message: issue.message }];
+          }),
         }),
     }),
   );
@@ -64,8 +64,6 @@ const setupSecurity = (app: NestExpressApplication): void => {
       credentials: true,
     });
   }
-
-  app.set('trust proxy', true);
 };
 
 export const createOpenApiDocument = (app: INestApplication): OpenAPIObject => {
