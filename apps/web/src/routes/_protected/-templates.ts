@@ -1,8 +1,9 @@
 import { FolderUp, PanelLeft, ShieldCheck } from 'lucide-react';
 
-import { ACCESS_RULES } from '@modules/auth';
+import { ACCESS_RULES, canAccess, type AuthUser } from '@modules/auth';
+import type { WorkspaceTemplate } from '@modules/workspace';
 
-export const templates = [
+const templates = [
   {
     to: '/permissions',
     title: 'Permissions',
@@ -25,3 +26,7 @@ export const templates = [
     access: ACCESS_RULES.WORKSPACE,
   },
 ] as const;
+
+export function getVisibleTemplates(user: AuthUser): WorkspaceTemplate[] {
+  return templates.filter(({ access }) => canAccess(user, access));
+}

@@ -11,7 +11,6 @@
     "**/dist/**",
     "**/.generated/**",
     "apps/api/src/generated/**",
-    "apps/web/src/api/generated/**",
     "apps/web/src/routeTree.gen.ts",
     "packages/api-client/src/generated/**"
   ],
@@ -90,12 +89,7 @@
       }
     },
     {
-      "files": [
-        "apps/web/src/app/**",
-        "apps/web/src/api/**",
-        "apps/web/src/modules/**",
-        "apps/web/src/shared/**"
-      ],
+      "files": ["apps/web/src/app/**", "apps/web/src/modules/**", "apps/web/src/shared/**"],
       "plugins": ["typescript", "import", "react", "jsx-a11y"],
       "rules": {
         "react/only-export-components": [
@@ -118,7 +112,7 @@
                 "group": ["**/*.css", "**/*.scss", "**/*.sass", "**/*.less"]
               },
               {
-                "group": ["@modules/*/*"],
+                "group": ["@modules/*/**", "**/modules/**"],
                 "message": "Import modules through their public exports."
               }
             ]
@@ -135,11 +129,53 @@
           {
             "patterns": [
               {
-                "group": ["**/*.css", "**/*.scss", "**/*.sass", "**/*.less", "@modules/*/*"]
+                "group": ["**/*.css", "**/*.scss", "**/*.sass", "**/*.less"]
               },
               {
-                "group": ["@app/**", "!@app/layouts", "!@app/layouts/**"],
-                "message": "Routes may import app code only through app/layouts."
+                "group": [
+                  "@app",
+                  "@app/**",
+                  "**/app",
+                  "**/app/**",
+                  "@starter/api-client",
+                  "@modules/*/**",
+                  "**/modules/**"
+                ],
+                "message": "Compose routes from public module exports and shared code."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/modules/**", "apps/web/src/shared/**"],
+      "plugins": ["typescript", "import", "react", "jsx-a11y"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/*.css", "**/*.scss", "**/*.sass", "**/*.less"]
+              },
+              {
+                "group": [
+                  "@app",
+                  "@app/**",
+                  "**/app",
+                  "**/app/**",
+                  "@routes",
+                  "@routes/**",
+                  "**/routes",
+                  "**/routes/**",
+                  "@modules",
+                  "@modules/**",
+                  "**/modules",
+                  "**/modules/**",
+                  "**/routeTree.gen"
+                ],
+                "message": "Keep modules independent. Compose them in routes or app."
               }
             ]
           }
@@ -149,97 +185,9 @@
     {
       "files": ["apps/web/src/modules/**"],
       "plugins": ["typescript", "import", "react", "jsx-a11y"],
+      "jsPlugins": ["./apps/web/oxlint/moduleBoundaries.mjs"],
       "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "group": ["**/*.css", "**/*.scss", "**/*.sass", "**/*.less", "@modules/*/*"]
-              },
-              {
-                "group": [
-                  "@app",
-                  "@app/**",
-                  "**/app",
-                  "**/app/**",
-                  "@routes",
-                  "@routes/**",
-                  "**/routes",
-                  "**/routes/**"
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["apps/web/src/api/**"],
-      "plugins": ["typescript", "import", "react", "jsx-a11y"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "group": ["**/*.css", "**/*.scss", "**/*.sass", "**/*.less", "@modules/*/*"]
-              },
-              {
-                "group": [
-                  "@app",
-                  "@app/**",
-                  "**/app",
-                  "**/app/**",
-                  "@modules",
-                  "@modules/**",
-                  "**/modules",
-                  "**/modules/**",
-                  "@routes",
-                  "@routes/**",
-                  "**/routes",
-                  "**/routes/**"
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["apps/web/src/shared/**"],
-      "plugins": ["typescript", "import", "react", "jsx-a11y"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "group": ["**/*.css", "**/*.scss", "**/*.sass", "**/*.less", "@modules/*/*"]
-              },
-              {
-                "group": [
-                  "@api",
-                  "@api/**",
-                  "**/api",
-                  "**/api/**",
-                  "@app",
-                  "@app/**",
-                  "**/app",
-                  "**/app/**",
-                  "@modules",
-                  "@modules/**",
-                  "**/modules",
-                  "**/modules/**",
-                  "@routes",
-                  "@routes/**",
-                  "**/routes",
-                  "**/routes/**"
-                ]
-              }
-            ]
-          }
-        ]
+        "web/module-boundaries": "error"
       }
     }
   ]

@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@shared/ui/button';
 
-import { useFileDelete, useFileDownload } from '../hooks/useFileMutations';
-import { useFileUpload } from '../hooks/useFileUpload';
+import { useFileDelete, useFileDownload } from '../../hooks/useFileMutations';
+import { useFileUpload } from '../../hooks/useFileUpload';
 
 const phases = {
   hashing: 'Расчёт контрольной суммы',

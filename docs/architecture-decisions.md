@@ -290,10 +290,9 @@ target/lib/module/moduleResolution/types/jsx/paths/outDir/decorators/include/exc
 NodeNext, CJS output (нет type:module), decorators + metadata, локальный
 `strictPropertyInitialization: false` до Zod. Удалить дубли strict flags после
 проверки effective config. Web: ESNext/Bundler, verbatimModuleSyntax, noEmit,
-react-jsx, отдельный Vite tsconfig.node; убрать старое исключение
-`src/api/generated`. SDK: ESM source TS, без отдельной сборки и межпакетных
-project references; compiled output/declarations только при внешних потребителях
-или других runtime.
+react-jsx, отдельный Vite tsconfig.node. SDK: ESM source TS, без отдельной
+сборки и межпакетных project references; compiled output/declarations только при
+внешних потребителях или других runtime.
 
 Aliases: API — `@app`, `@modules`, `@infra`, `@common`, `@generated` по
 существующим конфигам; удалить неиспользуемый дублирующий `@/*`. Web —

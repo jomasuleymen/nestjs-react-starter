@@ -1,20 +1,22 @@
 import { Link } from '@tanstack/react-router';
 import { ArrowRight, LayoutGrid } from 'lucide-react';
 
-import { ACCESS_RULES, PermissionGuard, roleLabels, useCurrentUser } from '@modules/auth';
 import { PageLayout } from '@shared/components/PageLayout';
 import { Sidebar } from '@shared/ui/sidebar';
 
-import { templates } from '../templates';
+import type { WorkspaceTemplate } from '../model/template';
 
-const navigation = [
-  { to: '/workspace', title: 'Workspace', icon: LayoutGrid, access: ACCESS_RULES.WORKSPACE },
-  ...templates,
-] as const;
+interface SidebarPageProps {
+  templates: WorkspaceTemplate[];
+  login: string;
+  roleLabel: string;
+}
 
-export function SidebarPage() {
-  const user = useCurrentUser();
-  if (!user) return null;
+export function SidebarPage({ templates, login, roleLabel }: SidebarPageProps) {
+  const navigation = [
+    { to: '/workspace', title: 'Workspace', icon: LayoutGrid },
+    ...templates,
+  ] as const;
 
   return (
     <PageLayout
@@ -24,19 +26,18 @@ export function SidebarPage() {
       <div className="min-h-96 overflow-hidden rounded-2xl border md:flex">
         <Sidebar title="Разделы">
           <nav aria-label="Разделы приложения" className="space-y-1">
-            {navigation.map(({ to, title, icon: Icon, access }) => (
-              <PermissionGuard key={to} access={access}>
-                <Link
-                  to={to}
-                  title={title}
-                  aria-label={title}
-                  className="flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium hover:bg-accent aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
-                  onClick={(event) => event.currentTarget.closest('dialog')?.close()}
-                >
-                  <Icon className="size-5 shrink-0" aria-hidden="true" />
-                  <span className="group-data-[collapsible=icon]:hidden">{title}</span>
-                </Link>
-              </PermissionGuard>
+            {navigation.map(({ to, title, icon: Icon }) => (
+              <Link
+                key={to}
+                to={to}
+                title={title}
+                aria-label={title}
+                className="flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium hover:bg-accent aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+                onClick={(event) => event.currentTarget.closest('dialog')?.close()}
+              >
+                <Icon className="size-5 shrink-0" aria-hidden="true" />
+                <span className="group-data-[collapsible=icon]:hidden">{title}</span>
+              </Link>
             ))}
           </nav>
         </Sidebar>
@@ -53,11 +54,11 @@ export function SidebarPage() {
                   className="grid size-14 shrink-0 place-items-center rounded-full bg-primary text-xl font-semibold text-primary-foreground ring-4 ring-background"
                   aria-hidden="true"
                 >
-                  {user.login.slice(0, 1).toUpperCase()}
+                  {login.slice(0, 1).toUpperCase()}
                 </span>
                 <div className="min-w-0">
-                  <p className="font-medium wrap-anywhere">{user.login}</p>
-                  <p className="text-sm text-muted-foreground">{roleLabels[user.role]}</p>
+                  <p className="font-medium wrap-anywhere">{login}</p>
+                  <p className="text-sm text-muted-foreground">{roleLabel}</p>
                 </div>
               </div>
               <Link

@@ -29,4 +29,4 @@ export type {
 } from './model/file';
 export { MAX_FILE_SIZE_BYTES, resolveFileContentType, validateFile } from './model/filePolicy';
 export { FilesPage } from './pages/FilesPage';
-export { FileUploadList } from './pages/FileUploadList';
+export { FileUploadList } from './features/upload/FileUploadList';

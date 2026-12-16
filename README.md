@@ -129,8 +129,9 @@ cache for diagnostics.
   `DATABASE_NAME` and `S3_BUCKET` in the API environment when needed.
 - Swagger's display title is in `apps/api/src/app/api/api.setup.ts`.
 - Frontend branding is in `apps/web/index.html`,
-  `apps/web/src/shared/components/Brand.tsx` and `apps/web/src/styles.css`.
-  Review browser storage keys before sharing an origin with other projects.
+  `apps/web/src/shared/components/Brand.tsx` and
+  `apps/web/src/app/styles/theme.css`. Review browser storage keys before
+  sharing an origin with other projects.
 
 ## Technology versions
 

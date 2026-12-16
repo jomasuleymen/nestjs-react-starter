@@ -10,3 +10,4 @@ export {
   type Permission,
 } from './model/permissions';
 export { PermissionsPage } from './pages/PermissionsPage';
+export type { AuthUserDto as AuthUser } from '@starter/api-client';

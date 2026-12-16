@@ -22,11 +22,10 @@
       "@app/*": ["./src/app/*"],
       "@routes/*": ["./src/routes/*"],
       "@modules/*": ["./src/modules/*"],
-      "@api/*": ["./src/api/*"],
+      "@api/http": ["./src/shared/api/http"],
       "@shared/*": ["./src/shared/*"]
     },
     "types": ["vite/client"]
   },
-  "include": ["src"],
-  "exclude": ["src/api/generated"]
+  "include": ["src"]
 }
