@@ -1,7 +1,7 @@
 import { setUnauthorizedHandler } from '@api/http';
 import { authSession } from '@modules/auth';
 
-import { queryClient } from './queryClient';
+import { queryClient } from './query.client';
 import { router } from './router';
 
 const noop = (): void => undefined;

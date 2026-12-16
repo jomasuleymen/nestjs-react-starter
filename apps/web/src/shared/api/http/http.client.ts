@@ -3,8 +3,8 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
 import { env } from '@shared/config/env';
 
-import { ApiError, normalizeApiError } from './apiError';
-import { sameSession, tokenStorage } from './tokenStorage';
+import { ApiError, normalizeApiError } from './api.error';
+import { sameSession, tokenStorage } from './token.storage';
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retryAfterRefresh?: boolean;

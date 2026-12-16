@@ -5,7 +5,7 @@ import type { RouterContext } from '@routes/-context';
 
 import { routeTree } from '../routeTree.gen';
 
-import { queryClient } from './queryClient';
+import { queryClient } from './query.client';
 
 export const router = createRouter({
   context: { auth: authSession, queryClient } satisfies RouterContext,

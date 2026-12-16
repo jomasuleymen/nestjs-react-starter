@@ -1,0 +1,145 @@
+import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { useMemo, type ReactNode } from 'react';
+
+import { cn } from '@shared/lib/css.utils';
+import { Button } from '@shared/ui/button';
+
+import { sortFields } from '../model/customers.constants';
+import type {
+  ChangeSearch,
+  Customer,
+  CustomerList,
+  CustomerSearch,
+} from '../model/customers.types';
+import { columnWidths, customerColumns, sortLabels } from './customers.columns';
+import { CustomerPagination } from './CustomerPagination';
+
+interface CustomerTableProps {
+  renderBulkActions: (ids: string[], clear: () => void) => ReactNode;
+  data: CustomerList;
+  search: CustomerSearch;
+  onSearch: ChangeSearch;
+  onEdit: (customer: Customer) => void;
+}
+
+export function CustomerTable({
+  data,
+  search,
+  onSearch,
+  onEdit,
+  renderBulkActions,
+}: CustomerTableProps) {
+  const { page, size, sort, order } = search;
+  const columns = useMemo(() => customerColumns(onEdit), [onEdit]);
+  const table = useReactTable({
+    data: data.items,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    getRowId: (row) => row.id,
+    manualPagination: true,
+    rowCount: data.total,
+    manualSorting: true,
+    enableSortingRemoval: false,
+    state: {
+      pagination: { pageIndex: page - 1, pageSize: size },
+      sorting: [{ id: sort, desc: order === 'desc' }],
+    },
+  });
+  const selected = table.getSelectedRowModel().rows.map((row) => row.id);
+
+  return (
+    <div className="rounded-2xl border">
+      <div className="flex items-center gap-2 border-b px-3 py-2 text-sm lg:hidden">
+        <label htmlFor="customer-sort" className="text-muted-foreground">
+          Сортировка
+        </label>
+        <select
+          id="customer-sort"
+          className="h-10 min-w-0 flex-1 rounded-md bg-background"
+          value={sort}
+          onChange={(event) => {
+            const field = sortFields.find((key) => key === event.target.value);
+            if (field) onSearch({ sort: field, order: field === 'createdAt' ? 'desc' : 'asc' });
+          }}
+        >
+          {sortFields.map((key) => (
+            <option key={key} value={key}>
+              {sortLabels[key]}
+            </option>
+          ))}
+        </select>
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label={order === 'asc' ? 'Сортировать по убыванию' : 'Сортировать по возрастанию'}
+          onClick={() => onSearch({ order: order === 'asc' ? 'desc' : 'asc' })}
+        >
+          {order === 'asc' ? <ArrowUp /> : <ArrowDown />}
+        </Button>
+      </div>
+      {!!selected.length && renderBulkActions(selected, () => table.resetRowSelection())}
+      <table className="w-full table-fixed text-left text-sm" aria-label="Клиенты">
+        <thead className="bg-muted text-muted-foreground">
+          {table.getHeaderGroups().map((group) => (
+            <tr key={group.id}>
+              {group.headers.map(({ column, getContext, id }) => {
+                const direction = column.getIsSorted();
+                const Icon =
+                  direction === 'asc' ? ArrowUp : direction === 'desc' ? ArrowDown : ArrowUpDown;
+                const field = sortFields.find((key) => key === column.id);
+                const title = flexRender(column.columnDef.header, getContext());
+                return (
+                  <th
+                    scope="col"
+                    key={id}
+                    className={cn(
+                      'h-12 px-2 font-medium first:rounded-tl-2xl last:rounded-tr-2xl',
+                      columnWidths[id],
+                    )}
+                    aria-sort={
+                      direction ? (direction === 'asc' ? 'ascending' : 'descending') : undefined
+                    }
+                  >
+                    {field ? (
+                      <button
+                        type="button"
+                        className="inline-flex h-10 cursor-pointer items-center gap-1.5 hover:text-foreground"
+                        onClick={() =>
+                          onSearch({
+                            sort: field,
+                            order: column.getNextSortingOrder() === 'desc' ? 'desc' : 'asc',
+                          })
+                        }
+                      >
+                        {title}
+                        <Icon className="size-3.5" aria-hidden="true" />
+                      </button>
+                    ) : (
+                      title
+                    )}
+                  </th>
+                );
+              })}
+            </tr>
+          ))}
+        </thead>
+        <tbody>
+          {table.getRowModel().rows.map((row) => (
+            <tr
+              key={row.id}
+              className={cn('border-t hover:bg-muted/60', row.getIsSelected() && 'bg-accent/50')}
+            >
+              {row.getVisibleCells().map((cell) => (
+                <td key={cell.id} className={cn('px-2 py-3', columnWidths[cell.column.id])}>
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <CustomerPagination table={table} onSearch={onSearch} />
+    </div>
+  );
+}

@@ -30,7 +30,10 @@ discard data from the previous account, including unsaved forms.
 
 ## Where to make changes
 
-- `src/app` connects the router, query client, session callbacks and providers.
+- `src/app/App.tsx` mounts the router inside `AppProviders.tsx`. Providers own
+  the theme, query client and application error boundary. Keep session callbacks
+  and cleanup in `bootstrap.ts`. Read Vite settings in `shared/config/env.ts` so
+  the HTTP layer can use them without importing `app`.
 - `src/routes` owns URL search validation, redirects and access checks. Put
   authenticated pages under `_protected`. The index redirects to `/workspace`. A
   safe internal return URL takes precedence after sign-in.
@@ -74,10 +77,107 @@ its dependencies. Oxlint checks relative imports against the containing
 | `api/`               | Adapt SDK calls and colocate query options, mutation options and cache keys. Reuse generated DTOs.                       |
 | `hooks/`, `lib/`     | Share hooks and pure helpers within the domain.                                                                          |
 
-For a new list, let the route validate search parameters and pass the resulting
-filters to the page. Reuse the same query options for a route loader and its
-screen. Include all data selectors in the cache key, including the organization
-ID when data is organization-specific.
+## File and folder names
+
+Use the domain directory name as the prefix for a domain-wide role. For example,
+`modules/customers/api/customers.mutations.ts` belongs to `customers`, even when
+an operation affects one customer. Name a local schema after the action and a
+shared helper after its subject. Add files as needed.
+
+| Responsibility                      | Examples                                                                |
+| ----------------------------------- | ----------------------------------------------------------------------- |
+| API adapter and query keys          | `customers.api.ts`, `customers.keys.ts`                                 |
+| Query and mutation options          | `customers.queries.ts`, `files.mutations.ts`                            |
+| Schemas, types, constants           | `customers.schemas.ts`, `customers.types.ts`, `files.constants.ts`      |
+| Store, access and domain rules      | `auth.store.ts`, `auth.permissions.ts`, `files.policy.ts`               |
+| UI and page components              | `CustomerTable.tsx`, `CustomerDetailsPage.tsx`                          |
+| Table column configuration with JSX | `customers.columns.tsx`                                                 |
+| Hook and utility                    | `useFileUpload.ts`, `date.utils.ts`                                     |
+| Feature folders and local schemas   | `features/save-customer/`, `features/login/login.schemas.ts`            |
+| Infrastructure                      | `query.client.ts`, `http.client.ts`, `api.error.ts`, `token.storage.ts` |
+
+Keep component files in PascalCase and hooks in camelCase starting with `use`.
+Use kebab-case for multiword folders. Keep conventional entry points such as
+`index.ts`, `router.ts`, `bootstrap.ts` and `env.ts`. Preserve route filenames,
+generated names and registry names under `shared/ui`. The `utils` alias in
+`components.json` points to `@shared/lib/css.utils` for `cn`.
+
+## Import boundaries
+
+Keep the domain entry point small. Export named pages, route schemas and
+operations that other layers consume. Import siblings directly within the
+module.
+
+| Importer                  | Local dependencies                                            |
+| ------------------------- | ------------------------------------------------------------- |
+| `app` and the entry point | `routes`, generated route tree, public modules, `shared`      |
+| `routes`                  | Other route files, public modules, `shared`                   |
+| `modules/<domain>`        | Files in the same domain, `shared`, public workspace packages |
+| `shared`                  | Other shared files and public workspace packages              |
+
+[Oxlint](./oxlint/module-boundaries.plugin.mjs) checks imports and re-exports,
+including literal dynamic imports and import types. Compose cross-domain screens
+in a route. For example, the customer route applies the auth rule, creates a
+session-scoped service and passes it to the screen. The customer module has no
+dependency on the auth store.
+
+## Customers as a reference module
+
+Open **Workspace → Клиенты** after sign-in. Both roles can use the example. The
+directory starts with 24 fixtures. Only authentication uses the API on this
+screen. Customer changes live in memory until reload or sign-out. Use fictional
+data. Search text is part of the URL.
+
+```text
+src/
+├── routes/_protected/customers/
+│   ├── route.tsx                 # access, search validation and service scope
+│   ├── index.tsx                 # list loader and navigation
+│   └── $customerId.tsx           # detail loader and return path
+└── modules/customers/
+    ├── api/
+    │   ├── customers.api.ts        # data contract and adapter selection
+    │   ├── customers.keys.ts       # cache keys scoped to one session
+    │   ├── customers.queries.ts    # query options shared with loaders
+    │   ├── customers.mutations.ts  # writes and cache updates
+    │   └── mock/
+    │       ├── customers.mock.ts
+    │       └── customers.fixtures.ts
+    ├── model/
+    │   ├── customers.constants.ts   # permitted values and search defaults
+    │   ├── customers.schemas.ts     # input and URL validation
+    │   └── customers.types.ts       # inferred types and list response
+    ├── components/                 # table, columns, filters and badges
+    ├── features/
+    │   ├── save-customer/          # create and edit share a form and dialog
+    │   ├── change-status/          # selection on the current page only
+    │   └── remove-customer/        # confirmation and deletion
+    ├── pages/                      # CustomersPage and CustomerDetailsPage
+    ├── lib/date.utils.ts
+    └── index.ts                    # public exports and lazy page imports
+```
+
+- Keep list selectors in the validated URL and query key. The adapter filters,
+  sorts and paginates before returning rows. TanStack Table handles rendering
+  and selection by ID. A change of selectors clears selection. Detail links
+  preserve search parameters for the return trip.
+- Keep form values and dirty state in React Hook Form. Use the Zod resolver for
+  local checks. Try `aliya@example.com` on a new customer to see the duplicate
+  error. Match server field names against the known form fields. Unknown errors
+  belong at form level. The login form uses native FormData and shares
+  `shared/forms/FormField.tsx` with the customer form.
+- Update the detail cache after a successful write and invalidate all list
+  variants in the same scope. Remove the deleted detail from the cache. A new
+  login gets a new scope even for the same account.
+- To use a real API, implement `CustomerService` with the generated operations
+  and `apiClient` in this module. Forward query abort signals, map DTOs at the
+  boundary and replace the mock factory. Include the organization in the cache
+  scope for tenant data and enforce access in the API. Decide whether searches
+  can contain personal data before persisting them in URLs.
+- To remove the example, remove its module, route directory, template entry and
+  customer permission references. Keep the shared form and dialog used by login
+  and files. Remove the form and table dependencies only if no consumers remain.
+  Regenerate the route tree through the root scripts.
 
 ## Generated code and checks
 

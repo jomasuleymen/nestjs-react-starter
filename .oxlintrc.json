@@ -73,10 +73,18 @@
     {
       "files": ["apps/web/src/**"],
       "plugins": ["typescript", "import", "react", "jsx-a11y"],
+      "jsPlugins": ["./apps/web/oxlint/module-boundaries.plugin.mjs"],
       "env": {
         "browser": true
       },
       "rules": {
+        "web/module-boundaries": "error",
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [{ "group": ["**/*.css", "**/*.scss", "**/*.sass", "**/*.less"] }]
+          }
+        ],
         "typescript/no-explicit-any": "error",
         "typescript/switch-exhaustiveness-check": "error",
         "import/no-cycle": "error",
@@ -98,96 +106,6 @@
             "allowConstantExport": true
           }
         ]
-      }
-    },
-    {
-      "files": ["apps/web/src/*.{ts,tsx}", "apps/web/src/app/**"],
-      "plugins": ["typescript", "import", "react", "jsx-a11y"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "group": ["**/*.css", "**/*.scss", "**/*.sass", "**/*.less"]
-              },
-              {
-                "group": ["@modules/*/**", "**/modules/**"],
-                "message": "Import modules through their public exports."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["apps/web/src/routes/**"],
-      "plugins": ["typescript", "import", "react", "jsx-a11y"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "group": ["**/*.css", "**/*.scss", "**/*.sass", "**/*.less"]
-              },
-              {
-                "group": [
-                  "@app",
-                  "@app/**",
-                  "**/app",
-                  "**/app/**",
-                  "@starter/api-client",
-                  "@modules/*/**",
-                  "**/modules/**"
-                ],
-                "message": "Compose routes from public module exports and shared code."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["apps/web/src/modules/**", "apps/web/src/shared/**"],
-      "plugins": ["typescript", "import", "react", "jsx-a11y"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "patterns": [
-              {
-                "group": ["**/*.css", "**/*.scss", "**/*.sass", "**/*.less"]
-              },
-              {
-                "group": [
-                  "@app",
-                  "@app/**",
-                  "**/app",
-                  "**/app/**",
-                  "@routes",
-                  "@routes/**",
-                  "**/routes",
-                  "**/routes/**",
-                  "@modules",
-                  "@modules/**",
-                  "**/modules",
-                  "**/modules/**",
-                  "**/routeTree.gen"
-                ],
-                "message": "Keep modules independent. Compose them in routes or app."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["apps/web/src/modules/**"],
-      "plugins": ["typescript", "import", "react", "jsx-a11y"],
-      "jsPlugins": ["./apps/web/oxlint/moduleBoundaries.mjs"],
-      "rules": {
-        "web/module-boundaries": "error"
       }
     }
   ]

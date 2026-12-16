@@ -3,16 +3,17 @@ import { Check, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { PageLayout } from '@shared/components/PageLayout';
 
 import { PermissionGuard } from '../components/PermissionGuard';
-import { useCurrentUser } from '../model/authStore';
+import { useCurrentUser } from '../model/auth.store';
 import {
   ACCESS_RULES,
   PERMISSIONS,
   roleLabels,
   rolePermissions,
   type Permission,
-} from '../model/permissions';
+} from '../model/auth.permissions';
 
 const labels = {
+  [PERMISSIONS.CUSTOMERS_VIEW]: 'Работа с клиентами (демо)',
   [PERMISSIONS.WORKSPACE_VIEW]: 'Просмотр Workspace',
   [PERMISSIONS.FILES_VIEW]: 'Работа с файлами',
 } satisfies Record<Permission, string>;

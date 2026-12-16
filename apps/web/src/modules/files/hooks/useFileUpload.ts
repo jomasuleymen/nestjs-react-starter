@@ -7,9 +7,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { ApiError } from '@api/http';
 
-import { uploadFileMutationOptions } from '../api/fileMutations';
-import { uploadFile } from '../api/fileService';
-import type { FileRecord, FileUploadProgress, UploadFileVariables } from '../model/file';
+import { uploadFileMutationOptions } from '../api/files.mutations';
+import { uploadFile } from '../api/files.api';
+import type { FileRecord, FileUploadProgress, UploadFileVariables } from '../model/files.types';
 
 export type UseFileUploadOptions = Omit<
   UseMutationOptions<FileRecord, ApiError, UploadFileVariables>,

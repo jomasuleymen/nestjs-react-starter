@@ -1,15 +1,6 @@
-import { CreateUploadDtoSchema } from '@starter/api-client';
-import { filesize } from 'filesize';
-
 import { ApiError } from '@api/http';
 
-export const MAX_FILE_SIZE_BYTES = CreateUploadDtoSchema.properties.sizeBytes.maximum;
-export const fileSizeLimitLabel = filesize(MAX_FILE_SIZE_BYTES, {
-  standard: 'iec',
-  locale: 'ru-RU',
-  roundingMethod: 'floor',
-  symbols: { B: 'Б', KiB: 'КиБ', MiB: 'МиБ', GiB: 'ГиБ' },
-});
+import { fileSizeLimitLabel, MAX_FILE_SIZE_BYTES } from './files.constants';
 
 const validationError = (message: string): ApiError =>
   new ApiError(message, { kind: 'validation' });

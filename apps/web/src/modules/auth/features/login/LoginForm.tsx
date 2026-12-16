@@ -1,32 +1,15 @@
-import { LoginDtoSchema } from '@starter/api-client';
 import { ArrowRight, Eye, EyeOff, LoaderCircle } from 'lucide-react';
 import { useState, type SubmitEvent } from 'react';
 import { useToggle } from 'usehooks-ts';
 import { z } from 'zod/mini';
 
 import { isApiError } from '@api/http';
+import { FormField } from '@shared/forms/FormField';
 import { Button } from '@shared/ui/button';
 import { Input } from '@shared/ui/input';
 
-import { authSession } from '../../model/authStore';
-
-const { login, password } = LoginDtoSchema.properties;
-
-const credentials = z.object({
-  login: z
-    .string()
-    .check(
-      z.trim(),
-      z.minLength(login.minLength, `Минимальная длина логина — ${login.minLength}`),
-      z.maxLength(login.maxLength, `Максимальная длина логина — ${login.maxLength}`),
-    ),
-  password: z
-    .string()
-    .check(
-      z.minLength(password.minLength, 'Введите пароль'),
-      z.maxLength(password.maxLength, `Максимальная длина пароля — ${password.maxLength}`),
-    ),
-});
+import { authSession } from '../../model/auth.store';
+import { login, loginSchema, password } from './login.schemas';
 
 export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
   const [errorMessage, setErrorMessage] = useState<string>();
@@ -38,7 +21,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
     event.preventDefault();
     if (submitting) return;
     const form = event.currentTarget;
-    const result = credentials.safeParse(Object.fromEntries(new FormData(form)));
+    const result = loginSchema.safeParse(Object.fromEntries(new FormData(form)));
     setErrorMessage(undefined);
     if (!result.success) {
       const { fieldErrors } = z.flattenError(result.error);
@@ -70,63 +53,45 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
       onSubmit={(event) => void handleSubmit(event)}
       aria-busy={submitting}
     >
-      <div className="grid gap-2">
-        <label className="text-sm font-medium" htmlFor="login">
-          Логин
-        </label>
-        <Input
-          id="login"
-          name="login"
-          placeholder="Введите логин"
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          required
-          minLength={login.minLength}
-          maxLength={login.maxLength}
-          aria-invalid={!!errors.login}
-          aria-describedby={errors.login ? 'login-error' : undefined}
-        />
-        {errors.login && (
-          <p id="login-error" role="alert" className="text-sm text-destructive">
-            {errors.login[0]}
-          </p>
-        )}
-      </div>
-      <div className="grid gap-2">
-        <label className="text-sm font-medium" htmlFor="password">
-          Пароль
-        </label>
-        <div className="relative">
+      <FormField id="login" label="Логин" required error={errors.login?.[0]}>
+        {(attributes) => (
           <Input
-            className="pr-12"
-            id="password"
-            name="password"
-            placeholder="Введите пароль"
-            type={visible ? 'text' : 'password'}
-            autoComplete="current-password"
-            required
-            minLength={password.minLength}
-            maxLength={password.maxLength}
-            aria-invalid={!!errors.password}
-            aria-describedby={errors.password ? 'password-error' : undefined}
+            {...attributes}
+            name="login"
+            placeholder="Введите логин"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            minLength={login.minLength}
+            maxLength={login.maxLength}
           />
-          <Button
-            variant="ghost"
-            size="icon"
-            className="absolute top-0.5 right-0.5 text-muted-foreground [&_svg]:size-[18px]"
-            aria-label={visible ? 'Скрыть пароль' : 'Показать пароль'}
-            onClick={togglePassword}
-          >
-            {visible ? <EyeOff /> : <Eye />}
-          </Button>
-        </div>
-        {errors.password && (
-          <p id="password-error" role="alert" className="text-sm text-destructive">
-            {errors.password[0]}
-          </p>
         )}
-      </div>
+      </FormField>
+      <FormField id="password" label="Пароль" required error={errors.password?.[0]}>
+        {(attributes) => (
+          <div className="relative">
+            <Input
+              className="pr-12"
+              {...attributes}
+              name="password"
+              placeholder="Введите пароль"
+              type={visible ? 'text' : 'password'}
+              autoComplete="current-password"
+              minLength={password.minLength}
+              maxLength={password.maxLength}
+            />
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute top-0.5 right-0.5 text-muted-foreground [&_svg]:size-[18px]"
+              aria-label={visible ? 'Скрыть пароль' : 'Показать пароль'}
+              onClick={togglePassword}
+            >
+              {visible ? <EyeOff /> : <Eye />}
+            </Button>
+          </div>
+        )}
+      </FormField>
       {errorMessage && (
         <p className="text-sm text-destructive" role="alert">
           {errorMessage}

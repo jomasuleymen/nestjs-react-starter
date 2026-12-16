@@ -1,14 +1,14 @@
 import { Link } from '@tanstack/react-router';
 import { ArrowUpRight } from 'lucide-react';
 
-import type { WorkspaceTemplate } from '../model/template';
+import type { WorkspaceTemplate } from '../model/workspace.types';
 
 export function WorkspacePage({ templates }: { templates: WorkspaceTemplate[] }) {
   return (
     <>
       <h1 className="text-3xl font-semibold tracking-tight">Workspace</h1>
       <p className="mt-2 text-muted-foreground">Готовые страницы и компоненты приложения.</p>
-      <nav aria-label="Шаблоны" className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <nav aria-label="Шаблоны" className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {templates.map(({ to, title, description, icon: Icon }) => (
           <Link
             key={to}

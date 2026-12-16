@@ -1,6 +1,7 @@
 import { Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { ConfirmDialog } from '@shared/components/ConfirmDialog';
 import { Button } from '@shared/ui/button';
 
 import { useFileDelete, useFileDownload } from '../../hooks/useFileMutations';
@@ -16,8 +17,9 @@ const phases = {
 function FileRow({ file, dismiss }: { file: File; dismiss: () => void }) {
   const { mutate, progress, cancel, data, error, isPending } = useFileUpload();
   const download = useFileDownload();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const remove = useFileDelete({ onSuccess: dismiss });
-  const failure = error ?? remove.error ?? download.error;
+  const failure = error ?? download.error;
 
   useEffect(() => {
     mutate({ file });
@@ -51,13 +53,26 @@ function FileRow({ file, dismiss }: { file: File; dismiss: () => void }) {
             variant="ghost"
             className="text-destructive"
             disabled={remove.isPending || download.isPending}
-            onClick={() => {
-              if (window.confirm(`Удалить файл «${file.name}»?`))
-                remove.mutate({ fileId: data.id });
-            }}
+            onClick={() => setConfirmDelete(true)}
           >
-            {remove.isPending ? 'Удаление…' : 'Удалить'}
+            Удалить
           </Button>
+          {confirmDelete && (
+            <ConfirmDialog
+              title="Удалить файл?"
+              confirmLabel="Удалить"
+              destructive
+              busy={remove.isPending}
+              error={remove.error?.message}
+              onDismiss={() => {
+                remove.reset();
+                setConfirmDelete(false);
+              }}
+              onConfirm={() => remove.mutate({ fileId: data.id })}
+            >
+              Файл «{file.name}» будет удалён с сервера.
+            </ConfirmDialog>
+          )}
         </>
       )}
       {isPending && (

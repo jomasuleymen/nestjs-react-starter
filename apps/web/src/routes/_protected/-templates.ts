@@ -1,9 +1,16 @@
-import { FolderUp, PanelLeft, ShieldCheck } from 'lucide-react';
+import { FolderUp, PanelLeft, ShieldCheck, Users } from 'lucide-react';
 
 import { ACCESS_RULES, canAccess, type AuthUser } from '@modules/auth';
 import type { WorkspaceTemplate } from '@modules/workspace';
 
 const templates = [
+  {
+    to: '/customers',
+    title: 'Клиенты',
+    description: 'База клиентов с поиском, карточками, формой и групповыми действиями.',
+    icon: Users,
+    access: ACCESS_RULES.CUSTOMERS,
+  },
   {
     to: '/permissions',
     title: 'Permissions',

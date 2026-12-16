@@ -8,8 +8,8 @@ import type {
   FileDownload,
   FileRecord,
   UploadFileVariables,
-} from '../model/file';
-import { deleteFile, downloadFile, uploadFile } from './fileService';
+} from '../model/files.types';
+import { deleteFile, downloadFile, uploadFile } from './files.api';
 
 export const uploadFileMutationOptions = () =>
   mutationOptions<FileRecord, ApiError, UploadFileVariables>({

@@ -5,10 +5,11 @@ import type { ReactNode } from 'react';
 interface PageLayoutProps {
   title: string;
   description: string;
+  actions?: ReactNode;
   children: ReactNode;
 }
 
-export function PageLayout({ title, description, children }: PageLayoutProps) {
+export function PageLayout({ title, description, actions, children }: PageLayoutProps) {
   return (
     <>
       <Link
@@ -18,8 +19,13 @@ export function PageLayout({ title, description, children }: PageLayoutProps) {
         <ArrowLeft className="size-4" aria-hidden="true" />
         Workspace
       </Link>
-      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-      <p className="mt-2 mb-6 max-w-2xl text-muted-foreground">{description}</p>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+          <p className="mt-2 max-w-2xl text-muted-foreground">{description}</p>
+        </div>
+        {actions}
+      </div>
       {children}
     </>
   );

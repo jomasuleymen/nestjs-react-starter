@@ -795,6 +795,10 @@ error paths, формат ошибок, enums/nullable, Date serialization, им
 
 ## 8. Целевая frontend-архитектура
 
+> Ниже сохранено предложение от 13 декабря. Действующие
+> [структура и имена файлов](../apps/web/README.md#file-and-folder-names)
+> приняты 17 декабря и применены в `apps/web`.
+
 Простой гибрид module/feature-based, не полный FSD. Структура растёт по
 потребности:
 

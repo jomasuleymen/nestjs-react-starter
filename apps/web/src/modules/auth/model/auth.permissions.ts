@@ -1,6 +1,7 @@
 import { UserRole, type AuthUserDto } from '@starter/api-client';
 
 export const PERMISSIONS = {
+  CUSTOMERS_VIEW: 'customers:view',
   FILES_VIEW: 'files:view',
   WORKSPACE_VIEW: 'workspace:view',
 } as const;
@@ -18,11 +19,16 @@ export const roleLabels = {
 } satisfies Record<UserRole, string>;
 
 export const rolePermissions: Record<UserRole, readonly Permission[]> = {
-  [UserRole.ADMIN]: [PERMISSIONS.WORKSPACE_VIEW, PERMISSIONS.FILES_VIEW],
-  [UserRole.USER]: [PERMISSIONS.WORKSPACE_VIEW, PERMISSIONS.FILES_VIEW],
+  [UserRole.ADMIN]: [
+    PERMISSIONS.WORKSPACE_VIEW,
+    PERMISSIONS.FILES_VIEW,
+    PERMISSIONS.CUSTOMERS_VIEW,
+  ],
+  [UserRole.USER]: [PERMISSIONS.WORKSPACE_VIEW, PERMISSIONS.FILES_VIEW, PERMISSIONS.CUSTOMERS_VIEW],
 };
 
 export const ACCESS_RULES = {
+  CUSTOMERS: { permissions: [PERMISSIONS.CUSTOMERS_VIEW] },
   FILES: { permissions: [PERMISSIONS.FILES_VIEW] },
   WORKSPACE: { permissions: [PERMISSIONS.WORKSPACE_VIEW] },
   ADMIN_ONLY: { roles: [UserRole.ADMIN] },

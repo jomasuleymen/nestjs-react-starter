@@ -2,8 +2,12 @@ import { useMutation, type UseMutationOptions } from '@tanstack/react-query';
 
 import type { ApiError } from '@api/http';
 
-import { deleteFileMutationOptions, downloadFileMutationOptions } from '../api/fileMutations';
-import type { DeleteFileVariables, DownloadFileVariables, FileDownload } from '../model/file';
+import { deleteFileMutationOptions, downloadFileMutationOptions } from '../api/files.mutations';
+import type {
+  DeleteFileVariables,
+  DownloadFileVariables,
+  FileDownload,
+} from '../model/files.types';
 
 export type UseFileDownloadOptions = Omit<
   UseMutationOptions<FileDownload, ApiError, DownloadFileVariables>,

@@ -4,7 +4,7 @@ import { ArrowRight, LayoutGrid } from 'lucide-react';
 import { PageLayout } from '@shared/components/PageLayout';
 import { Sidebar } from '@shared/ui/sidebar';
 
-import type { WorkspaceTemplate } from '../model/template';
+import type { WorkspaceTemplate } from '../model/workspace.types';
 
 interface SidebarPageProps {
   templates: WorkspaceTemplate[];

@@ -1,3 +1,3 @@
-export { ApiError, isApiError, normalizeApiError, type ApiErrorKind } from './apiError';
-export { apiClient, sessionClient, setUnauthorizedHandler } from './httpClient';
-export { tokenStorage } from './tokenStorage';
+export { ApiError, isApiError, normalizeApiError, type ApiErrorKind } from './api.error';
+export { apiClient, sessionClient, setUnauthorizedHandler } from './http.client';
+export { tokenStorage } from './token.storage';

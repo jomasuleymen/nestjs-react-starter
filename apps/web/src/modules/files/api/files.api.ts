@@ -16,8 +16,8 @@ import type {
   FileRecord,
   FileUploadProgress,
   UploadFileInput,
-} from '../model/file';
-import { validateFile } from '../model/filePolicy';
+} from '../model/files.types';
+import { validateFile } from '../model/files.policy';
 
 const abortError = (): ApiError => new ApiError('Загрузка файла отменена', { kind: 'aborted' });
 

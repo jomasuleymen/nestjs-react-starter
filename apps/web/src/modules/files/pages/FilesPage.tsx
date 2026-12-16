@@ -1,7 +1,7 @@
 import { PageLayout } from '@shared/components/PageLayout';
 
 import { FileUploadList } from '../features/upload/FileUploadList';
-import { fileSizeLimitLabel } from '../model/filePolicy';
+import { fileSizeLimitLabel } from '../model/files.constants';
 
 export function FilesPage() {
   return (

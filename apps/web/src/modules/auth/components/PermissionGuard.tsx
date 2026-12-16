@@ -1,5 +1,5 @@
-import { useCurrentUser } from '../model/authStore';
-import { canAccess, type AccessRule } from '../model/permissions';
+import { useCurrentUser } from '../model/auth.store';
+import { canAccess, type AccessRule } from '../model/auth.permissions';
 
 import type { ReactNode } from 'react';
 
