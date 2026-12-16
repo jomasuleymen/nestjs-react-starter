@@ -9,7 +9,9 @@ build artifact with separate API and background entrypoints.
 src/
   main.ts                         # API entrypoint
   background.ts                   # Worker/scheduler entrypoint
-  app/                            # Composition and process bootstrap
+  api.module.ts                   # HTTP feature registration
+  background.module.ts            # Worker and scheduler registration
+  app/                            # Process bootstrap and HTTP setup
     application.bootstrap.ts
     api/
     background/
@@ -28,13 +30,13 @@ src/
 ## Dependency Rules
 
 ```text
-app -> modules -> infrastructure
- |         |            |
- +---------+------------+-> common
+api.module.ts, background.module.ts -> modules -> infrastructure
+entrypoints -> app -> infrastructure
+app, modules, infrastructure -> common
 ```
 
-- `app` selects modules and configures a process. Business logic does not live
-  there.
+- The two root modules compose features. `app` handles startup and HTTP setup.
+  Oxlint blocks imports from `modules` in `app`.
 - `modules/<domain>` owns its controllers, services, DTOs, persistence calls,
   integration ports, job contracts, producers, workers, and schedulers.
 - `infrastructure` owns technical integrations shared across domains. Only
@@ -82,8 +84,10 @@ decorators and request-user types from `@modules/auth`.
 
 `FilesService` owns file lifecycle and authorization by `ownerUserId`.
 `FileCleanupService` owns retryable physical deletion. S3 is an adapter behind
-the `ObjectStorage` injection token, so application services do not depend on
-AWS SDK types or translate AWS errors directly.
+the `OBJECT_STORAGE` injection token, so application services do not depend on
+AWS SDK types or translate AWS errors directly. HTTP and worker share
+`ObjectStorageModule`. Only the worker instantiates cleanup, and only HTTP
+instantiates the controller.
 
 ## Request and response boundaries
 
@@ -110,20 +114,34 @@ guard. The refresh handler and service must validate that cookie.
 
 ## Configuration
 
-- Environment precedence is `process.env > .env.local > .env`.
+- Development precedence is `process.env > .env`. At startup with
+  `NODE_ENV=production` only process settings are read.
 - `environment.loader.ts` is the only component that reads env files.
 - HTTP and background entrypoints load the environment before startup. The
   background entrypoint then selects the role and jobs.
-- API and background modules import `InfrastructureModule` directly. Its
-  provider factory validates one environment schema for every runtime.
-  `EnvConfigService` reads the frozen result. Nest preview skips the factory.
-  Prisma CLI and seed reuse just the database fields. Seed also validates
-  administrator credentials.
-- The global `InfrastructureModule` exports logging, Prisma, BullMQ
-  configuration and the Redis cache. Only the worker and scheduler register the
-  files queue. All roles validate HTTP, JWT and S3 settings even when unused.
+- `InfrastructureModule` provides logging, context, Prisma, cache and BullMQ for
+  all roles. Inject `EnvConfigService` and read typed, immutable sections such
+  as `config.http.port` and `config.redis.host`.
+- Runtime, Redis and database settings are validated when the service starts.
+  HTTP setup, the auth provider and the storage adapter each read their own
+  section at startup. The first read validates and caches that section. When
+  adding a required section, read it before the process signals readiness. Nest
+  preview skips the factory. Prisma CLI and seed reuse the database schema.
 - Production secrets must be injected by the deployment environment and must not
   be committed or baked into the application image.
+
+## Request context
+
+Inject `RequestContextService` from `@common/request-context` for diagnostics
+and audit metadata. Middleware records the request ID, client IP, method and
+path without the query string. The authentication guard adds a snapshot of the
+verified user's ID, login and role. `getUser()` is optional and `getContext()`
+returns `undefined` outside an active context. Use `@CurrentUser()` and explicit
+service arguments for ownership and access checks.
+
+Keep headers, bodies, tokens and Express objects out of CLS. Pino reads only the
+user ID and job metadata from CLS. Workers start a fresh context per attempt.
+Pass required identifiers explicitly in queue payloads.
 
 ## Redis cache
 

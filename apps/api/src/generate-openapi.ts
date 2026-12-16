@@ -1,10 +1,10 @@
-import { ApiModule } from '@app/api/api.module';
 import { API_PREFIX, createOpenApiDocument, setupApiRouting } from '@app/api/api.setup';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { OpenAPIObject } from '@nestjs/swagger';
 import { rename, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { ApiModule } from './app/api/api.module';
 
 const methods = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'] as const;
 

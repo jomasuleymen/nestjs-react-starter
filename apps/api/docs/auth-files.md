@@ -10,22 +10,25 @@ The API uses short-lived access JWTs and a refresh JWT stored in the
 | ------ | ------------------- | -------------- | -------------------------------------------------- |
 | `POST` | `/api/auth/login`   | Public         | Create a session and return access token plus user |
 | `POST` | `/api/auth/refresh` | Refresh cookie | Validate the session and return fresh tokens       |
-| `POST` | `/api/auth/logout`  | Public         | Clear the refresh cookie                           |
+| `POST` | `/api/auth/logout`  | Public         | Revoke the session and clear the refresh cookie    |
 | `GET`  | `/api/auth/me`      | Bearer token   | Return the current active user                     |
 
-The refresh JWT contains the user ID and session ID. The session is created only
-during login and stores only client metadata. Refresh validates that the same
-session exists and never creates another session. Logout clears the browser
-cookie only.
+Access and refresh JWTs carry the user ID and session ID. Login creates the
+session and removes that user's expired sessions. Refresh updates `lastSeenAt`
+only for a live session with an active user. Reissuing a refresh JWT does not
+invalidate earlier signed copies before their expiry. Logout revokes the session
+for both token types and clears the cookie. It uses a valid refresh cookie or,
+as a fallback, a valid bearer token. A repeated logout returns 204.
 
 The template defines `USER` and `ADMIN` roles and retains the existing role
 guard and decorators. File ownership is enforced for both roles; admin status
-does not grant access to another user's files. Account registration and initial
-user provisioning are not included in this stage.
+does not grant access to another user's files. Account registration is outside
+this template. Use the [optional seed](../README.md#administrator-seed) for the
+first administrator.
 
-Access authentication verifies the JWT and loads the active user from
-PostgreSQL. Blocking a user therefore takes effect immediately instead of
-waiting for all access tokens to expire.
+Access authentication verifies the JWT and checks the session and loads the
+active user from PostgreSQL. Blocking a user therefore takes effect immediately
+instead of waiting for all access tokens to expire.
 
 ## File Upload Flow
 

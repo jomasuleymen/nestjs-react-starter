@@ -12,6 +12,7 @@ export default defineConfig({
       name: '@hey-api/typescript',
       enums: 'typescript',
     },
+    '@hey-api/schemas',
     '@hey-api/client-axios',
     '@hey-api/sdk',
   ],

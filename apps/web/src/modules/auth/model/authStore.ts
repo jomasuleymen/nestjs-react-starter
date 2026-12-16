@@ -25,7 +25,6 @@ const store = createStore<AuthState>()(() => ({
 let sessionBootstrap: Promise<AuthState> | null = null;
 let bootstrapGeneration = 0;
 let invalidatedHandler: (reason: SessionInvalidationReason) => void = () => undefined;
-const sessionEventKey = 'starter:session-ended';
 
 const setState = (state: AuthState): AuthState => {
   store.setState(state, true);
@@ -37,23 +36,15 @@ const cancelSessionBootstrap = (): void => {
   sessionBootstrap = null;
 };
 
-const clearSession = (reason: SessionInvalidationReason, broadcast: boolean): void => {
+const clearSession = (reason: SessionInvalidationReason): void => {
   const previousState = store.getState();
   if (previousState.status === 'anonymous') {
     return;
   }
 
   cancelSessionBootstrap();
-  tokenStorage.clear();
+  if (reason === 'logout') tokenStorage.clear();
   setState({ status: 'anonymous', user: null });
-
-  if (broadcast && reason !== 'external') {
-    try {
-      localStorage.setItem(sessionEventKey, `${reason}:${Date.now()}`);
-    } catch {
-      // Cross-tab logout is best-effort when Web Storage is unavailable.
-    }
-  }
 
   if (previousState.status === 'authenticated') {
     invalidatedHandler(reason);
@@ -120,12 +111,16 @@ const login = async (credentials: LoginDto): Promise<void> => {
 
 const logout = async (): Promise<void> => {
   const accessToken = tokenStorage.get();
-  clearSession('logout', true);
+  if (!accessToken) {
+    clearSession('external');
+    return;
+  }
+  clearSession('logout');
 
   try {
     await authLogout({
       client: sessionClient,
-      headers: accessToken === null ? undefined : { Authorization: `Bearer ${accessToken}` },
+      headers: { Authorization: `Bearer ${accessToken}` },
       throwOnError: true,
     });
   } catch {
@@ -133,27 +128,16 @@ const logout = async (): Promise<void> => {
   }
 };
 
-const subscribeToSessionEvents = (): (() => void) => {
-  const handleStorage = (event: StorageEvent): void => {
-    if (event.key === sessionEventKey) {
-      clearSession('external', false);
-    }
-  };
-
-  window.addEventListener('storage', handleStorage);
-  return () => window.removeEventListener('storage', handleStorage);
-};
-
 export const authSession = {
   ensureSession,
   getState: store.getState,
-  invalidate: (reason: 'expired' | 'external'): void => clearSession(reason, reason !== 'external'),
+  invalidate: (reason: 'expired' | 'external'): void => clearSession(reason),
   login,
   logout,
   setInvalidatedHandler: (handler: typeof invalidatedHandler): void => {
     invalidatedHandler = handler;
   },
-  subscribeToSessionEvents,
+  subscribeToSessionEvents: () => tokenStorage.subscribe(() => clearSession('external')),
 };
 
 export type AuthSession = typeof authSession;

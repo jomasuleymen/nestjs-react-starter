@@ -1,5 +1,4 @@
 import { FileStatus, type File } from '@generated/prisma/client';
-import { EnvConfigService } from '@infra/config/config.service';
 import { PrismaService } from '@infra/database/prisma.service';
 import {
   BadRequestException,
@@ -19,14 +18,13 @@ import { OBJECT_STORAGE, ObjectStorage } from './object-storage/object-storage.p
 export class FilesService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly config: EnvConfigService,
     @Inject(OBJECT_STORAGE) private readonly objectStorage: ObjectStorage,
   ) {}
 
   async createUpload(input: CreateUploadInput): Promise<PresignedUpload> {
     this.validateUpload(input);
     const expiresAt = this.getExpiresAt(FILE_LIMITS.UPLOAD_URL_TTL_SECONDS);
-    const bucket = this.config.getS3Bucket();
+    const bucket = this.objectStorage.defaultBucket;
     const key = createObjectKey(input.ownerUserId, input.originalName);
     const file = await this.prisma.file.create({
       data: {
@@ -148,12 +146,12 @@ export class FilesService {
 
     try {
       await this.objectStorage.delete(file.bucket, file.key);
-      await this.markDeleted(file.id);
     } catch (error) {
-      if (error instanceof ObjectNotFoundError) {
-        await this.markDeleted(file.id);
-      }
+      // The adapter logs storage failures. Cleanup retries records left in DELETING.
+      if (error instanceof ObjectStorageError) return;
+      if (!(error instanceof ObjectNotFoundError)) throw error;
     }
+    await this.markDeleted(file.id);
   }
 
   private async findOwnedFile(ownerUserId: string, fileId: string): Promise<File> {
@@ -175,7 +173,7 @@ export class FilesService {
   }
 
   private validateUpload(input: CreateUploadInput): void {
-    if (!ALLOWED_FILE_CONTENT_TYPES.includes(input.contentType as never)) {
+    if (!ALLOWED_FILE_CONTENT_TYPES.includes(input.contentType)) {
       throw new BadRequestException('Тип файла не разрешен');
     }
     if (input.sizeBytes > FILE_LIMITS.MAX_UPLOAD_SIZE_BYTES) {

@@ -1,6 +1,15 @@
+import { CreateUploadDtoSchema } from '@starter/api-client';
+import { filesize } from 'filesize';
+
 import { ApiError } from '@api/http';
 
-export const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024;
+export const MAX_FILE_SIZE_BYTES = CreateUploadDtoSchema.properties.sizeBytes.maximum;
+export const fileSizeLimitLabel = filesize(MAX_FILE_SIZE_BYTES, {
+  standard: 'iec',
+  locale: 'ru-RU',
+  roundingMethod: 'floor',
+  symbols: { B: 'Б', KiB: 'КиБ', MiB: 'МиБ', GiB: 'ГиБ' },
+});
 
 const validationError = (message: string): ApiError =>
   new ApiError(message, { kind: 'validation' });
@@ -24,7 +33,7 @@ export const validateFile = (file: File, contentType?: string): string => {
     throw validationError('Нельзя загрузить пустой файл');
   }
   if (file.size > MAX_FILE_SIZE_BYTES) {
-    throw validationError('Размер файла не должен превышать 50 МБ');
+    throw validationError(`Размер файла не должен превышать ${fileSizeLimitLabel}`);
   }
 
   return resolveFileContentType(file, contentType);

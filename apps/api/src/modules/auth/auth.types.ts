@@ -1,4 +1,4 @@
-import { RequestUser } from '@common/request-context';
+import type { RequestUser } from '@common/request-context';
 import { Request } from 'express';
 
 export type AuthenticatedUser = RequestUser;
@@ -10,6 +10,7 @@ export interface AuthenticatedRequest extends Request {
 export interface JwtAccessPayload {
   sub: string;
   login: string;
+  sid: string;
   type: 'access';
 }
 

@@ -3,6 +3,7 @@ import {
   ExceptionResponseDto,
   ValidationErrorResponseDto,
 } from '@common/http/exception-response.dto';
+import { getRequestPath } from '@common/http/request-path';
 import { Prisma } from '@generated/prisma/client';
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus } from '@nestjs/common';
 import { Request, Response } from 'express';
@@ -171,7 +172,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
       statusCode: normalized.statusCode,
       errorCode: normalized.errorCode,
       method: request.method,
-      path: request.originalUrl,
+      path: getRequestPath(request.originalUrl),
       requestId: getRequestId(request),
     };
 

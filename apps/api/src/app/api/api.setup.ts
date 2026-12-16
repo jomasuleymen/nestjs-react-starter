@@ -1,6 +1,6 @@
 import { ERROR_CODE } from '@common/http/api-error-codes';
+import { AUTH_COOKIE } from '@common/http/auth-cookie';
 import { EnvConfigService } from '@infra/config/config.service';
-import { AUTH_COOKIE } from '@modules/auth/auth.constants';
 import {
   BadRequestException,
   INestApplication,
@@ -9,7 +9,6 @@ import {
 } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
-import bodyParser from 'body-parser';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
@@ -46,10 +45,11 @@ const setupValidation = (app: NestExpressApplication): void => {
 };
 
 const setupHttpMiddleware = (app: NestExpressApplication): void => {
+  const limit = app.get(EnvConfigService).http.bodyLimitBytes;
   app.set('query parser', 'extended');
   app.use(cookieParser());
-  app.use(bodyParser.json({ limit: '5mb' }));
-  app.use(bodyParser.urlencoded({ limit: '5mb', extended: true }));
+  app.useBodyParser('json', { limit });
+  app.useBodyParser('urlencoded', { limit, extended: true });
   app.use(compression());
 };
 
@@ -58,9 +58,9 @@ const setupSecurity = (app: NestExpressApplication): void => {
 
   app.use(helmet());
 
-  if (config.getCorsEnabled()) {
+  if (config.http.corsEnabled) {
     app.enableCors({
-      origin: config.getCorsOrigins() ?? false,
+      origin: [...config.http.corsOrigins],
       credentials: true,
     });
   }
@@ -92,7 +92,7 @@ export const createOpenApiDocument = (app: INestApplication): OpenAPIObject => {
 const setupSwagger = (app: INestApplication): void => {
   const config = app.get(EnvConfigService);
 
-  if (!config.getSwaggerEnabled()) {
+  if (!config.http.swaggerEnabled) {
     return;
   }
 

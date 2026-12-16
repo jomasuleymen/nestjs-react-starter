@@ -1,3 +1,4 @@
+import { RequestContextService } from '@common/request-context';
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthService } from '../auth.service';
@@ -7,6 +8,7 @@ import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 @Injectable()
 export class AuthenticationGuard implements CanActivate {
   constructor(
+    private readonly requestContext: RequestContextService,
     private readonly reflector: Reflector,
     private readonly authService: AuthService,
   ) {}
@@ -29,6 +31,7 @@ export class AuthenticationGuard implements CanActivate {
     }
 
     request.user = await this.authService.validateAccessToken(token);
+    this.requestContext.setUser(request.user);
 
     return true;
   }

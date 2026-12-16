@@ -1,9 +1,8 @@
-import { EnvEnvironment } from '@infra/config/config.constants';
+import { AUTH_COOKIE } from '@common/http/auth-cookie';
 import { EnvConfigService } from '@infra/config/config.service';
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Request, Response } from 'express';
-import { AUTH_COOKIE } from './auth.constants';
 import { AuthService } from './auth.service';
 import { AuthenticatedUser, SessionMetadata } from './auth.types';
 import { CurrentUser } from './decorators/current-user.decorator';
@@ -53,15 +52,20 @@ export class AuthController {
   @Public()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
-  logout(@Res({ passthrough: true }) response: Response): void {
-    this.clearRefreshCookie(response);
+  async logout(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    response.clearCookie(AUTH_COOKIE.RefreshToken, this.cookieOptions());
+    await this.authService.logout(
+      this.getRefreshTokenFromCookie(request),
+      request.headers.authorization,
+    );
   }
 
   @Get('me')
   async getMe(@CurrentUser() user: AuthenticatedUser): Promise<AuthUserDto> {
-    const currentUser = await this.authService.getCurrentUser(user.id);
-
-    return AuthUserDto.from(currentUser);
+    return AuthUserDto.from(user);
   }
 
   private getRefreshTokenFromCookie(request: Request): string | undefined {
@@ -84,24 +88,15 @@ export class AuthController {
   }
 
   private setRefreshCookie(response: Response, refreshToken: string): void {
-    response.cookie(AUTH_COOKIE.RefreshToken, refreshToken, {
-      httpOnly: true,
-      secure: this.isProduction(),
-      sameSite: 'lax',
-      path: AUTH_COOKIE.Path,
-    });
+    response.cookie(AUTH_COOKIE.RefreshToken, refreshToken, this.cookieOptions());
   }
 
-  private clearRefreshCookie(response: Response): void {
-    response.clearCookie(AUTH_COOKIE.RefreshToken, {
+  private cookieOptions() {
+    return {
       httpOnly: true,
-      secure: this.isProduction(),
+      secure: this.config.runtime.production,
       sameSite: 'lax',
       path: AUTH_COOKIE.Path,
-    });
-  }
-
-  private isProduction(): boolean {
-    return this.config.getNodeEnv() === EnvEnvironment.Production;
+    } as const;
   }
 }

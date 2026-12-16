@@ -1,8 +1,12 @@
+import {
+  BackgroundJob,
+  BackgroundRole,
+  BackgroundRuntimeConfig,
+} from '@app/background/background.config';
 import { InfrastructureModule } from '@infra/infrastructure.module';
 import { FileSchedulerModule } from '@modules/files/queue/file-scheduler.module';
 import { FileWorkerModule } from '@modules/files/queue/file-worker.module';
 import { DynamicModule, Module, Type } from '@nestjs/common';
-import { BackgroundJob, BackgroundRole, BackgroundRuntimeConfig } from './background.config';
 
 const BACKGROUND_MODULES: Record<BackgroundRole, Partial<Record<BackgroundJob, Type<unknown>>>> = {
   [BackgroundRole.Worker]: { [BackgroundJob.Files]: FileWorkerModule },

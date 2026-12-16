@@ -1,26 +1,31 @@
 import { EnvConfigService } from '@infra/config/config.service';
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { JWT_TOKEN_TYPE } from './auth.constants';
 import { AuthenticatedUser, JwtAccessPayload, JwtRefreshPayload } from './auth.types';
 
 @Injectable()
 export class AuthTokenService {
+  private readonly auth;
+
   constructor(
     private readonly jwtService: JwtService,
-    private readonly config: EnvConfigService,
-  ) {}
+    config: EnvConfigService,
+  ) {
+    this.auth = config.auth;
+  }
 
-  signAccessToken(user: AuthenticatedUser): Promise<string> {
+  signAccessToken(user: AuthenticatedUser, sessionId: string): Promise<string> {
     const accessPayload: JwtAccessPayload = {
       sub: user.id,
+      sid: sessionId,
       login: user.login,
       type: JWT_TOKEN_TYPE.Access,
     };
 
     return this.jwtService.signAsync(accessPayload, {
-      secret: this.config.getJwtAccessSecret(),
-      expiresIn: this.config.getJwtAccessTokenTtlSeconds(),
+      secret: this.auth.accessSecret,
+      expiresIn: this.auth.accessTtlSeconds,
     });
   }
 
@@ -32,40 +37,26 @@ export class AuthTokenService {
     };
 
     return this.jwtService.signAsync(refreshPayload, {
-      secret: this.config.getJwtRefreshSecret(),
-      expiresIn: this.config.getJwtRefreshTokenTtlSeconds(),
+      secret: this.auth.refreshSecret,
+      expiresIn: this.auth.refreshTtlSeconds,
     });
   }
 
-  async verifyAccessToken(token: string): Promise<JwtAccessPayload> {
+  async verify(token: string | undefined, type: 'access' | 'refresh') {
+    if (!token) return null;
+    const secret =
+      type === JWT_TOKEN_TYPE.Access ? this.auth.accessSecret : this.auth.refreshSecret;
     try {
-      const payload = await this.jwtService.verifyAsync<JwtAccessPayload>(token, {
-        secret: this.config.getJwtAccessSecret(),
-      });
-
-      if (payload.type !== JWT_TOKEN_TYPE.Access) {
-        throw new UnauthorizedException('Недействительный токен');
-      }
-
-      return payload;
+      const payload = await this.jwtService.verifyAsync<JwtAccessPayload | JwtRefreshPayload>(
+        token,
+        {
+          secret,
+          algorithms: ['HS256'],
+        },
+      );
+      return payload.type === type && payload.sid && payload.sub ? payload : null;
     } catch {
-      throw new UnauthorizedException('Недействительный токен');
-    }
-  }
-
-  async verifyRefreshToken(token: string): Promise<JwtRefreshPayload> {
-    try {
-      const payload = await this.jwtService.verifyAsync<JwtRefreshPayload>(token, {
-        secret: this.config.getJwtRefreshSecret(),
-      });
-
-      if (payload.type !== JWT_TOKEN_TYPE.Refresh || !payload.sid) {
-        throw new UnauthorizedException('Недействительный токен');
-      }
-
-      return payload;
-    } catch {
-      throw new UnauthorizedException('Недействительный токен');
+      return null;
     }
   }
 }

@@ -9,7 +9,8 @@ import { setupApi } from './api/api.setup';
 
 const PRODUCTION_LOG_LEVELS = ['warn', 'error', 'fatal'] as const;
 const DEVELOPMENT_LOG_LEVELS = ['verbose', 'debug', 'log', 'warn', 'error', 'fatal'] as const;
-const GRACEFUL_SHUTDOWN_TIMEOUT = ms('10s');
+const HTTP_SHUTDOWN_TIMEOUT = ms('10s');
+const BACKGROUND_SHUTDOWN_TIMEOUT = ms('2m');
 const LOG_FLUSH_DELAY = ms('200ms');
 
 const createLoggerOptions = () => ({
@@ -27,7 +28,11 @@ const setupLogger = (app: INestApplicationContext): Logger => {
   return logger;
 };
 
-const setupGracefulShutdown = (app: INestApplicationContext, logger: Logger): void => {
+const setupGracefulShutdown = (
+  app: INestApplicationContext,
+  logger: Logger,
+  timeoutMs: number,
+): void => {
   let shutdownPromise: Promise<void> | undefined;
 
   const shutdown = async (signal: string, exitCode: number): Promise<void> => {
@@ -36,7 +41,7 @@ const setupGracefulShutdown = (app: INestApplicationContext, logger: Logger): vo
     const timeoutId = setTimeout(() => {
       logger.error('Graceful shutdown timeout — force exiting');
       process.exit(1);
-    }, GRACEFUL_SHUTDOWN_TIMEOUT);
+    }, timeoutMs);
 
     try {
       await app.close();
@@ -95,9 +100,9 @@ export const bootstrapHttpApplication = async (module: Type<unknown>): Promise<v
 
   const logger = setupLogger(app);
   setupApi(app);
-  setupGracefulShutdown(app, logger);
+  setupGracefulShutdown(app, logger, HTTP_SHUTDOWN_TIMEOUT);
 
-  const port = app.get(EnvConfigService).getPort();
+  const port = app.get(EnvConfigService).http.port;
   await app.listen(port);
   logger.log(`API is running on port ${port}`);
   notifyParentProcess(logger);
@@ -110,7 +115,7 @@ export const bootstrapBackgroundApplication = async (
   const app = await NestFactory.createApplicationContext(module, createLoggerOptions());
   const logger = setupLogger(app);
 
-  setupGracefulShutdown(app, logger);
+  setupGracefulShutdown(app, logger, BACKGROUND_SHUTDOWN_TIMEOUT);
   logger.log(`${name} initialized`);
   notifyParentProcess(logger);
 };

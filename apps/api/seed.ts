@@ -2,19 +2,21 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { z } from 'zod';
 
 import { PrismaClient, UserRole } from './src/generated/prisma/client';
-import { getDatabaseUrl } from './src/infrastructure/config/config.service';
-import { DatabaseEnvironment } from './src/infrastructure/config/config.validation';
-import { loadEnvironment } from './src/infrastructure/config/environment.loader';
-import { PasswordService } from './src/modules/auth/password.service';
+import {
+  DatabaseEnvironment,
+  getDatabaseUrl,
+} from './src/infrastructure/config/sections/database.config';
+import {
+  isProductionEnvironment,
+  loadEnvironment,
+} from './src/infrastructure/config/environment.loader';
+import { PasswordService, passwordSchema } from './src/modules/auth/password.service';
 
 const seedEnvironment = DatabaseEnvironment.extend({
   SEED_ADMIN_LOGIN: z.string().trim().toLowerCase().min(3).max(50),
-  // bcrypt only uses the first 72 bytes.
-  SEED_ADMIN_PASSWORD: z
-    .string()
-    .min(1)
-    .regex(/\S/)
-    .refine((value) => Buffer.byteLength(value) <= 72),
+  SEED_ADMIN_PASSWORD: passwordSchema.refine(
+    (value) => !isProductionEnvironment() || value.length >= 12,
+  ),
 });
 
 async function seed() {

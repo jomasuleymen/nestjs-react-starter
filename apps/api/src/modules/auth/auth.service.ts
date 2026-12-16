@@ -1,13 +1,12 @@
-import { UserRole, UserStatus, type User } from '@generated/prisma/client';
+import { UserStatus } from '@generated/prisma/client';
 import { PrismaService } from '@infra/database/prisma.service';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { pick } from 'es-toolkit/object';
 import { AuthSessionService } from './auth-session.service';
 import { AuthTokenService } from './auth-token.service';
 import { AuthenticatedUser, AuthSessionResult, SessionMetadata, TokenPair } from './auth.types';
 import { LoginDto } from './dto/login.dto';
 import { PasswordService } from './password.service';
-
-type UserPublicRecord = Pick<User, 'id' | 'login' | 'role' | 'status'>;
 
 @Injectable()
 export class AuthService {
@@ -20,7 +19,7 @@ export class AuthService {
 
   async login(dto: LoginDto, sessionMetadata: SessionMetadata): Promise<AuthSessionResult> {
     const user = await this.prisma.user.findUnique({
-      where: { login: this.normalizeLogin(dto.login) },
+      where: { login: dto.login.trim().toLowerCase() },
       select: {
         id: true,
         login: true,
@@ -43,13 +42,13 @@ export class AuthService {
       throw new UnauthorizedException('Неверный логин или пароль');
     }
 
-    const authUser = this.toAuthenticatedUser(user);
+    const authUser = pick(user, ['id', 'login', 'role']);
     const session = await this.authSessionService.createSession({
       userId: authUser.id,
       metadata: sessionMetadata,
     });
     const [accessToken, refreshToken] = await Promise.all([
-      this.authTokenService.signAccessToken(authUser),
+      this.authTokenService.signAccessToken(authUser, session.id),
       this.authTokenService.signRefreshToken(authUser.id, session.id),
     ]);
 
@@ -64,11 +63,8 @@ export class AuthService {
     refreshToken: string | undefined,
     sessionMetadata: SessionMetadata,
   ): Promise<TokenPair> {
-    if (!refreshToken) {
-      throw new UnauthorizedException();
-    }
-
-    const refreshPayload = await this.authTokenService.verifyRefreshToken(refreshToken);
+    const refreshPayload = await this.authTokenService.verify(refreshToken, 'refresh');
+    if (!refreshPayload) throw new UnauthorizedException();
     const user = await this.authSessionService.refreshSession({
       sessionId: refreshPayload.sid,
       userId: refreshPayload.sub,
@@ -80,7 +76,7 @@ export class AuthService {
     }
 
     const [accessToken, nextRefreshToken] = await Promise.all([
-      this.authTokenService.signAccessToken(user),
+      this.authTokenService.signAccessToken(user, refreshPayload.sid),
       this.authTokenService.signRefreshToken(user.id, refreshPayload.sid),
     ]);
 
@@ -90,50 +86,19 @@ export class AuthService {
     };
   }
 
-  async getCurrentUser(userId: string): Promise<AuthenticatedUser> {
-    const user = await this.getActiveUserById(userId);
-
-    return this.toAuthenticatedUser(user);
+  async logout(refreshToken?: string, authorization?: string): Promise<void> {
+    const accessToken = authorization?.match(/^Bearer\s+(\S+)$/i)?.[1];
+    const session =
+      (await this.authTokenService.verify(refreshToken, 'refresh')) ??
+      (await this.authTokenService.verify(accessToken, 'access'));
+    if (session) await this.authSessionService.revokeSession(session.sid, session.sub);
   }
 
   async validateAccessToken(token: string): Promise<AuthenticatedUser> {
-    const payload = await this.authTokenService.verifyAccessToken(token);
-    const user = await this.getActiveUserById(payload.sub);
-
-    return this.toAuthenticatedUser(user);
-  }
-
-  private async getActiveUserById(userId: string): Promise<UserPublicRecord> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        login: true,
-        role: true,
-        status: true,
-      },
-    });
-
-    if (!user || user.status !== UserStatus.ACTIVE) {
-      throw new UnauthorizedException('Пользователь не активен');
-    }
-
+    const session = await this.authTokenService.verify(token, 'access');
+    if (!session) throw new UnauthorizedException('Недействительный токен');
+    const user = await this.authSessionService.findActiveUser(session.sid, session.sub);
+    if (!user) throw new UnauthorizedException('Сессия недействительна');
     return user;
-  }
-
-  private toAuthenticatedUser(user: {
-    id: string;
-    login: string;
-    role: UserRole;
-  }): AuthenticatedUser {
-    return {
-      id: user.id,
-      login: user.login,
-      role: user.role,
-    };
-  }
-
-  private normalizeLogin(login: string): string {
-    return login.trim().toLowerCase();
   }
 }

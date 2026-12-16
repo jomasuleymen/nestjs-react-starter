@@ -27,6 +27,23 @@
       }
     },
     {
+      "files": ["apps/api/src/app/**"],
+      "plugins": ["typescript", "import"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@modules/**", "**/modules/**"],
+                "message": "Wire feature modules in src/api.module.ts or src/background.module.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["packages/api-client/src/**"],
       "plugins": ["typescript", "import"],
       "rules": {

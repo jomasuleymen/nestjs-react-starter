@@ -1,6 +1,8 @@
 import { defineConfig } from 'prisma/config';
-import { getDatabaseUrl } from './src/infrastructure/config/config.service';
-import { DatabaseEnvironment } from './src/infrastructure/config/config.validation';
+import {
+  DatabaseEnvironment,
+  getDatabaseUrl,
+} from './src/infrastructure/config/sections/database.config';
 import { loadEnvironment } from './src/infrastructure/config/environment.loader';
 
 loadEnvironment();

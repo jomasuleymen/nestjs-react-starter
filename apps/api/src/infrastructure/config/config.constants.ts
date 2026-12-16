@@ -12,5 +12,3 @@ export const PINO_LOG_LEVEL = {
   Trace: 'trace',
   Silent: 'silent',
 } as const;
-
-export type PinoLogLevel = (typeof PINO_LOG_LEVEL)[keyof typeof PINO_LOG_LEVEL];

@@ -244,18 +244,12 @@ importers:
       bcrypt:
         specifier: 6.0.0
         version: 6.0.0
-      body-parser:
-        specifier: 2.4.0
-        version: 2.4.0(supports-color@8.1.1)
       bullmq:
         specifier: 6.7.6
         version: 6.7.6(ioredis@5.11.1(supports-color@8.1.1))(pg@8.23.1)
       bytes:
         specifier: 3.1.2
         version: 3.1.2
-      colorette:
-        specifier: 2.0.20
-        version: 2.0.20
       compression:
         specifier: 1.8.2
         version: 1.8.2(supports-color@8.1.1)
@@ -311,9 +305,6 @@ importers:
       '@types/bcrypt':
         specifier: 6.0.0
         version: 6.0.0
-      '@types/body-parser':
-        specifier: 1.19.6
-        version: 1.19.6
       '@types/bytes':
         specifier: 3.1.6
         version: 3.1.6
@@ -371,6 +362,9 @@ importers:
       clsx:
         specifier: 2.1.1
         version: 2.1.1
+      filesize:
+        specifier: 11.0.36
+        version: 11.0.36
       lucide-react:
         specifier: 1.91.0
         version: 1.91.0(@types/react@19.3.0)(react@19.3.1)
@@ -2587,6 +2581,10 @@ packages:
   file-type@22.3.0:
     resolution: {integrity: sha512-PrPedgnnWl5bWz3JHgar0QSzRvzeyFh7dZ9JpYOgcPZu4KALS9zw4MMa6qXRYyjeBsAlpaWB2boLuG991+0HIQ==}
     engines: {node: '>=22'}
+
+  filesize@11.0.36:
+    resolution: {integrity: sha512-Vz9v7EIcWoGpx2DSSeioLAuoh55BcjJ1LuP/LcfcskVyTUpMew3jRxtqWk55zdCoqvReh3hKWHH6FLjtlzoO0g==}
+    engines: {node: '>= 10.8.0'}
 
   finalhandler@2.1.1:
     resolution: {integrity: sha512-S8KoZgRZN+a5rNwqTxlZZePjT/4cnm0ROV70LedRHZ0p8u9fRID0hJUZQpkKLzro8LfmC8sx23bY6tVNxv8pQA==}
@@ -6227,6 +6225,8 @@ snapshots:
       uint8array-extras: 1.6.0
     transitivePeerDependencies:
       - supports-color
+
+  filesize@11.0.36: {}
 
   finalhandler@2.1.1(supports-color@8.1.1):
     dependencies:

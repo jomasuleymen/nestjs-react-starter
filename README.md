@@ -21,15 +21,8 @@ For development, `pnpm generate` prepares the editor without a full check. Start
 web alone with `pnpm dev --filter=@starter/web`. For sign-in, follow the
 [API setup](apps/api/README.md) and run `pnpm dev` instead.
 
-## Source baseline
-
-| Application | Source Git commit                          |
-| ----------- | ------------------------------------------ |
-| API         | `506f07c8246bddc7556340d128e0897bc418161b` |
-| Web         | `ebde7b0e077de05b872737496e4c57380d53f5b4` |
-
-Both source worktrees were clean at initial inspection. Keep them intact as the
-reference and fallback while building the monorepo in this directory.
+For the first local sign-in, project naming and deployment settings, follow the
+[new project checklist](docs/new-project.md).
 
 ## Layout
 
@@ -129,9 +122,9 @@ cache for diagnostics.
   Private package names such as `@starter/api` can stay generic. If you rename
   them, update workspace dependencies, imports, Turbo tasks and filters
   together.
-- Set `COMPOSE_PROJECT_NAME` in `apps/api/.env` to choose the Docker resource
-  namespace. The default is `starter`; container names are derived by Compose.
-  Changing this namespace does not rename existing volumes or move their data.
+- Set `name` in `compose.yaml` for each new project. The default is `starter`.
+  Override it locally with `COMPOSE_PROJECT_NAME` in `apps/api/.env`. Keep the
+  previous project name to reuse existing volumes.
 - Database and bucket defaults are generic (`app` and `files`). Override
   `DATABASE_NAME` and `S3_BUCKET` in the API environment when needed.
 - Swagger's display title is in `apps/api/src/app/api/api.setup.ts`.

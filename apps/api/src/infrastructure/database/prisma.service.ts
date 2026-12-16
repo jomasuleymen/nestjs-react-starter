@@ -7,12 +7,12 @@ import { EnvConfigService } from '../config/config.service';
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
   constructor(config: EnvConfigService) {
     const adapter = new PrismaPg({
-      connectionString: config.getDatabaseUrl(),
+      connectionString: config.database.url,
     });
 
     super({
       adapter,
-      log: config.getDatabaseLogging() ? ['query', 'error', 'warn'] : ['error', 'warn'],
+      log: config.database.logging ? ['query', 'error', 'warn'] : ['error', 'warn'],
     });
   }
 

@@ -9,7 +9,7 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
 
   constructor(config: EnvConfigService) {
     this.client = new Redis({
-      ...config.getRedisConnection(),
+      ...config.redis,
       keyPrefix: 'starter:cache:',
       lazyConnect: true,
       enableOfflineQueue: false,

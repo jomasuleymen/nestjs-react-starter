@@ -1,29 +1,26 @@
-import { yellow } from 'colorette';
-import { randomUUID } from 'crypto';
-import { IncomingMessage } from 'http';
+import { getRequestPath } from '@common/http/request-path';
+import { RequestContextService } from '@common/request-context';
 import { Params } from 'nestjs-pino';
 import pino from 'pino';
 import { PrettyOptions } from 'pino-pretty';
-import { EnvEnvironment } from '../config/config.constants';
 import { EnvConfigService } from '../config/config.service';
 
 const HEALTH_CHECK_PATHS = new Set(['/health', '/api/health']);
 
-function getRequestId(req: IncomingMessage): string {
-  const requestId = req.headers['x-request-id'];
-
-  if (Array.isArray(requestId)) {
-    return requestId[0] ?? randomUUID();
-  }
-
-  return requestId ?? randomUUID();
-}
-
-const basePinoHttpConfig = (envConfigService: EnvConfigService) =>
+const basePinoHttpConfig = (
+  envConfigService: EnvConfigService,
+  requestContext: RequestContextService,
+) =>
   ({
-    level: envConfigService.getLogLevel(),
+    level: envConfigService.runtime.logLevel,
     timestamp: pino.stdTimeFunctions.isoTime,
-    genReqId: getRequestId,
+    mixin: () => {
+      // Pino mutates the returned object. Never pass the CLS store itself.
+      const context = requestContext.getContext();
+      if (!context) return {};
+      const { user, jobId, queue, attempt } = context;
+      return { userId: user?.id, jobId, queue, attempt };
+    },
     formatters: {
       level: (label) => ({ level: label.toUpperCase() }),
     },
@@ -47,7 +44,7 @@ const basePinoHttpConfig = (envConfigService: EnvConfigService) =>
       req: (req) => ({
         id: req.id,
         method: req.method,
-        url: req.url,
+        url: getRequestPath(req.url),
         remoteAddress: req.remoteAddress,
         remotePort: req.remotePort,
       }),
@@ -60,31 +57,26 @@ const basePinoHttpConfig = (envConfigService: EnvConfigService) =>
     },
   }) satisfies Params['pinoHttp'];
 
-const getProductionConfig = (envConfigService: EnvConfigService): Params => ({
-  pinoHttp: basePinoHttpConfig(envConfigService),
-});
+export const pinoConfig = (
+  config: EnvConfigService,
+  requestContext: RequestContextService,
+): Params => {
+  const pinoHttp = basePinoHttpConfig(config, requestContext);
+  if (config.runtime.production) return { pinoHttp };
 
-const getDevelopmentConfig = (envConfigService: EnvConfigService): Params => ({
-  pinoHttp: {
-    ...basePinoHttpConfig(envConfigService),
-    transport: {
-      target: 'pino-pretty',
-      options: {
-        colorize: true,
-        translateTime: 'yyyy-MM-dd HH:mm:ss',
-        levelFirst: false,
-        ignore: 'pid,hostname,context',
-        messageFormat: `{if context}${yellow('[{context}]')} {end}{msg}`,
-      } as PrettyOptions,
+  return {
+    pinoHttp: {
+      ...pinoHttp,
+      transport: {
+        target: 'pino-pretty',
+        options: {
+          colorize: true,
+          translateTime: 'yyyy-MM-dd HH:mm:ss',
+          levelFirst: false,
+          ignore: 'pid,hostname,context',
+          messageFormat: `{if context}[{context}] {end}{msg}`,
+        } as PrettyOptions,
+      },
     },
-  },
-});
-
-export const pinoConfig = (envConfigService: EnvConfigService): Params => {
-  const environmentConfig: Params =
-    envConfigService.getNodeEnv() === EnvEnvironment.Production
-      ? getProductionConfig(envConfigService)
-      : getDevelopmentConfig(envConfigService);
-
-  return environmentConfig;
+  };
 };

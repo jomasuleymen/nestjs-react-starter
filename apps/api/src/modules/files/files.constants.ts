@@ -1,10 +1,10 @@
-import bytes from 'bytes';
+import { byteSize } from '@infra/config/config.validation';
 import ms from 'ms';
 
 export const FILE_LIMITS = {
   UPLOAD_URL_TTL_SECONDS: ms('15m') / ms('1s'),
   DOWNLOAD_URL_TTL_SECONDS: ms('5m') / ms('1s'),
-  MAX_UPLOAD_SIZE_BYTES: bytes.parse('50MB') as number,
+  MAX_UPLOAD_SIZE_BYTES: byteSize.parse('50mb'),
 } as const;
 
 export const FILE_CLEANUP = {
@@ -12,7 +12,7 @@ export const FILE_CLEANUP = {
   REPEAT_EVERY_MS: ms('15m'),
 } as const;
 
-export const ALLOWED_FILE_CONTENT_TYPES = [
+export const ALLOWED_FILE_CONTENT_TYPES: readonly string[] = [
   'application/pdf',
   'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -21,7 +21,7 @@ export const ALLOWED_FILE_CONTENT_TYPES = [
   'image/jpeg',
   'image/png',
   'image/webp',
-] as const;
+];
 
 export const FILE_UPLOAD_HEADERS = {
   CONTENT_TYPE: 'Content-Type',

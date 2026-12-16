@@ -29,7 +29,9 @@ source database. No database changes are applied automatically.
 
 Copy `.env.example` to `.env` in this directory and configure the local
 services. Run `pnpm infra:up` and `pnpm infra:down` from the repository root.
-The root Compose file reads `apps/api/.env` and pins these releases:
+Compose reads `apps/api/.env`. Process variables take precedence. The project
+name defaults to `starter`. Set `COMPOSE_PROJECT_NAME` to the previous name to
+reuse existing volumes. The file pins these releases.
 
 | Service    | Image                  |
 | ---------- | ---------------------- |
@@ -81,18 +83,19 @@ BACKGROUND_ROLE=scheduler BACKGROUND_JOBS=files pnpm dev:background
 
 Run these commands from the monorepo root. An empty or missing `BACKGROUND_JOBS`
 starts the registered jobs for the selected role. Currently only `files` exists.
-All three processes validate the same environment, including HTTP, JWT,
-PostgreSQL, Redis and S3 settings. Only the API listens on the HTTP port. Use
-separate placeholder values that satisfy validation for secrets a process does
-not use. Redis must respond to the cache startup check before a process becomes
-ready. Runtime configuration lives in `apps/api`.
+All roles require Redis and PostgreSQL. HTTP and the files worker also require
+S3 settings. Only HTTP needs JWT, port and CORS settings. HTTP parses JSON and
+URL-encoded requests up to `HTTP_BODY_LIMIT` (default `5mb`). Redis must respond
+to the cache startup check before a process becomes ready. Runtime configuration
+lives in `apps/api`.
 
 When Swagger is enabled, UI is available at `http://localhost:3000/swagger`. All
 API routes use the `/api` prefix.
 
 ## API Domains
 
-- `auth` — access JWT, rotating refresh cookie, server-side sessions and roles.
+- `auth` — access JWT, session-bound refresh cookie, server-side sessions and
+  roles.
 - `files` — presigned uploads/downloads, ownership and asynchronous cleanup.
 
 ## Quality
@@ -120,18 +123,20 @@ environment and excludes generated code.
 ## Administrator seed
 
 After applying migrations to the intended database, set `SEED_ADMIN_LOGIN` (3–50
-characters) and `SEED_ADMIN_PASSWORD` (at least 12 characters and at most 72
-UTF-8 bytes for bcrypt) in the process environment. Run `pnpm db:seed` from the
-repository root. Remove the credentials from the environment afterwards.
+characters) and `SEED_ADMIN_PASSWORD` (at least 12 characters in production,
+nonblank in development, and at most 72 UTF-8 bytes for bcrypt) in the process
+environment. Run `pnpm db:seed` from the repository root. Remove the credentials
+from the environment afterwards.
 
 The [seed](seed.ts) normalizes the login, hashes the password and inserts one
 admin. If the login exists, the existing account, password and role stay
 unchanged. Setup, dev startup and CI never run the seed.
 
 Database commands and runtime use the same configuration precedence. Check the
-target before any database operation. Process variables override `.env.local`,
-which overrides `.env`. Generation and schema validation use a separate config
-without a datasource.
+target before any database operation. Inject `NODE_ENV=production` and all
+required settings in deployment. This skips `.env`, including for Prisma CLI and
+seed. In development process variables override `.env`. Generation and schema
+validation use a separate config without a datasource.
 
 ## Architecture
 

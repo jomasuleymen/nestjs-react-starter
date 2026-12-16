@@ -2,6 +2,7 @@ import { config } from 'dotenv';
 import { EnvEnvironment } from './config.constants';
 
 export const loadEnvironment = (): void => {
+  if (isProductionEnvironment()) return;
   config({
     path: ['.env.local', '.env'],
     override: false,

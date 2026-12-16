@@ -1,112 +1,40 @@
-import { EnvEnvironment, PinoLogLevel } from './config.constants';
 import type { z } from 'zod';
-import type { DatabaseEnvironment, EnvironmentVariables } from './config.validation';
-
-export function getDatabaseUrl(config: z.infer<typeof DatabaseEnvironment>): string {
-  const user = encodeURIComponent(config.DATABASE_USER);
-  const password = encodeURIComponent(config.DATABASE_PASSWORD);
-  const database = encodeURIComponent(config.DATABASE_NAME);
-  return `postgresql://${user}:${password}@${config.DATABASE_HOST}:${config.DATABASE_PORT}/${database}?schema=public`;
-}
+import { validate } from './config.validation';
+import { authConfig } from './sections/auth.config';
+import { databaseConfig } from './sections/database.config';
+import { httpConfig } from './sections/http.config';
+import { redisConfig } from './sections/redis.config';
+import { runtimeConfig } from './sections/runtime.config';
+import { storageConfig } from './sections/storage.config';
 
 export class EnvConfigService {
-  constructor(private readonly config: Readonly<EnvironmentVariables>) {}
+  readonly runtime;
+  readonly redis;
+  readonly database;
 
-  /* GENERAL APPLICATION SETTINGS */
-  getNodeEnv(): EnvEnvironment {
-    return this.config.NODE_ENV;
+  readonly #env: NodeJS.ProcessEnv;
+  #http?: z.infer<typeof httpConfig>;
+  #auth?: z.infer<typeof authConfig>;
+  #storage?: z.infer<typeof storageConfig>;
+
+  constructor(env: NodeJS.ProcessEnv) {
+    this.#env = { ...env };
+    this.runtime = validate(runtimeConfig, env);
+    this.redis = validate(redisConfig, env);
+    this.database = validate(databaseConfig, env);
+    Object.freeze(this);
   }
 
-  getPort(): number {
-    return this.config.PORT;
+  // Consumers validate these sections at startup without requiring unrelated secrets in jobs.
+  get http() {
+    return (this.#http ??= validate(httpConfig, this.#env));
   }
 
-  getCorsEnabled(): boolean {
-    return this.config.CORS_ENABLED;
+  get auth() {
+    return (this.#auth ??= validate(authConfig, this.#env));
   }
 
-  getCorsOrigins(): string[] | undefined {
-    const value = this.config.CORS_ORIGINS;
-
-    if (!value) {
-      return undefined;
-    }
-
-    return value
-      .split(',')
-      .map((origin) => origin.trim())
-      .filter(Boolean);
-  }
-
-  getLogLevel(): PinoLogLevel {
-    return this.config.LOG_LEVEL;
-  }
-
-  /* JWT SETTINGS */
-  getJwtAccessSecret(): string {
-    return this.config.JWT_ACCESS_SECRET;
-  }
-
-  getJwtRefreshSecret(): string {
-    return this.config.JWT_REFRESH_SECRET;
-  }
-
-  getJwtAccessTokenTtlSeconds(): number {
-    return this.config.JWT_ACCESS_TOKEN_TTL;
-  }
-
-  getJwtRefreshTokenTtlSeconds(): number {
-    return this.config.JWT_REFRESH_TOKEN_TTL;
-  }
-
-  /* SWAGGER SETTINGS */
-  getSwaggerEnabled(): boolean {
-    return this.config.SWAGGER_ENABLED;
-  }
-
-  /* DATABASE SETTINGS */
-  getDatabaseUrl(): string {
-    return getDatabaseUrl(this.config);
-  }
-
-  getDatabaseLogging(): boolean {
-    return this.config.DATABASE_LOGGING;
-  }
-
-  getRedisConnection() {
-    return {
-      host: this.config.REDIS_HOST,
-      port: this.config.REDIS_PORT,
-      password: this.config.REDIS_PASSWORD,
-    };
-  }
-
-  /* S3 SETTINGS */
-  getS3Endpoint(): string {
-    return this.config.S3_ENDPOINT;
-  }
-
-  getS3PublicEndpoint(): string {
-    return this.config.S3_PUBLIC_ENDPOINT;
-  }
-
-  getS3Bucket(): string {
-    return this.config.S3_BUCKET;
-  }
-
-  getS3Region(): string {
-    return this.config.S3_REGION;
-  }
-
-  getS3AccessKey(): string {
-    return this.config.S3_ACCESS_KEY;
-  }
-
-  getS3SecretKey(): string {
-    return this.config.S3_SECRET_KEY;
-  }
-
-  getS3ForcePathStyle(): boolean {
-    return this.config.S3_FORCE_PATH_STYLE;
+  get storage() {
+    return (this.#storage ??= validate(storageConfig, this.#env));
   }
 }

@@ -27,6 +27,7 @@ const MAX_SOCKETS = 50;
 
 @Injectable()
 export class S3ObjectStorageAdapter implements ObjectStorage, OnModuleDestroy {
+  readonly defaultBucket: string;
   private readonly internalClient: S3Client;
   private readonly publicClient: S3Client;
 
@@ -35,8 +36,9 @@ export class S3ObjectStorageAdapter implements ObjectStorage, OnModuleDestroy {
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(S3ObjectStorageAdapter.name);
-    this.internalClient = this.createClient(this.config.getS3Endpoint());
-    this.publicClient = this.createClient(this.config.getS3PublicEndpoint());
+    this.defaultBucket = config.storage.bucket;
+    this.internalClient = this.createClient(this.config.storage.endpoint);
+    this.publicClient = this.createClient(this.config.storage.publicEndpoint);
   }
 
   onModuleDestroy(): void {
@@ -113,11 +115,13 @@ export class S3ObjectStorageAdapter implements ObjectStorage, OnModuleDestroy {
   private createClient(endpoint: string): S3Client {
     return new S3Client({
       endpoint,
-      region: this.config.getS3Region(),
-      forcePathStyle: this.config.getS3ForcePathStyle(),
+      // Presigned PUTs have no body yet. Keep only explicitly supplied checksums.
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      region: this.config.storage.region,
+      forcePathStyle: this.config.storage.forcePathStyle,
       credentials: {
-        accessKeyId: this.config.getS3AccessKey(),
-        secretAccessKey: this.config.getS3SecretKey(),
+        accessKeyId: this.config.storage.accessKey,
+        secretAccessKey: this.config.storage.secretKey,
       },
       maxAttempts: MAX_ATTEMPTS,
       requestHandler: new NodeHttpHandler({

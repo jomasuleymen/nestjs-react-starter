@@ -381,12 +381,12 @@ Root + локальные turbo.json: root задаёт общие defaults, wor
 }
 ```
 
-Приложения владеют окружением (`apps/api/.env`, `.env.local`, `.env.example`;
-web `.env.local`, `.env.production`, `.env.example`); root `.env` не нужен.
-`env` влияет на task hash, `passThroughEnv` передаёт без hash, `inputs`
-учитывает файлы. Runtime API/background получают только нужные role-specific
-переменные. API build/lint/typecheck/codegen не требуют secrets, не включать
-backend `.env` в их inputs. Web dev `passThroughEnv: ["VITE_*"]`; web build
+Приложения владеют окружением (`apps/api/.env`, `.env.example`; web
+`.env.local`, `.env.production`, `.env.example`); root `.env` не нужен. `env`
+влияет на task hash, `passThroughEnv` передаёт без hash, `inputs` учитывает
+файлы. Runtime API/background получают только нужные role-specific переменные.
+API build/lint/typecheck/codegen не требуют secrets, не включать backend `.env`
+в их inputs. Web dev `passThroughEnv: ["VITE_*"]`; web build
 `env: ["VITE_*", "NODE_ENV"]`, inputs `$TURBO_DEFAULT$`, `.env`, `.env.local`,
 `.env.production`, `.env.production.local`. `VITE_*` публичны, не хранить
 секреты. При кастомных modes добавить их env-файлы.

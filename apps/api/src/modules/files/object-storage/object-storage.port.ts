@@ -22,6 +22,7 @@ export interface StoredObjectMetadata {
 }
 
 export interface ObjectStorage {
+  readonly defaultBucket: string;
   presignUpload(input: PresignUploadInput): Promise<string>;
   presignDownload(input: PresignDownloadInput): Promise<string>;
   getMetadata(bucket: string, key: string): Promise<StoredObjectMetadata>;

@@ -1,7 +1,8 @@
+import { LoginDtoSchema } from '@starter/api-client';
 import { ArrowRight, Eye, EyeOff, LoaderCircle } from 'lucide-react';
 import { useState, type SubmitEvent } from 'react';
 import { useToggle } from 'usehooks-ts';
-import { z } from 'zod';
+import { z } from 'zod/mini';
 
 import { isApiError } from '@api/http';
 import { Brand } from '@shared/components/Brand';
@@ -17,13 +18,22 @@ interface LoginPageProps {
   onSuccess: () => void;
 }
 
+const { login, password } = LoginDtoSchema.properties;
+
 const credentials = z.object({
   login: z
     .string()
-    .trim()
-    .min(3, 'Введите логин длиной от 3 символов')
-    .max(50, 'Максимум 50 символов'),
-  password: z.string().min(1, 'Введите пароль').max(128, 'Максимум 128 символов'),
+    .check(
+      z.trim(),
+      z.minLength(login.minLength, `Минимальная длина логина — ${login.minLength}`),
+      z.maxLength(login.maxLength, `Максимальная длина логина — ${login.maxLength}`),
+    ),
+  password: z
+    .string()
+    .check(
+      z.minLength(password.minLength, 'Введите пароль'),
+      z.maxLength(password.maxLength, `Максимальная длина пароля — ${password.maxLength}`),
+    ),
 });
 
 export function LoginPage({ notice, onSuccess }: LoginPageProps) {
@@ -91,8 +101,8 @@ export function LoginPage({ notice, onSuccess }: LoginPageProps) {
                 autoCapitalize="none"
                 spellCheck={false}
                 required
-                minLength={3}
-                maxLength={50}
+                minLength={login.minLength}
+                maxLength={login.maxLength}
                 aria-invalid={!!errors.login}
                 aria-describedby={errors.login ? 'login-error' : undefined}
               />
@@ -115,7 +125,8 @@ export function LoginPage({ notice, onSuccess }: LoginPageProps) {
                   type={visible ? 'text' : 'password'}
                   autoComplete="current-password"
                   required
-                  maxLength={128}
+                  minLength={password.minLength}
+                  maxLength={password.maxLength}
                   aria-invalid={!!errors.password}
                   aria-describedby={errors.password ? 'password-error' : undefined}
                 />

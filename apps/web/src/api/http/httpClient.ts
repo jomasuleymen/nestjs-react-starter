@@ -3,8 +3,8 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
 import { env } from '@shared/config/env';
 
-import { normalizeApiError } from './apiError';
-import { tokenStorage } from './tokenStorage';
+import { ApiError, normalizeApiError } from './apiError';
+import { sameSession, tokenStorage } from './tokenStorage';
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retryAfterRefresh?: boolean;
@@ -21,68 +21,85 @@ export const sessionClient = createClient(transport);
 const httpClient = axios.create(transport);
 export const apiClient = createClient({ ...transport, axios: httpClient });
 
-let refreshPromise: Promise<string> | null = null;
+let refreshing: { token: string; promise: Promise<void> } | undefined;
 let unauthorizedHandler: () => void = () => undefined;
 
 export const setUnauthorizedHandler = (handler: () => void): void => {
   unauthorizedHandler = handler;
 };
 
-const refreshAccessToken = async (previousToken: string): Promise<string> => {
+const expireSession = (token: string) => {
+  if (tokenStorage.get() !== token) return;
+  tokenStorage.clear();
+  unauthorizedHandler();
+};
+
+const refreshAccessToken = async (previous: string): Promise<void> => {
   try {
     const { data } = await authRefresh({ client: sessionClient, throwOnError: true });
-    // A logout in another tab may have cleared the token during the request.
-    if (tokenStorage.get() === previousToken) {
-      tokenStorage.set(data.accessToken);
+    if (tokenStorage.get() !== previous) return;
+    if (!sameSession(previous, data.accessToken, true)) {
+      expireSession(previous);
+      return;
     }
-    return data.accessToken;
+    tokenStorage.set(data.accessToken);
   } catch (error) {
     const apiError = normalizeApiError(error);
-    if (apiError.status === 401 && tokenStorage.get() === previousToken) {
-      tokenStorage.clear();
-      unauthorizedHandler();
-    }
+    if (apiError.status === 401) expireSession(previous);
     throw apiError;
   } finally {
-    refreshPromise = null;
+    if (refreshing?.token === previous) refreshing = undefined;
   }
 };
 
-httpClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+const sessionChanged = () => new ApiError('Сессия изменилась', { kind: 'aborted' });
+
+httpClient.interceptors.request.use((config: RetryableRequestConfig) => {
   const token = tokenStorage.get();
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  if (!token) throw sessionChanged();
+  if (config._retryAfterRefresh && config.headers.Authorization !== `Bearer ${token}`) {
+    throw sessionChanged();
   }
+  config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
-httpClient.interceptors.response.use(undefined, async (error: AxiosError) => {
-  const request = error.config as RetryableRequestConfig | undefined;
-  if (error.response?.status !== 401 || !request || request._retryAfterRefresh) {
-    throw normalizeApiError(error);
-  }
-
-  const previousToken = tokenStorage.get();
-  if (!previousToken || request.headers.Authorization !== `Bearer ${previousToken}`) {
-    throw normalizeApiError(error);
-  }
-
-  refreshPromise ??= refreshAccessToken(previousToken);
-  const token = await refreshPromise;
-  if (tokenStorage.get() !== token) {
-    throw normalizeApiError(error);
-  }
-
-  request._retryAfterRefresh = true;
-  request.headers.Authorization = `Bearer ${token}`;
-  try {
-    return await httpClient.request(request);
-  } catch (retryError: unknown) {
-    const apiError = normalizeApiError(retryError);
-    if (apiError.status === 401 && tokenStorage.get() === token) {
-      tokenStorage.clear();
-      unauthorizedHandler();
+httpClient.interceptors.response.use(
+  (response) => {
+    const header = response.config.headers.Authorization;
+    const current = tokenStorage.get();
+    if (!current || typeof header !== 'string' || !sameSession(header.slice(7), current)) {
+      throw sessionChanged();
     }
-    throw apiError;
-  }
-});
+    return response;
+  },
+  async (error: AxiosError) => {
+    const request = error.config as RetryableRequestConfig | undefined;
+    const header = request?.headers.Authorization;
+    if (error.response?.status !== 401 || !request || typeof header !== 'string') {
+      throw normalizeApiError(error);
+    }
+
+    const sent = header.slice(7);
+    if (request._retryAfterRefresh) {
+      expireSession(sent);
+      throw normalizeApiError(error);
+    }
+
+    const needsRefresh = tokenStorage.get() === sent;
+    if (needsRefresh) {
+      if (refreshing?.token !== sent) {
+        refreshing = { token: sent, promise: refreshAccessToken(sent) };
+      }
+      await refreshing.promise;
+    }
+
+    // A later 401 can reuse a completed refresh, but never another login.
+    const current = tokenStorage.get();
+    if (!current || !sameSession(sent, current, needsRefresh)) throw normalizeApiError(error);
+
+    request._retryAfterRefresh = true;
+    request.headers.Authorization = `Bearer ${current}`;
+    return httpClient.request(request);
+  },
+);

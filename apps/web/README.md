@@ -24,7 +24,9 @@ or the optional admin seed. Run `pnpm dev` to start both applications. Without a
 stored access token the app opens the login form without calling the API, even
 if a refresh cookie exists. With a token it checks `/api/auth/me`. Only a 401 on
 a protected request sent with the current token triggers refresh and at most one
-retry. Signing out clears the session in other tabs.
+retry. A delayed 401 can reuse the refreshed token for the same session. Signing
+out clears the session in other tabs. A different login reloads other tabs to
+discard data from the previous account, including unsaved forms.
 
 ## Where to make changes
 

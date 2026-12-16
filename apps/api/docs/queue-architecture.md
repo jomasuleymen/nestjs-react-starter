@@ -15,8 +15,8 @@ it is absent or empty, every registered background domain starts.
 Run each background configuration as a separate deployment. The files worker
 uses `BACKGROUND_ROLE=worker BACKGROUND_JOBS=files`; the singleton scheduler
 uses `BACKGROUND_ROLE=scheduler BACKGROUND_JOBS=files`. Register a domain and
-its supported roles in `BackgroundModule` before using its name in
-`BACKGROUND_JOBS`.
+its supported roles in `src/app/background/background.config.ts`. Map the roles
+to Nest modules in `src/background.module.ts`.
 
 ## Module Layout
 
@@ -25,8 +25,9 @@ Each queue-backed domain should use this shape:
 - `<domain>.module.ts` owns HTTP controllers and synchronous domain providers.
 - `queue/<domain>-queue.module.ts` registers the queue and exports `BullModule`
   so background services can use `@InjectQueue`.
-- `queue/<domain>-worker.module.ts` imports the queue and domain modules and
-  registers processors.
+- `queue/<domain>-worker.module.ts` imports the queue and required integrations.
+  Register processors and worker-only services here. The files worker imports
+  `ObjectStorageModule` without the HTTP controller.
 - `queue/<domain>-scheduler.module.ts` imports the queue module and registers
   services that upsert schedules on bootstrap.
 - `queue/<domain>-job.contracts.ts` contains job names and payload types.
@@ -61,7 +62,8 @@ the database. The job needs no payload and inherits the queue's retry policy.
 The worker processes expired `PENDING` uploads and files in `DELETING` state. It
 marks a record `DELETED` only after the object is deleted or confirmed absent.
 Temporary object-storage failures leave the record in `DELETING` so a later run
-retries it.
+retries it. Failed objects move behind older work by updating `updatedAt`.
+Database failures propagate to BullMQ.
 
 ### Existing BullMQ 5 queues
 
@@ -82,4 +84,6 @@ workers. Application startup never deletes legacy schedules.
 4. Add a separate fail-fast producer if HTTP requests enqueue jobs.
 5. Add processors and handlers to the worker module.
 6. Add a scheduler module only when repeatable jobs are required.
-7. Register worker and scheduler modules for the domain in `BackgroundModule`.
+7. Add the domain and supported roles in
+   `src/app/background/background.config.ts`.
+8. Register its worker and scheduler modules in `src/background.module.ts`.

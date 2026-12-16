@@ -25,7 +25,8 @@ export class FileCleanupService {
           { status: FileStatus.DELETING },
         ],
       },
-      orderBy: { updatedAt: 'asc' },
+      select: { id: true, status: true, bucket: true, key: true },
+      orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
       take: FILE_CLEANUP.BATCH_SIZE,
     });
     const result: FileCleanupResult = {
@@ -62,24 +63,23 @@ export class FileCleanupService {
   private async deleteObject(file: Pick<File, 'id' | 'bucket' | 'key'>, result: FileCleanupResult) {
     try {
       await this.objectStorage.delete(file.bucket, file.key);
-      await this.markDeleted(file.id);
-      result.deletedObjects += 1;
     } catch (error) {
-      if (error instanceof ObjectNotFoundError) {
-        await this.markDeleted(file.id);
-        result.deletedObjects += 1;
-
+      if (!(error instanceof ObjectNotFoundError)) {
+        // Move failed objects behind older work so a full batch cannot starve the queue.
+        await this.prisma.file.updateMany({
+          where: { id: file.id, status: FileStatus.DELETING },
+          data: { updatedAt: new Date() },
+        });
+        result.failedObjects += 1;
+        this.logger.warn({ err: error, fileId: file.id }, 'File object cleanup failed');
         return;
       }
-      result.failedObjects += 1;
-      this.logger.warn({ err: error, fileId: file.id }, 'File object cleanup failed');
     }
-  }
 
-  private async markDeleted(fileId: string): Promise<void> {
-    await this.prisma.file.updateMany({
-      where: { id: fileId, status: FileStatus.DELETING },
+    const { count } = await this.prisma.file.updateMany({
+      where: { id: file.id, status: FileStatus.DELETING },
       data: { status: FileStatus.DELETED, deletedAt: new Date() },
     });
+    result.deletedObjects += count;
   }
 }

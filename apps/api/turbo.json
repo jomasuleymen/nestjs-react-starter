@@ -7,10 +7,12 @@
       "passThroughEnv": [
         "NODE_ENV",
         "PORT",
+        "HTTP_BODY_LIMIT",
         "CORS_*",
         "LOG_LEVEL",
         "JWT_*",
         "SWAGGER_ENABLED",
+        "REDIS_*",
         "DATABASE_*",
         "S3_*"
       ]
@@ -34,7 +36,7 @@
     "lint": { "dependsOn": ["db:generate"] },
     "db:seed": {
       "dependsOn": ["db:generate"],
-      "passThroughEnv": ["DATABASE_*", "SEED_ADMIN_*"]
+      "passThroughEnv": ["NODE_ENV", "DATABASE_*", "SEED_ADMIN_*"]
     },
     "db:generate": {
       "inputs": ["package.json", "prisma.generate.config.ts", "prisma/**/*.prisma"],

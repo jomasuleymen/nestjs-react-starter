@@ -1,5 +1,6 @@
 import StringUtils from '@common/utils/string.utils';
-import { UserRole, UserStatus } from '@generated/prisma/client';
+import { UserStatus } from '@generated/prisma/client';
+import { EnvConfigService } from '@infra/config/config.service';
 import { PrismaService } from '@infra/database/prisma.service';
 import { Injectable } from '@nestjs/common';
 import {
@@ -12,15 +13,23 @@ import {
 
 @Injectable()
 export class AuthSessionService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: EnvConfigService,
+  ) {}
+
+  private expiredBefore(): Date {
+    return new Date(Date.now() - this.config.auth.refreshTtlSeconds * 1000);
+  }
 
   async createSession(input: CreateSessionInput): Promise<AuthSessionRecord> {
+    await this.prisma.session.deleteMany({
+      where: { userId: input.userId, lastSeenAt: { lt: this.expiredBefore() } },
+    });
     return this.prisma.session.create({
       data: {
         userId: input.userId,
-        userAgent: StringUtils.truncate(input.metadata.userAgent, 512),
-        ipAddress: StringUtils.truncate(input.metadata.ipAddress, 45),
-        lastSeenAt: new Date(),
+        ...this.toSessionTrackingUpdate(input.metadata),
       },
       select: {
         id: true,
@@ -28,53 +37,40 @@ export class AuthSessionService {
     });
   }
 
+  findActiveUser(id: string, userId: string): Promise<AuthenticatedUser | null> {
+    return this.prisma.user.findFirst({
+      where: {
+        id: userId,
+        status: UserStatus.ACTIVE,
+        sessions: { some: { id, lastSeenAt: { gte: this.expiredBefore() } } },
+      },
+      select: { id: true, login: true, role: true },
+    });
+  }
+
   async refreshSession(input: RefreshSessionInput): Promise<AuthenticatedUser | undefined> {
-    const session = await this.prisma.session.findFirst({
+    const [session] = await this.prisma.session.updateManyAndReturn({
       where: {
         id: input.sessionId,
         userId: input.userId,
+        lastSeenAt: { gte: this.expiredBefore() },
+        user: { status: UserStatus.ACTIVE },
       },
-      select: {
-        user: {
-          select: {
-            id: true,
-            login: true,
-            role: true,
-            status: true,
-          },
-        },
-      },
+      data: this.toSessionTrackingUpdate(input.metadata),
+      select: { user: { select: { id: true, login: true, role: true } } },
     });
-
-    if (!session || session.user.status !== UserStatus.ACTIVE) {
-      return undefined;
-    }
-
-    await this.prisma.session.update({
-      where: { id: input.sessionId },
-      data: this.toSessionTrackingUpdate(input.metadata, new Date()),
-    });
-
-    return this.toAuthenticatedUser(session.user);
+    return session?.user;
   }
 
-  private toSessionTrackingUpdate(metadata: SessionMetadata, lastSeenAt: Date) {
+  async revokeSession(id: string, userId: string): Promise<void> {
+    await this.prisma.session.deleteMany({ where: { id, userId } });
+  }
+
+  private toSessionTrackingUpdate(metadata: SessionMetadata) {
     return {
-      lastSeenAt,
+      lastSeenAt: new Date(),
       userAgent: StringUtils.truncate(metadata.userAgent, 512),
       ipAddress: StringUtils.truncate(metadata.ipAddress, 45),
-    };
-  }
-
-  private toAuthenticatedUser(user: {
-    id: string;
-    login: string;
-    role: UserRole;
-  }): AuthenticatedUser {
-    return {
-      id: user.id,
-      login: user.login,
-      role: user.role,
     };
   }
 }

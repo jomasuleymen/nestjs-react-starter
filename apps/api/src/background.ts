@@ -1,7 +1,7 @@
 import { bootstrapBackgroundApplication, handleBootstrapError } from '@app/application.bootstrap';
 import { parseBackgroundRuntimeConfig } from '@app/background/background.config';
-import { BackgroundModule } from '@app/background/background.module';
 import { loadEnvironment } from '@infra/config/environment.loader';
+import { BackgroundModule } from './app/background/background.module';
 
 async function main(): Promise<void> {
   loadEnvironment();
