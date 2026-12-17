@@ -1,7 +1,7 @@
-import { z } from 'zod/mini';
+import { z } from 'zod';
 
 const clientEnvSchema = z.object({
-  VITE_API_URL: z.optional(z.union([z.url(), z.literal('')])),
+  VITE_API_URL: z.union([z.url(), z.literal('')]).optional(),
 });
 
 const clientEnv = clientEnvSchema.parse(import.meta.env);

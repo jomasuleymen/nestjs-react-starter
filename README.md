@@ -2,6 +2,9 @@
 
 NestJS API, React web app and generated TypeScript SDK in a pnpm workspace.
 
+See the [Frontend engineering handbook](docs/frontend-engineering-handbook.md)
+for web conventions and examples.
+
 ## Clean checkout
 
 Use the Node version in [`.node-version`](.node-version) and the pnpm version in

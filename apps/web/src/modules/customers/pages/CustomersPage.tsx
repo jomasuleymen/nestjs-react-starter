@@ -5,11 +5,11 @@ import { useEffect, useState } from 'react';
 import { PageLayout } from '@shared/components/PageLayout';
 import { Button } from '@shared/ui/button';
 
-import { customerListOptions } from '../api/customers.queries';
+import { canKeepCustomerData, customerListOptions } from '../api/customers.queries';
 import type { CustomerService } from '../api/customers.api';
 import { CustomerFilters } from '../components/CustomerFilters';
 import { CustomerTable } from '../components/CustomerTable';
-import { QueryState } from '../components/QueryState';
+import { QueryState, RefreshWarning } from '../components/QueryState';
 import { LazyCustomerEditor } from '../features/save-customer/LazyCustomerEditor';
 import { defaultSearch } from '../model/customers.constants';
 import type { ChangeSearch, Customer, CustomerSearch } from '../model/customers.types';
@@ -28,6 +28,7 @@ export function CustomersPage({ service, search, onSearch, onCreated }: Customer
     ...options,
     placeholderData: keepPreviousData,
   });
+  const canShowData = canKeepCustomerData(error);
   const lastPage = Math.max(1, Math.ceil((data?.total ?? 0) / search.size));
   const waitingForPage = isPlaceholderData ? !data?.items.length : search.page > lastPage;
   const filtered = !!search.q || search.status !== 'all';
@@ -37,7 +38,7 @@ export function CustomersPage({ service, search, onSearch, onCreated }: Customer
   }, [data, isFetching, error, search.page, lastPage, onSearch]);
 
   function renderResults() {
-    if (!data || error || waitingForPage) {
+    if (!data || !canShowData || waitingForPage) {
       return <QueryState error={error} retry={() => void refetch()} />;
     }
     if (data.items.length === 0) {
@@ -87,8 +88,15 @@ export function CustomersPage({ service, search, onSearch, onCreated }: Customer
         </Button>
       }
     >
-      <CustomerFilters search={search} onSearch={onSearch} counts={data?.counts} />
+      <CustomerFilters
+        search={search}
+        onSearch={onSearch}
+        counts={canShowData ? data?.counts : undefined}
+      />
       <div aria-busy={isFetching} className="mt-4">
+        {error && data && canShowData && !waitingForPage && (
+          <RefreshWarning retry={() => void refetch()} />
+        )}
         {renderResults()}
       </div>
       {editor && (

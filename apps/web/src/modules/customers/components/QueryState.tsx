@@ -3,6 +3,20 @@ import { LoaderCircle } from 'lucide-react';
 import { isApiError } from '@api/http';
 import { Button } from '@shared/ui/button';
 
+export function RefreshWarning({ retry }: { retry: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm"
+    >
+      Не удалось обновить данные. Показаны последние загруженные данные.
+      <Button variant="ghost" onClick={retry}>
+        Повторить
+      </Button>
+    </div>
+  );
+}
+
 export function QueryState({ error, retry }: { error: Error | null; retry: () => void }) {
   if (!error) {
     return (

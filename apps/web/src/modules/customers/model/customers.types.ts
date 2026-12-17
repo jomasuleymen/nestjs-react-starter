@@ -1,4 +1,4 @@
-import type { z } from 'zod/mini';
+import type { z } from 'zod';
 
 import type { customerInput } from './customer-input.schema';
 import type { customerSearch } from './customers.schemas';

@@ -18,6 +18,7 @@ function DirectoryRoute() {
   const navigate = Route.useNavigate();
   return (
     <CustomersPage
+      key={customers.scope}
       service={customers}
       search={search}
       onSearch={(changes, replace) =>

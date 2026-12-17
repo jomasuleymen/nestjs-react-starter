@@ -1,8 +1,8 @@
-import { z } from 'zod/mini';
+import { z } from 'zod';
 
 const accessTokenKey = 'access-token';
-const id = z.string().check(z.minLength(1));
-const claims = z.object({ sub: id, sid: z.optional(id) });
+const id = z.string().min(1);
+const claims = z.object({ sub: id, sid: id.optional() });
 
 // Unverified claims only identify a change of session. The API authorizes every request.
 function identity(token: string | null) {

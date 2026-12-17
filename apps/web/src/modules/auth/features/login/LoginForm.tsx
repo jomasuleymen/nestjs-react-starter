@@ -1,7 +1,7 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowRight, Eye, EyeOff, LoaderCircle } from 'lucide-react';
-import { useState, type SubmitEvent } from 'react';
+import { useForm } from 'react-hook-form';
 import { useToggle } from 'usehooks-ts';
-import { z } from 'zod/mini';
 
 import { isApiError } from '@api/http';
 import { FormField } from '@shared/forms/FormField';
@@ -12,52 +12,49 @@ import { authSession } from '../../model/auth.store';
 import { login, loginSchema, password } from './login.schemas';
 
 export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
-  const [errorMessage, setErrorMessage] = useState<string>();
-  const [errors, setErrors] = useState<{ login?: string[]; password?: string[] }>({});
-  const [submitting, setSubmitting] = useState(false);
   const [visible, togglePassword] = useToggle();
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { login: '', password: '' },
+  });
 
-  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (submitting) return;
-    const form = event.currentTarget;
-    const result = loginSchema.safeParse(Object.fromEntries(new FormData(form)));
-    setErrorMessage(undefined);
-    if (!result.success) {
-      const { fieldErrors } = z.flattenError(result.error);
-      setErrors(fieldErrors);
-      form.querySelector<HTMLInputElement>(fieldErrors.login ? '#login' : '#password')?.focus();
+  const submit = handleSubmit(async (credentials) => {
+    try {
+      await authSession.login(credentials);
+    } catch (error) {
+      setError('root', {
+        type: 'server',
+        message:
+          isApiError(error) && error.kind !== 'validation'
+            ? error.message
+            : 'Проверьте логин и пароль и попробуйте снова.',
+      });
       return;
     }
-
-    setErrors({});
-    setSubmitting(true);
-    try {
-      await authSession.login(result.data);
-      onSuccess();
-    } catch (error) {
-      setErrorMessage(
-        isApiError(error) && error.kind !== 'validation'
-          ? error.message
-          : 'Проверьте логин и пароль и попробуйте снова.',
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
+    onSuccess();
+  });
 
   return (
     <form
       className="mt-9 space-y-6"
       noValidate
-      onSubmit={(event) => void handleSubmit(event)}
-      aria-busy={submitting}
+      onSubmit={(event) => {
+        if (isSubmitting) event.preventDefault();
+        else void submit(event);
+      }}
+      aria-busy={isSubmitting}
     >
-      <FormField id="login" label="Логин" required error={errors.login?.[0]}>
+      <FormField id="login" label="Логин" required error={errors.login?.message}>
         {(attributes) => (
           <Input
             {...attributes}
-            name="login"
+            {...register('login')}
+            readOnly={isSubmitting}
             placeholder="Введите логин"
             autoComplete="username"
             autoCapitalize="none"
@@ -67,13 +64,14 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
           />
         )}
       </FormField>
-      <FormField id="password" label="Пароль" required error={errors.password?.[0]}>
+      <FormField id="password" label="Пароль" required error={errors.password?.message}>
         {(attributes) => (
           <div className="relative">
             <Input
               className="pr-12"
               {...attributes}
-              name="password"
+              {...register('password')}
+              readOnly={isSubmitting}
               placeholder="Введите пароль"
               type={visible ? 'text' : 'password'}
               autoComplete="current-password"
@@ -81,6 +79,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
               maxLength={password.maxLength}
             />
             <Button
+              type="button"
               variant="ghost"
               size="icon"
               className="absolute top-0.5 right-0.5 text-muted-foreground [&_svg]:size-[18px]"
@@ -92,13 +91,13 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
           </div>
         )}
       </FormField>
-      {errorMessage && (
+      {errors.root?.message && (
         <p className="text-sm text-destructive" role="alert">
-          {errorMessage}
+          {errors.root.message}
         </p>
       )}
-      <Button type="submit" className="mt-2 h-12 w-full text-base" disabled={submitting}>
-        {submitting ? (
+      <Button type="submit" className="mt-2 h-12 w-full text-base" disabled={isSubmitting}>
+        {isSubmitting ? (
           <>
             Входим… <LoaderCircle className="motion-safe:animate-spin" />
           </>

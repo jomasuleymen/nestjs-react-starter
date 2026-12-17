@@ -1,33 +1,25 @@
-import { z } from 'zod/mini';
+import { z } from 'zod';
 
 import { statuses } from './customers.constants';
 
 export const customerInput = z.object({
-  name: z
-    .string()
-    .check(
-      z.trim(),
-      z.minLength(2, 'Введите хотя бы два символа'),
-      z.maxLength(100, 'До 100 символов'),
-    ),
+  name: z.string().trim().min(2, 'Введите хотя бы два символа').max(100, 'До 100 символов'),
   email: z
     .string()
-    .check(
-      z.trim(),
-      z.maxLength(254, 'До 254 символов'),
-      z.email('Укажите корректную почту'),
-      z.toLowerCase(),
-    ),
-  company: z.string().check(z.trim(), z.maxLength(100, 'До 100 символов')),
-  phone: z.string().check(
-    z.trim(),
-    z.maxLength(30, 'До 30 символов'),
-    z.refine(
+    .trim()
+    .max(254, 'До 254 символов')
+    .toLowerCase()
+    .pipe(z.email('Укажите корректную почту')),
+  company: z.string().trim().max(100, 'До 100 символов'),
+  phone: z
+    .string()
+    .trim()
+    .max(30, 'До 30 символов')
+    .refine(
       (value) =>
         !value || (/^\+?[\d ()-]+$/.test(value) && /^\d{7,15}$/.test(value.replace(/\D/g, ''))),
       'Укажите от 7 до 15 цифр, например +7 700 123 45 67',
     ),
-  ),
   status: z.enum(statuses),
-  notes: z.string().check(z.trim(), z.maxLength(500, 'До 500 символов')),
+  notes: z.string().trim().max(500, 'До 500 символов'),
 });

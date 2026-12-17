@@ -1,12 +1,12 @@
-import { z } from 'zod/mini';
+import { z } from 'zod';
 
 import { defaultSearch, pageSizes, sortFields, statuses } from './customers.constants';
 
 export const customerSearch = z.object({
-  q: z.catch(z.string().check(z.trim(), z.maxLength(100)), defaultSearch.q),
-  status: z.catch(z.enum(['all', ...statuses]), defaultSearch.status),
-  sort: z.catch(z.enum(sortFields), defaultSearch.sort),
-  order: z.catch(z.enum(['asc', 'desc']), defaultSearch.order),
-  page: z.catch(z.int().check(z.positive()), defaultSearch.page),
-  size: z.catch(z.literal(pageSizes), defaultSearch.size),
+  q: z.string().trim().max(100).catch(defaultSearch.q),
+  status: z.enum(['all', ...statuses]).catch(defaultSearch.status),
+  sort: z.enum(sortFields).catch(defaultSearch.sort),
+  order: z.enum(['asc', 'desc']).catch(defaultSearch.order),
+  page: z.int().positive().catch(defaultSearch.page),
+  size: z.literal(pageSizes).catch(defaultSearch.size),
 });

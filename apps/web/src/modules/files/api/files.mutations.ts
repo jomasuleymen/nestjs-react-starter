@@ -2,7 +2,8 @@ import { mutationOptions } from '@tanstack/react-query';
 
 import type { ValueOf } from '@shared/api/query';
 
-import { deleteFile, downloadFile, uploadFile } from './files.api';
+import { deleteFile, downloadFile } from './files.api';
+import { uploadFile } from './upload.service';
 
 const fileKeys = {
   upload: ['files', 'upload'],
@@ -17,7 +18,7 @@ declare module '@shared/api/query' {
 }
 
 // A file action belongs to this visit. Never queue it for a later reconnect.
-const fileMutationDefaults = { networkMode: 'always', gcTime: 30_000 } as const;
+const fileMutationDefaults = { networkMode: 'always', gcTime: 0 } as const;
 
 export const fileMutations = {
   upload: mutationOptions({

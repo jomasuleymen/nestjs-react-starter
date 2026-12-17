@@ -24,7 +24,14 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
   const submit = handleSubmit(onSubmit);
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)}>
+    <form
+      noValidate
+      aria-busy={busy}
+      onSubmit={(event) => {
+        if (busy) event.preventDefault();
+        else void submit(event);
+      }}
+    >
       <fieldset className="grid gap-4" disabled={busy}>
         <FormField id="customer-name" label="Имя и фамилия" required error={errors.name?.message}>
           {(props) => (
@@ -111,7 +118,7 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
           </p>
         )}
         <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
-          <Button variant="ghost" onClick={onCancel}>
+          <Button type="button" variant="ghost" onClick={onCancel}>
             Отмена
           </Button>
           <Button type="submit" disabled={editing && !isDirty}>

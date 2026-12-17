@@ -5,10 +5,10 @@ import { useState } from 'react';
 
 import { Button } from '@shared/ui/button';
 
-import { customerOptions } from '../api/customers.queries';
+import { canKeepCustomerData, customerOptions } from '../api/customers.queries';
 import type { CustomerService } from '../api/customers.api';
 import { CustomerAvatar } from '../components/CustomerAvatar';
-import { QueryState } from '../components/QueryState';
+import { QueryState, RefreshWarning } from '../components/QueryState';
 import { StatusBadge } from '../components/StatusBadge';
 import { LazyCustomerEditor } from '../features/save-customer/LazyCustomerEditor';
 import { RemoveCustomerDialog } from '../features/remove-customer/RemoveCustomerDialog';
@@ -36,10 +36,11 @@ export function CustomerDetailsPage({ id, service, search, onRemoved }: Customer
       >
         <ArrowLeft className="size-4" aria-hidden="true" />К списку клиентов
       </Link>
-      {!customer || error ? (
+      {!customer || !canKeepCustomerData(error) ? (
         <QueryState error={error} retry={() => void refetch()} />
       ) : (
         <article className="rounded-2xl border">
+          {error && <RefreshWarning retry={() => void refetch()} />}
           <header className="flex flex-wrap items-center gap-4 border-b p-5 sm:p-8">
             <CustomerAvatar large name={customer.name} />
             <div className="min-w-0 flex-1 basis-44">

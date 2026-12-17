@@ -1,5 +1,5 @@
 import { useLocalStorage } from 'usehooks-ts';
-import { z } from 'zod/mini';
+import { z } from 'zod';
 
 const colorScheme = z.enum(['light', 'dark']);
 const storedTheme = z.object({ state: z.object({ colorScheme }) });

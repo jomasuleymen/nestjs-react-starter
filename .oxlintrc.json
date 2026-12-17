@@ -82,7 +82,19 @@
         "no-restricted-imports": [
           "error",
           {
-            "patterns": [{ "group": ["**/*.css", "**/*.scss", "**/*.sass", "**/*.less"] }]
+            "patterns": [
+              { "group": ["**/*.css", "**/*.scss", "**/*.sass", "**/*.less"] },
+              {
+                "group": [
+                  "zod/mini",
+                  "zod/v4/mini",
+                  "zod/v4-mini",
+                  "@tanstack/react-form",
+                  "@tanstack/react-form/**"
+                ],
+                "message": "Use React Hook Form with @hookform/resolvers/zod and import Zod from zod."
+              }
+            ]
           }
         ],
         "typescript/no-explicit-any": "error",

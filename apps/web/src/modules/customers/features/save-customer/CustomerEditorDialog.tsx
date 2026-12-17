@@ -40,7 +40,16 @@ export default function CustomerEditorDialog({
   const [discard, setDiscard] = useState(false);
   const form = useForm<CustomerInput>({
     resolver: zodResolver(customerInput),
-    defaultValues: customer ?? empty,
+    defaultValues: customer
+      ? {
+          name: customer.name,
+          email: customer.email,
+          phone: customer.phone,
+          company: customer.company,
+          status: customer.status,
+          notes: customer.notes,
+        }
+      : empty,
   });
 
   const {
@@ -59,10 +68,11 @@ export default function CustomerEditorDialog({
     shouldBlockFn: ({ action, next }) =>
       next.pathname !== '/login' && (action === 'BACK' || action === 'FORWARD' || action === 'GO'),
     withResolver: true,
+    // A login in another tab reloads this document to drop the outgoing session.
     enableBeforeUnload: false,
   });
 
-  useApiFormErrors(save.error, setError, ['name', 'email', 'company', 'phone', 'status', 'notes']);
+  useApiFormErrors(save.error, setError, ['name', 'email', 'phone', 'company', 'status', 'notes']);
 
   const dismiss = () => (isDirty ? setDiscard(true) : onDismiss());
 

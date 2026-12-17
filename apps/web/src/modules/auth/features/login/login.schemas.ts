@@ -1,20 +1,16 @@
 import { LoginDtoSchema } from '@starter/api-client';
-import { z } from 'zod/mini';
+import { z } from 'zod';
 
 export const { login, password } = LoginDtoSchema.properties;
 
 export const loginSchema = z.object({
   login: z
     .string()
-    .check(
-      z.trim(),
-      z.minLength(login.minLength, `Минимальная длина логина — ${login.minLength}`),
-      z.maxLength(login.maxLength, `Максимальная длина логина — ${login.maxLength}`),
-    ),
+    .trim()
+    .min(login.minLength, `Минимальная длина логина — ${login.minLength}`)
+    .max(login.maxLength, `Максимальная длина логина — ${login.maxLength}`),
   password: z
     .string()
-    .check(
-      z.minLength(password.minLength, 'Введите пароль'),
-      z.maxLength(password.maxLength, `Максимальная длина пароля — ${password.maxLength}`),
-    ),
+    .min(password.minLength, 'Введите пароль')
+    .max(password.maxLength, `Максимальная длина пароля — ${password.maxLength}`),
 });

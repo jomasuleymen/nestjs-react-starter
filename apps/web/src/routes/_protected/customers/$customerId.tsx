@@ -17,7 +17,7 @@ function ProfileRoute() {
   const navigate = Route.useNavigate();
   return (
     <CustomerDetailsPage
-      key={customerId}
+      key={customers.scope + '/' + customerId}
       service={customers}
       id={customerId}
       search={search}

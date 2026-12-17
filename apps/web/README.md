@@ -1,8 +1,13 @@
 # Starter Web
 
-React 19, TypeScript 6, Vite 8, TanStack Router and Query, Zustand, Zod,
-usehooks-ts, shadcn/ui and Tailwind CSS 4. The app includes sign-in, a protected
-Workspace with reusable examples, theme selection, sign-out, 403 and 404 pages.
+React 19, TypeScript 6, Vite 8, TanStack Router, Query and Table, Zustand, React
+Hook Form, Zod 4, usehooks-ts, shadcn/ui and Tailwind CSS 4. The app includes
+sign-in, a protected Workspace with reusable examples, theme selection,
+sign-out, 403 and 404 pages.
+
+Use the
+[Frontend engineering handbook](../../docs/frontend-engineering-handbook.md) for
+implementation and review. Import Zod from `zod` across the frontend.
 
 ## Local development
 
@@ -47,10 +52,12 @@ discard data from the previous account, including unsaved forms.
   The API remains responsible for authorization. Show working interfaces only.
   Reuse the implementation directly from the repository.
 - Import `FileUploadList` from `@modules/files` to reuse the uploader on
-  `/files`. Each list runs up to three uploads concurrently. Leaving the page
-  cancels pending work. Completed files remain on the server. For custom
-  controls, use `useMutation(fileMutations.upload)` with a file and an optional
-  abort signal.
+  `/files`. Each list runs up to three uploads concurrently. The upload service
+  in `api/upload.service.ts` coordinates the signed PUT and confirmation.
+  Leaving the page cancels pending work. A lost confirmation response can mean
+  the server already committed the file. Check before uploading it again.
+  Completed files remain on the server. For custom controls, use
+  `useMutation(fileMutations.upload)` with a file and an optional abort signal.
 - `src/modules/auth` contains the login form and session state.
 - `src/shared/api/http` (alias `@api/http`) owns the two SDK clients. Use
   `apiClient` for authenticated operations. Login, logout and refresh use
@@ -91,7 +98,7 @@ shared helper after its subject. Add files as needed.
 
 | Responsibility                      | Examples                                                                |
 | ----------------------------------- | ----------------------------------------------------------------------- |
-| API adapter and query keys          | `customers.api.ts`, `customers.queries.ts`                              |
+| API adapter and query keys          | `customers.api.ts`, `customers.keys.ts`                                 |
 | Query and mutation options          | `customers.queries.ts`, `files.mutations.ts`                            |
 | Schemas, types, constants           | `customers.schemas.ts`, `customers.types.ts`, `files.constants.ts`      |
 | Store, access and domain rules      | `auth.store.ts`, `auth.permissions.ts`, `files.policy.ts`               |
@@ -170,8 +177,8 @@ src/
 - Keep form values and dirty state in React Hook Form. Use the Zod resolver for
   local checks. Try `aliya@example.com` on a new customer to see the duplicate
   error. Match server field names against the known form fields. Unknown errors
-  belong at form level. The login form uses native FormData and shares
-  `shared/forms/FormField.tsx` with the customer form.
+  belong at form level. The login form also uses React Hook Form with
+  `zodResolver` and shares `shared/forms/FormField.tsx` with the customer form.
 - Update the detail cache after a successful write and invalidate all list
   variants in the same scope. Remove the deleted detail from the cache. A new
   login gets a new scope even for the same account.
@@ -183,9 +190,9 @@ src/
   searches can contain personal data before persisting them in URLs.
 - To remove the example, remove its module, route directory, template entry and
   customer entry in `-access.ts` and customer permission references. Keep the
-  shared field and dialog used by login and files. If retiring React Hook Form,
-  remove `shared/forms/useApiFormErrors.ts` with the last consumer. Remove form
-  and table dependencies only if no consumers remain. Regenerate the route tree
+  shared field and dialog used by login and files. Keep React Hook Form for
+  login. Remove `useApiFormErrors` only if it has no callers. Remove form and
+  table dependencies only if no consumers remain. Regenerate the route tree
   through the root scripts.
 
 ## Shared patterns for large applications

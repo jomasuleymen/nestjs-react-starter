@@ -1,13 +1,13 @@
 import axios from 'axios';
-import { z } from 'zod/mini';
+import { z } from 'zod';
 
-const validationIssue = z.object({ field: z.string(), message: z.string().check(z.minLength(1)) });
-const optionalText = z.catch(z.optional(z.string()), undefined);
+const validationIssue = z.object({ field: z.string(), message: z.string().min(1) });
+const optionalText = z.string().optional().catch(undefined);
 const errorBody = z.object({
   message: optionalText,
   errorCode: optionalText,
   requestId: optionalText,
-  validationErrors: z.catch(z.array(validationIssue), []),
+  validationErrors: z.array(validationIssue).catch([]),
 });
 
 export type ApiErrorKind =
