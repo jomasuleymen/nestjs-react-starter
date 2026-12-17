@@ -1,6 +1,63 @@
 @import 'tailwindcss' source('../../');
 @import './theme.css';
 
+@layer components {
+  /* Keep the initial loader visible until React renders the first screen. */
+  #root:not(:empty) + .app-loader {
+    display: none;
+  }
+
+  .app-loader {
+    @apply relative isolate grid min-h-dvh place-content-center justify-items-center gap-4 text-3xl font-semibold tracking-tight;
+    background: radial-gradient(circle, var(--accent), transparent 22rem);
+  }
+
+  .app-loader::before {
+    content: '';
+    @apply absolute inset-0 -z-10;
+    background:
+      linear-gradient(27deg, transparent 49%, var(--primary) 50%, transparent 51%),
+      linear-gradient(-27deg, transparent 49%, var(--primary) 50%, transparent 51%);
+    background-size: 88px 45px;
+    background-position: center;
+    mask-image: radial-gradient(circle, transparent 4rem, black 9rem, transparent 21rem);
+    opacity: 0.07;
+  }
+
+  .app-loader > svg {
+    @apply size-18 rounded-3xl bg-primary p-4 text-primary-foreground shadow-xl shadow-primary/20;
+  }
+
+  .loader-label {
+    @apply text-sm font-normal tracking-normal text-muted-foreground motion-safe:sr-only;
+  }
+
+  .loader-track {
+    @apply mt-2 h-1 w-40 overflow-hidden rounded-full bg-primary/15 motion-reduce:hidden;
+  }
+
+  .loader-track::before {
+    content: '';
+    @apply block h-full w-2/5 rounded-full bg-primary;
+    transform: translateX(75%);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .loader-track::before {
+      animation: loading 1.35s ease-in-out infinite alternate;
+    }
+  }
+
+  @keyframes loading {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(150%);
+    }
+  }
+}
+
 @layer base {
   * {
     @apply border-border;

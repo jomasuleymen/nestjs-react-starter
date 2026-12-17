@@ -1,4 +1,4 @@
-export { authSession, useCurrentUser, type AuthSession } from './model/auth.store';
+export { authSession, useCurrentUser, useProfileError, type AuthSession } from './model/auth.store';
 export { PermissionGuard } from './components/PermissionGuard';
 export {
   ACCESS_RULES,

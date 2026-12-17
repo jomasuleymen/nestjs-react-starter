@@ -4,6 +4,8 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { env } from '@shared/config/env';
 
 import { ApiError, normalizeApiError } from './api.error';
+import { accessToken, parseResponse } from './response.schema';
+import { runSessionOperation } from './session.operations';
 import { sameSession, tokenStorage } from './token.storage';
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
@@ -22,6 +24,11 @@ const httpClient = axios.create(transport);
 export const apiClient = createClient({ ...transport, axios: httpClient });
 
 let refreshing: { token: string; promise: Promise<void> } | undefined;
+let profileHandler = (): void => undefined;
+export function setProfileHandler(handler: () => void) {
+  profileHandler = handler;
+}
+
 let unauthorizedHandler: () => void = () => undefined;
 
 export const setUnauthorizedHandler = (handler: () => void): void => {
@@ -38,17 +45,17 @@ const refreshAccessToken = async (previous: string): Promise<void> => {
   try {
     const { data } = await authRefresh({ client: sessionClient, throwOnError: true });
     if (tokenStorage.get() !== previous) return;
-    if (!sameSession(previous, data.accessToken, true)) {
+    const nextToken = parseResponse(accessToken, data.accessToken);
+    if (!sameSession(previous, nextToken, true)) {
       expireSession(previous);
       return;
     }
-    tokenStorage.set(data.accessToken);
+    tokenStorage.set(nextToken);
+    profileHandler();
   } catch (error) {
     const apiError = normalizeApiError(error);
     if (apiError.status === 401) expireSession(previous);
     throw apiError;
-  } finally {
-    if (refreshing?.token === previous) refreshing = undefined;
   }
 };
 
@@ -76,6 +83,8 @@ httpClient.interceptors.response.use(
   async (error: AxiosError) => {
     const request = error.config as RetryableRequestConfig | undefined;
     const header = request?.headers.Authorization;
+    if (error.response?.status === 403 && header === `Bearer ${tokenStorage.get()}`)
+      profileHandler();
     if (error.response?.status !== 401 || !request || typeof header !== 'string') {
       throw normalizeApiError(error);
     }
@@ -89,7 +98,12 @@ httpClient.interceptors.response.use(
     const needsRefresh = tokenStorage.get() === sent;
     if (needsRefresh) {
       if (refreshing?.token !== sent) {
-        refreshing = { token: sent, promise: refreshAccessToken(sent) };
+        const promise = runSessionOperation(async () => {
+          if (tokenStorage.get() === sent) await refreshAccessToken(sent);
+        }).finally(() => {
+          if (refreshing?.token === sent) refreshing = undefined;
+        });
+        refreshing = { token: sent, promise };
       }
       await refreshing.promise;
     }

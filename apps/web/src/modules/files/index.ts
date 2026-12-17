@@ -1,5 +1,6 @@
 export { FileUploadList } from './features/upload/FileUploadList';
-export { deleteFile, downloadFile } from './api/files.api';
+export { deleteFile } from './api/files.api';
+export { downloadFile } from './api/download.service';
 export { uploadFile } from './api/upload.service';
 export { fileMutations } from './api/files.mutations';
 export type {

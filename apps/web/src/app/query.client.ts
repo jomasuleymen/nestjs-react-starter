@@ -7,7 +7,11 @@ const shouldRetry = (failureCount: number, error: unknown): boolean => {
     return false;
   }
 
-  return isApiError(error) && (error.kind === 'network' || (error.status ?? 0) >= 500);
+  return (
+    isApiError(error) &&
+    !error.retryAfterSeconds &&
+    (error.kind === 'network' || error.kind === 'timeout' || (error.status ?? 0) >= 500)
+  );
 };
 
 async function refreshQueries(client: QueryClient, queryKey: QueryKey) {

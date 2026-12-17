@@ -1,4 +1,4 @@
-import { setUnauthorizedHandler } from '@api/http';
+import { setProfileHandler, setUnauthorizedHandler } from '@api/http';
 import { authSession } from '@modules/auth';
 
 import { queryClient } from './query.client';
@@ -22,11 +22,18 @@ export function bootstrapApp() {
     });
   });
   setUnauthorizedHandler(authSession.expire);
+  setProfileHandler(authSession.revalidateProfile);
+  authSession.setProfileChangedHandler(() => {
+    queryClient.clear();
+    void router.invalidate();
+  });
 
   const unsubscribe = authSession.subscribeToSessionEvents();
   return () => {
     unsubscribe();
     authSession.setInvalidatedHandler(noop);
     setUnauthorizedHandler(noop);
+    setProfileHandler(noop);
+    authSession.setProfileChangedHandler(noop);
   };
 }

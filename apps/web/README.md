@@ -33,6 +33,23 @@ retry. A delayed 401 can reuse the refreshed token for the same session. Signing
 out clears the session in other tabs. A different login reloads other tabs to
 discard data from the previous account, including unsaved forms.
 
+## Session and response boundaries
+
+Login, refresh and logout share a same-origin Web Lock when available. The
+fallback serializes requests within a single tab. Logout clears the UI first. A
+later login waits for the outgoing request to settle. A failed logout still
+requires server-side expiry or revocation.
+
+The app rechecks `/api/auth/me` after refresh, a protected 403 and when
+returning to a visible tab with a profile at least 60 seconds old. A changed
+role or login invalidates routing and cached private data. Session scope
+survives a profile update. Logout and a new login create a new scope. The API
+enforces access on every protected request.
+
+Use `parseResponse` with Zod schemas at critical response boundaries. Check
+schema outputs against DTOs from `@starter/api-client`. Keep errors free of raw
+Axios config and bodies. Use `ApiError.toJSON()` for diagnostic fields.
+
 ## Where to make changes
 
 - `src/app/App.tsx` mounts the router, applies the theme and provides the query
@@ -55,8 +72,11 @@ discard data from the previous account, including unsaved forms.
   `/files`. Each list runs up to three uploads concurrently. The upload service
   in `api/upload.service.ts` coordinates the signed PUT and confirmation.
   Leaving the page cancels pending work. A lost confirmation response can mean
-  the server already committed the file. Check before uploading it again.
-  Completed files remain on the server. For custom controls, use
+  the server already committed the file. Use **Повторить подтверждение** to
+  confirm the same ID without another PUT. Recovery lasts for the current visit.
+  The transfer aborts after one minute without progress. Cancelling a download
+  stops preparation of the signed link until the browser takes over. Completed
+  files remain on the server. For custom controls, use
   `useMutation(fileMutations.upload)` with a file and an optional abort signal.
 - `src/modules/auth` contains the login form and session state.
 - `src/shared/api/http` (alias `@api/http`) owns the two SDK clients. Use
@@ -100,12 +120,12 @@ shared helper after its subject. Add files as needed.
 | ----------------------------------- | ----------------------------------------------------------------------- |
 | API adapter and query keys          | `customers.api.ts`, `customers.keys.ts`                                 |
 | Query and mutation options          | `customers.queries.ts`, `files.mutations.ts`                            |
-| Schemas, types, constants           | `customers.schemas.ts`, `customers.types.ts`, `files.constants.ts`      |
+| Schemas, types, constants           | `customers.search.ts`, `customers.types.ts`, `files.constants.ts`       |
 | Store, access and domain rules      | `auth.store.ts`, `auth.permissions.ts`, `files.policy.ts`               |
 | UI and page components              | `CustomerTable.tsx`, `CustomerDetailsPage.tsx`                          |
 | Table column configuration with JSX | `customers.columns.tsx`                                                 |
 | Hook and utility                    | `useApiFormErrors.ts`, `date.utils.ts`                                  |
-| Feature folders and local schemas   | `features/save-customer/`, `features/login/login.schemas.ts`            |
+| Feature folders and local schemas   | `features/save-customer/`, `features/login/login.schema.ts`             |
 | Infrastructure                      | `query.client.ts`, `http.client.ts`, `api.error.ts`, `token.storage.ts` |
 
 Keep component files in PascalCase and hooks in camelCase starting with `use`.
@@ -157,7 +177,7 @@ src/
     │       └── customers.fixtures.ts
     ├── model/
     │   ├── customers.constants.ts   # permitted values and search defaults
-    │   ├── customers.schemas.ts     # URL validation
+    │   ├── customers.search.ts      # URL validation
     │   ├── customer-input.schema.ts # lazy editor validation
     │   └── customers.types.ts       # inferred types and list response
     ├── components/                 # table, columns, filters and badges
@@ -172,13 +192,15 @@ src/
 
 - Keep list selectors in the validated URL and query key. The adapter filters,
   sorts and paginates before returning rows. TanStack Table handles rendering
-  and selection by ID. A change of selectors clears selection. Detail links
-  preserve search parameters for the return trip.
+  and selection by ID. A change of selectors clears selection and preserves
+  keyboard focus on mounted controls. Detail links preserve search parameters
+  for the return trip.
 - Keep form values and dirty state in React Hook Form. Use the Zod resolver for
-  local checks. Try `aliya@example.com` on a new customer to see the duplicate
-  error. Match server field names against the known form fields. Unknown errors
-  belong at form level. The login form also uses React Hook Form with
-  `zodResolver` and shares `shared/forms/FormField.tsx` with the customer form.
+  local checks. Share field lengths through `customerLimits`. Try
+  `aliya@example.com` on a new customer to see the duplicate error. Match server
+  field names against the known form fields. Unknown errors belong at form
+  level. The login form also uses React Hook Form with `zodResolver` and shares
+  `shared/forms/FormField.tsx` with the customer form.
 - Update the detail cache after a successful write and invalidate all list
   variants in the same scope. Remove the deleted detail from the cache. A new
   login gets a new scope even for the same account.
@@ -191,9 +213,16 @@ src/
 - To remove the example, remove its module, route directory, template entry and
   customer entry in `-access.ts` and customer permission references. Keep the
   shared field and dialog used by login and files. Keep React Hook Form for
-  login. Remove `useApiFormErrors` only if it has no callers. Remove form and
-  table dependencies only if no consumers remain. Regenerate the route tree
-  through the root scripts.
+  login and the shared API error mapper. Remove form and table dependencies only
+  if no consumers remain. Regenerate the route tree through the root scripts.
+
+## Query and mutation keys
+
+Always define keys and register their types in `api/<domain>.keys.ts`, even for
+a single key used in one place. See [Files](src/modules/files/api/files.keys.ts)
+for constant mutation keys and
+[Customers](src/modules/customers/api/customers.keys.ts) for scoped key
+factories.
 
 ## Shared patterns for large applications
 
@@ -215,6 +244,7 @@ pnpm generate
 pnpm lint --filter=@starter/web
 pnpm typecheck --filter=@starter/web
 pnpm build --filter=@starter/web
+pnpm check --force
 ```
 
 Run `pnpm api:generate` after changing the backend contract during a dev

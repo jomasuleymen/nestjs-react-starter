@@ -1,25 +1,29 @@
 import { z } from 'zod';
 
-import { statuses } from './customers.constants';
+import { customerLimits, statuses } from './customers.constants';
 
 export const customerInput = z.object({
-  name: z.string().trim().min(2, 'Введите хотя бы два символа').max(100, 'До 100 символов'),
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Введите хотя бы два символа')
+    .max(customerLimits.name, `До ${customerLimits.name} символов`),
   email: z
     .string()
     .trim()
-    .max(254, 'До 254 символов')
+    .max(customerLimits.email, `До ${customerLimits.email} символов`)
     .toLowerCase()
     .pipe(z.email('Укажите корректную почту')),
-  company: z.string().trim().max(100, 'До 100 символов'),
+  company: z.string().trim().max(customerLimits.company, `До ${customerLimits.company} символов`),
   phone: z
     .string()
     .trim()
-    .max(30, 'До 30 символов')
+    .max(customerLimits.phone, `До ${customerLimits.phone} символов`)
     .refine(
       (value) =>
         !value || (/^\+?[\d ()-]+$/.test(value) && /^\d{7,15}$/.test(value.replace(/\D/g, ''))),
       'Укажите от 7 до 15 цифр, например +7 700 123 45 67',
     ),
   status: z.enum(statuses),
-  notes: z.string().trim().max(500, 'До 500 символов'),
+  notes: z.string().trim().max(customerLimits.notes, `До ${customerLimits.notes} символов`),
 });

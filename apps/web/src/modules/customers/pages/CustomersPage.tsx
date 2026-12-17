@@ -1,6 +1,6 @@
 import { hashKey, keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Plus, SearchX } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { PageLayout } from '@shared/components/PageLayout';
 import { Button } from '@shared/ui/button';
@@ -22,6 +22,7 @@ interface CustomersPageProps {
 }
 
 export function CustomersPage({ service, search, onSearch, onCreated }: CustomersPageProps) {
+  const searchInput = useRef<HTMLInputElement>(null);
   const [editor, setEditor] = useState<Customer | 'new'>();
   const options = customerListOptions(service, search);
   const { data, error, isFetching, isPlaceholderData, refetch } = useQuery({
@@ -52,7 +53,10 @@ export function CustomersPage({ service, search, onSearch, onCreated }: Customer
             <Button
               variant="ghost"
               className="text-primary"
-              onClick={() => onSearch(defaultSearch)}
+              onClick={() => {
+                searchInput.current?.focus();
+                onSearch(defaultSearch);
+              }}
             >
               Сбросить фильтры
             </Button>
@@ -65,9 +69,10 @@ export function CustomersPage({ service, search, onSearch, onCreated }: Customer
       );
     }
     return (
-      <div inert={isPlaceholderData} className={isPlaceholderData ? 'opacity-60' : undefined}>
+      <div className={isPlaceholderData ? 'opacity-60' : undefined}>
         <CustomerTable
-          key={hashKey(options.queryKey)}
+          selectionKey={hashKey(options.queryKey)}
+          pending={isPlaceholderData}
           service={service}
           data={data}
           onSearch={onSearch}
@@ -89,6 +94,7 @@ export function CustomersPage({ service, search, onSearch, onCreated }: Customer
       }
     >
       <CustomerFilters
+        inputRef={searchInput}
         search={search}
         onSearch={onSearch}
         counts={canShowData ? data?.counts : undefined}

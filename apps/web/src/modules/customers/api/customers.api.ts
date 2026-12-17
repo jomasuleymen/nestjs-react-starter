@@ -15,7 +15,7 @@ export interface CustomerService {
   remove: (id: string) => Promise<void>;
 }
 
-// A new login creates a fresh user object, even when the account ID is unchanged.
+// The scope survives profile updates and changes on each login.
 const sessions = new WeakMap<object, CustomerService>();
 
 export async function customerService(session: { id: string }): Promise<CustomerService> {

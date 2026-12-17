@@ -1,10 +1,15 @@
-import { filesCompleteUpload, filesCreateUpload } from '@starter/api-client';
+import {
+  filesCompleteUpload,
+  filesCreateUpload,
+  type UploadUrlResponseDto,
+} from '@starter/api-client';
 import axios from 'axios';
 
-import { ApiError, apiClient, normalizeApiError } from '@api/http';
+import { ApiError, apiClient, normalizeApiError, parseResponse } from '@api/http';
 
 import { validateFile } from '../model/files.policy';
-import type { FileRecord, UploadFileInput } from '../model/files.types';
+import { uploadUrlSchema, completedFileSchema } from '../model/files.schemas';
+import type { FileActionInput, FileRecord, UploadFileInput } from '../model/files.types';
 import { deleteFile } from './files.api';
 
 const abortError = (): ApiError => new ApiError('Загрузка файла отменена', { kind: 'aborted' });
@@ -33,12 +38,7 @@ const readFile = (file: File, signal?: AbortSignal): Promise<ArrayBuffer> =>
     });
     reader.addEventListener('error', () => {
       cleanup();
-      reject(
-        new ApiError('Не удалось прочитать файл', {
-          cause: reader.error,
-          kind: 'unknown',
-        }),
-      );
+      reject(new ApiError('Не удалось прочитать файл', { kind: 'unknown' }));
     });
     reader.addEventListener('abort', () => {
       cleanup();
@@ -76,7 +76,6 @@ export async function uploadFile({
   const contentType = validateFile(file, contentTypeOverride);
 
   let fileId: string | undefined;
-  let confirming = false;
   try {
     let checksumSha256: string | undefined;
     if (checksum) {
@@ -96,49 +95,86 @@ export async function uploadFile({
       signal,
       throwOnError: true,
     });
-    fileId = uploadResponse.data.fileId;
-    onProgress?.({ percent: 0, phase: 'uploading' });
-    await axios.put(uploadResponse.data.uploadUrl, file, {
-      headers: uploadResponse.data.requiredHeaders,
-      onUploadProgress: ({ loaded, total }) => {
-        const uploadSize = total ?? file.size;
-        const percent =
-          uploadSize === 0 ? 0 : Math.min(100, Math.round((loaded / uploadSize) * 100));
-        onProgress?.({ percent, phase: 'uploading' });
-      },
-      signal,
-    });
-
+    const upload = parseResponse(uploadUrlSchema, uploadResponse.data);
+    fileId = upload.fileId;
+    await transfer(upload, { file, signal, onProgress });
     throwIfAborted(signal);
     onProgress?.({ percent: 100, phase: 'completing' });
+  } catch (error) {
+    if (fileId) await cleanupFailedUpload(fileId);
+    throw normalizeApiError(error);
+  }
 
-    // Once completion is sent, a lost response can also mean a committed file.
-    confirming = true;
-    const completeResponse = await filesCompleteUpload({
+  // A lost confirmation response can mean a committed file. Never roll it back here.
+  return confirmUpload({ fileId, signal });
+}
+
+const idleLimitMs = 60_000;
+
+async function transfer(
+  upload: UploadUrlResponseDto,
+  { file, signal, onProgress }: UploadFileInput,
+) {
+  const idle = new AbortController();
+  const armTimer = () => window.setTimeout(() => idle.abort(), idleLimitMs);
+  let timer = armTimer();
+  let finished = false;
+  try {
+    onProgress?.({ percent: 0, phase: 'uploading' });
+    await axios.put(upload.uploadUrl, file, {
+      headers: upload.requiredHeaders,
+      signal: signal ? AbortSignal.any([signal, idle.signal]) : idle.signal,
+      onUploadProgress: ({ loaded, total }) => {
+        if (finished || idle.signal.aborted || signal?.aborted) return;
+        window.clearTimeout(timer);
+        timer = armTimer();
+        const percent = Math.min(100, Math.round((loaded / (total || file.size)) * 100));
+        onProgress?.({ percent, phase: 'uploading' });
+      },
+    });
+  } catch (error) {
+    if (idle.signal.aborted)
+      throw new ApiError('Загрузка остановлена. Нет прогресса в течение минуты.', {
+        kind: 'timeout',
+      });
+    throw error;
+  } finally {
+    finished = true;
+    window.clearTimeout(timer);
+  }
+}
+
+export class ConfirmationUnknown extends ApiError {
+  constructor(
+    readonly fileId: string,
+    failure: ApiError,
+  ) {
+    super('Не удалось подтвердить загрузку. Можно повторить подтверждение без отправки файла.', {
+      kind: failure.kind,
+      status: failure.status,
+      body: { requestId: failure.requestId, errorCode: failure.errorCode, validationErrors: [] },
+    });
+  }
+}
+
+export async function confirmUpload({ fileId, signal }: FileActionInput): Promise<FileRecord> {
+  try {
+    const { data } = await filesCompleteUpload({
       client: apiClient,
       path: { id: fileId },
       signal,
       throwOnError: true,
     });
-
-    return completeResponse.data;
-  } catch (error: unknown) {
-    if (fileId && !confirming) await cleanupFailedUpload(fileId);
+    return parseResponse(completedFileSchema(fileId), data);
+  } catch (error) {
     const failure = normalizeApiError(error);
-    if (confirming && (failure.kind === 'network' || (failure.status ?? 0) >= 500)) {
-      throw new ApiError(
-        'Сервер мог сохранить файл. Проверьте результат перед повторной загрузкой.',
-        {
-          kind: failure.kind,
-          status: failure.status,
-          cause: failure,
-          body: {
-            requestId: failure.requestId,
-            errorCode: failure.errorCode,
-            validationErrors: [],
-          },
-        },
-      );
+    if (
+      failure.kind === 'network' ||
+      failure.kind === 'timeout' ||
+      failure.kind === 'contract' ||
+      (failure.status ?? 0) >= 500
+    ) {
+      throw new ConfirmationUnknown(fileId, failure);
     }
     throw failure;
   }

@@ -28,6 +28,7 @@ const read = () => localStorage.getItem(accessTokenKey);
 let active: ReturnType<typeof identity> | undefined;
 
 export const tokenStorage = {
+  hasToken: () => !!read(),
   get(): string | null {
     const token = read();
     const current = identity(token);
@@ -43,7 +44,7 @@ export const tokenStorage = {
     if (tokenStorage.get()) localStorage.removeItem(accessTokenKey);
     active = null;
   },
-  subscribe(onLogout: () => void): () => void {
+  subscribe(onLogout: () => void, onRefresh: () => void): () => void {
     const handleStorage = (event: StorageEvent) => {
       if (
         event.storageArea !== localStorage ||
@@ -57,6 +58,8 @@ export const tokenStorage = {
       } else if (!tokenStorage.get()) {
         // Drop router state, cached queries and in-flight UI work from the previous account.
         window.location.reload();
+      } else {
+        onRefresh();
       }
     };
     window.addEventListener('storage', handleStorage);

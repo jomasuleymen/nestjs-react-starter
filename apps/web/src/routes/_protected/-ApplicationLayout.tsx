@@ -1,13 +1,15 @@
 import { Link, Outlet } from '@tanstack/react-router';
 import { LogOut } from 'lucide-react';
 
-import { authSession, useCurrentUser } from '@modules/auth';
+import { authSession, useCurrentUser, useProfileError } from '@modules/auth';
 import { Brand } from '@shared/components/Brand';
 import { ColorSchemeSwitch } from '@shared/theme/ColorSchemeSwitch';
 import { Button } from '@shared/ui/button';
 
 export function ApplicationLayout() {
   const user = useCurrentUser();
+  const profileError = useProfileError();
+  if (!user) return null;
 
   return (
     <>
@@ -32,6 +34,14 @@ export function ApplicationLayout() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-10 sm:px-8">
+        {profileError && (
+          <div role="alert" className="mb-4 rounded-lg border p-3">
+            {profileError}{' '}
+            <Button variant="ghost" onClick={authSession.revalidateProfile}>
+              Повторить
+            </Button>
+          </div>
+        )}
         <Outlet />
       </main>
     </>

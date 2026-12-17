@@ -22,5 +22,9 @@ export const customerOptions = (service: CustomerService, id: string) =>
   });
 
 export function canKeepCustomerData(error: Error | null) {
-  return !error || (isApiError(error) && (error.kind === 'network' || (error.status ?? 0) >= 500));
+  return (
+    !error ||
+    (isApiError(error) &&
+      (error.kind === 'network' || error.kind === 'timeout' || (error.status ?? 0) >= 500))
+  );
 }

@@ -7,18 +7,21 @@ import { pageSizes } from '../model/customers.constants';
 import type { ChangeSearch, Customer } from '../model/customers.types';
 
 interface CustomerPaginationProps {
+  pending: boolean;
   table: Table<Customer>;
   onSearch: ChangeSearch;
 }
 
-export function CustomerPagination({ table, onSearch }: CustomerPaginationProps) {
+export function CustomerPagination({ pending, table, onSearch }: CustomerPaginationProps) {
   const { pageIndex, pageSize } = table.getState().pagination;
   const page = pageIndex + 1;
+  const previousDisabled = pending || !table.getCanPreviousPage();
+  const nextDisabled = pending || !table.getCanNextPage();
   const offset = pageIndex * pageSize;
 
   return (
     <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-sm text-muted-foreground sm:px-5">
-      <span className="tabular-nums">
+      <span role="status" className="tabular-nums">
         {offset + 1}–{offset + table.getRowModel().rows.length} из {table.getRowCount()}
       </span>
       <div className="flex flex-wrap items-center gap-3">
@@ -27,10 +30,11 @@ export function CustomerPagination({ table, onSearch }: CustomerPaginationProps)
           <select
             aria-label="Клиентов на странице"
             className="h-10 rounded-lg border bg-background px-2 text-foreground"
+            aria-disabled={pending}
             value={pageSize}
             onChange={(event) => {
               const next = pageSizes.find((value) => value === Number(event.target.value));
-              if (next) onSearch({ size: next });
+              if (!pending && next) onSearch({ size: next });
             }}
           >
             {pageSizes.map((value) => (
@@ -43,8 +47,9 @@ export function CustomerPagination({ table, onSearch }: CustomerPaginationProps)
             size="icon"
             variant="ghost"
             aria-label="Предыдущая страница"
-            disabled={!table.getCanPreviousPage()}
-            onClick={() => onSearch({ page: page - 1 })}
+            aria-disabled={previousDisabled}
+            className="aria-disabled:cursor-default aria-disabled:opacity-50"
+            onClick={() => !previousDisabled && onSearch({ page: page - 1 })}
           >
             <ChevronLeft />
           </Button>
@@ -55,8 +60,9 @@ export function CustomerPagination({ table, onSearch }: CustomerPaginationProps)
             size="icon"
             variant="ghost"
             aria-label="Следующая страница"
-            disabled={!table.getCanNextPage()}
-            onClick={() => onSearch({ page: page + 1 })}
+            aria-disabled={nextDisabled}
+            className="aria-disabled:cursor-default aria-disabled:opacity-50"
+            onClick={() => !nextDisabled && onSearch({ page: page + 1 })}
           >
             <ChevronRight />
           </Button>

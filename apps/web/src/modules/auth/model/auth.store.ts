@@ -8,12 +8,22 @@ import {
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 
-import { apiClient, normalizeApiError, sessionClient, tokenStorage } from '@api/http';
+import {
+  ApiError,
+  apiClient,
+  normalizeApiError,
+  parseResponse,
+  runSessionOperation,
+  sessionClient,
+  tokenStorage,
+} from '@api/http';
+
+import { authUserSchema, loginResponseSchema } from './auth.schemas';
 
 export type AuthState =
   | { status: 'bootstrapping'; user: null }
   | { status: 'anonymous'; user: null }
-  | { status: 'authenticated'; user: AuthUserDto };
+  | { status: 'authenticated'; user: AuthUserDto; scope: { id: string }; profileError?: string };
 
 export type SessionInvalidationReason = 'expired' | 'external' | 'logout';
 
@@ -24,6 +34,8 @@ const store = createStore<AuthState>()(() => ({
 
 let sessionBootstrap: Promise<AuthState> | null = null;
 let bootstrapGeneration = 0;
+let profileCheckedAt = 0;
+let profileChanged = (): void => undefined;
 let invalidatedHandler: (reason: SessionInvalidationReason) => void = () => undefined;
 
 const setState = (state: AuthState): AuthState => {
@@ -60,18 +72,37 @@ const loadSession = async (generation: number): Promise<AuthState> => {
       return store.getState();
     }
 
-    const user = response.data;
-    return setState({ status: 'authenticated', user });
+    const user = parseResponse(authUserSchema, response.data);
+    const current = store.getState();
+    profileCheckedAt = Date.now();
+    if (current.status === 'authenticated') {
+      if (current.user.id !== user.id) {
+        tokenStorage.clear();
+        clearSession('expired');
+        return store.getState();
+      }
+      const changed = current.user.role !== user.role || current.user.login !== user.login;
+      const state = setState({ status: 'authenticated', user, scope: current.scope });
+      if (changed) profileChanged();
+      return state;
+    }
+    return setState({ status: 'authenticated', user, scope: { id: user.id } });
   } catch (error: unknown) {
     if (!isCurrent()) {
       return store.getState();
     }
 
     const apiError = normalizeApiError(error);
-    if (apiError.status === 401) {
-      return setState({ status: 'anonymous', user: null });
+    if (apiError.status === 401 || apiError.status === 403) {
+      tokenStorage.clear();
+      clearSession('expired');
+      return store.getState();
     }
 
+    const current = store.getState();
+    if (current.status === 'authenticated') {
+      return setState({ ...current, profileError: 'Не удалось обновить права доступа.' });
+    }
     throw apiError;
   } finally {
     if (isCurrent()) {
@@ -94,16 +125,30 @@ const ensureSession = async (): Promise<AuthState> => {
   return sessionBootstrap;
 };
 
+function revalidateProfile() {
+  if (store.getState().status !== 'authenticated' || sessionBootstrap) return;
+  sessionBootstrap = loadSession(bootstrapGeneration);
+}
+
 const login = async (credentials: LoginDto): Promise<void> => {
   try {
-    const response = await authLogin({
-      body: credentials,
-      client: sessionClient,
-      throwOnError: true,
+    const generation = bootstrapGeneration;
+    await runSessionOperation(async () => {
+      if (generation !== bootstrapGeneration || tokenStorage.hasToken())
+        throw new ApiError('Сессия изменилась', { kind: 'aborted' });
+      const response = await authLogin({
+        body: credentials,
+        client: sessionClient,
+        throwOnError: true,
+      });
+      if (generation !== bootstrapGeneration)
+        throw new ApiError('Сессия изменилась', { kind: 'aborted' });
+      const { accessToken, user } = parseResponse(loginResponseSchema, response.data);
+      tokenStorage.set(accessToken);
+      cancelSessionBootstrap();
+      profileCheckedAt = Date.now();
+      setState({ status: 'authenticated', user, scope: { id: user.id } });
     });
-    cancelSessionBootstrap();
-    tokenStorage.set(response.data.accessToken);
-    setState({ status: 'authenticated', user: response.data.user });
   } catch (error: unknown) {
     throw normalizeApiError(error);
   }
@@ -118,10 +163,13 @@ const logout = async (): Promise<void> => {
   clearSession('logout');
 
   try {
-    await authLogout({
-      client: sessionClient,
-      headers: { Authorization: `Bearer ${accessToken}` },
-      throwOnError: true,
+    await runSessionOperation(async () => {
+      if (tokenStorage.hasToken()) return;
+      await authLogout({
+        client: sessionClient,
+        headers: { Authorization: `Bearer ${accessToken}` },
+        throwOnError: true,
+      });
     });
   } catch {
     // Local logout has already completed.
@@ -130,15 +178,35 @@ const logout = async (): Promise<void> => {
 
 export const authSession = {
   ensureSession,
+  revalidateProfile,
+  setProfileChangedHandler(handler: () => void) {
+    profileChanged = handler;
+  },
   expire: () => clearSession('expired'),
   login,
   logout,
   setInvalidatedHandler: (handler: typeof invalidatedHandler): void => {
     invalidatedHandler = handler;
   },
-  subscribeToSessionEvents: () => tokenStorage.subscribe(() => clearSession('external')),
+  subscribeToSessionEvents() {
+    const unsubscribe = tokenStorage.subscribe(() => clearSession('external'), revalidateProfile);
+    function onVisible() {
+      if (!document.hidden && Date.now() - profileCheckedAt >= 60_000) revalidateProfile();
+    }
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      unsubscribe();
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  },
 };
 
 export type AuthSession = typeof authSession;
 
 export const useCurrentUser = (): AuthUserDto | null => useStore(store, (state) => state.user);
+
+export function useProfileError() {
+  return useStore(store, (state) =>
+    state.status === 'authenticated' ? state.profileError : undefined,
+  );
+}

@@ -9,7 +9,7 @@ const guard = guardPage('/customers');
 export const Route = createFileRoute('/_protected/customers')({
   beforeLoad: async ({ context }) => {
     guard({ context });
-    return { customers: await customerService(context.user) };
+    return { customers: await customerService(context.sessionScope) };
   },
   validateSearch: customerSearch,
   search: { middlewares: [stripSearchParams(defaultSearch)] },

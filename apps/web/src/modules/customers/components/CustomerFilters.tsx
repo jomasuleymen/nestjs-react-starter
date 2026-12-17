@@ -1,21 +1,22 @@
 import { Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type Ref } from 'react';
 
 import { cn } from '@shared/lib/css.utils';
 import { Input } from '@shared/ui/input';
 
-import { statuses } from '../model/customers.constants';
+import { customerLimits, statuses } from '../model/customers.constants';
 import type { ChangeSearch, CustomerList, CustomerSearch } from '../model/customers.types';
 
 const labels = { all: 'Все', active: 'Активные', lead: 'Потенциальные', archived: 'В архиве' };
 
 interface CustomerFiltersProps {
+  inputRef: Ref<HTMLInputElement>;
   search: CustomerSearch;
   onSearch: ChangeSearch;
   counts?: CustomerList['counts'];
 }
 
-export function CustomerFilters({ search, onSearch, counts }: CustomerFiltersProps) {
+export function CustomerFilters({ inputRef, search, onSearch, counts }: CustomerFiltersProps) {
   const [value, setValue] = useState(search.q);
   useEffect(() => {
     setValue(search.q);
@@ -58,11 +59,12 @@ export function CustomerFilters({ search, onSearch, counts }: CustomerFiltersPro
           aria-hidden="true"
         />
         <Input
+          ref={inputRef}
           type="search"
           aria-label="Поиск клиентов"
           className="h-11 pl-11"
           placeholder="Поиск по клиентам"
-          maxLength={100}
+          maxLength={customerLimits.search}
           value={value}
           onChange={(event) => setValue(event.target.value)}
         />

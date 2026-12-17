@@ -4,7 +4,7 @@ import { FormField } from '@shared/forms/FormField';
 import { Button } from '@shared/ui/button';
 import { Input } from '@shared/ui/input';
 
-import { statusLabels, statuses } from '../../model/customers.constants';
+import { customerLimits, statusLabels, statuses } from '../../model/customers.constants';
 import type { CustomerInput } from '../../model/customers.types';
 
 interface CustomerFormProps {
@@ -40,7 +40,7 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
               {...register('name')}
               autoComplete="name"
               placeholder="Алия Садыкова"
-              maxLength={100}
+              maxLength={customerLimits.name}
             />
           )}
         </FormField>
@@ -57,7 +57,7 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
               type="email"
               autoComplete="email"
               placeholder="aliya@example.com"
-              maxLength={254}
+              maxLength={customerLimits.email}
             />
           )}
         </FormField>
@@ -70,7 +70,7 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
                 type="tel"
                 autoComplete="tel"
                 placeholder="+7 700 123 45 67"
-                maxLength={30}
+                maxLength={customerLimits.phone}
               />
             )}
           </FormField>
@@ -80,7 +80,7 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
                 {...props}
                 {...register('company')}
                 autoComplete="organization"
-                maxLength={100}
+                maxLength={customerLimits.company}
               />
             )}
           </FormField>
@@ -106,9 +106,9 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
               {...props}
               {...register('notes')}
               className="min-h-20 resize-y rounded-lg border border-input p-3 text-sm"
-              maxLength={500}
+              maxLength={customerLimits.notes}
               rows={3}
-              placeholder="До 500 символов"
+              placeholder={`До ${customerLimits.notes} символов`}
             />
           )}
         </FormField>

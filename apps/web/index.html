@@ -3,12 +3,45 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // Match useColorScheme before the first paint.
+      let scheme;
+      try {
+        scheme = JSON.parse(localStorage.getItem('starter-color-scheme'))?.state?.colorScheme;
+      } catch {
+        // Storage may be unavailable or contain invalid JSON.
+      }
+      if (scheme !== 'light' && scheme !== 'dark') {
+        scheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.classList.toggle('dark', scheme === 'dark');
+    </script>
     <link rel="stylesheet" href="/src/app/styles/globals.css" />
     <meta name="description" content="Starter — вход в аккаунт" />
     <title>Starter</title>
   </head>
   <body>
     <div id="root"></div>
+    <div class="app-loader" role="status">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"
+        />
+        <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
+        <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />
+      </svg>
+      Starter
+      <span class="loader-track" aria-hidden="true"></span>
+      <span class="loader-label">Загрузка…</span>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

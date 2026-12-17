@@ -30,7 +30,7 @@ Documents backend, tenant model, offline queue or SSR runtime in this starter.
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Screen and access | `routes/_protected/-access.ts` defines the rule for the route and Workspace entry. Check access before prefetching. Keep the server check independent.                                                                                                                                                                 |
 | Imports           | Compose domains in `app` and `routes`. Use `@modules/<domain>` for explicit public exports. Only routes can import individual pages via `@modules/<domain>/pages/<Name>Page`. Use relative imports within a domain. Keep `shared` independent of domains.                                                              |
-| Naming            | Use PascalCase for components, `useSomething.ts` for hooks and kebab-case for feature folders. Repeat the domain in shared role files such as `customers.keys.ts`. A local subject can own `customer-input.schema.ts` or `login.schemas.ts`. Preserve registry, framework and generated names.                         |
+| Naming            | Use PascalCase for components, `useSomething.ts` for hooks and kebab-case for feature folders. Repeat the domain in shared role files such as `customers.keys.ts`. A local subject can own `customer-input.schema.ts` or `login.schema.ts`. Preserve registry, framework and generated names.                          |
 | Forms             | [Login](../apps/web/src/modules/auth/features/login/LoginForm.tsx) and [Customer editor](../apps/web/src/modules/customers/features/save-customer/CustomerEditorDialog.tsx) use React Hook Form, `zodResolver` and the full `zod` entry point. Use the same Zod import for URL, environment, storage and HTTP parsing. |
 | Session           | `auth.store.ts` coordinates session restoration. `shared/api/http` owns credentials, refresh and error normalization. `app/bootstrap.ts` clears Query state and redirects on invalidation.                                                                                                                             |
 | List and detail   | [Customer routes](../apps/web/src/routes/_protected/customers) share options with screens. The in-memory service lasts for one login. Use fictional data because search appears in URLs.                                                                                                                               |
@@ -101,7 +101,7 @@ several related definitions from a single file.
 | Candidate         | Create for                                                                                             | Leave out when                            |
 | ----------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
 | `*.api.ts`        | A handwritten endpoint or adapter for progress, binary data, unusual serialization or transport errors | SDK already provides a suitable operation |
-| `*.keys.ts`       | Shared invalidation prefixes, related query variants, mutation tracking                                | One query owns a private key              |
+| `*.keys.ts`       | Every query or mutation key and its type registration, even a single private key                       | The domain defines no keys                |
 | `*.queries.ts`    | Reusable query options, resource freshness and fetching                                                | A single trivial use is clearer inline    |
 | `*.mutations.ts`  | Coordinated server writes and cache effects                                                            | A local operation has no reusable policy  |
 | `*.service.ts`    | A multi-step use case with sequencing, compensation or cleanup                                         | It would only forward arguments           |
@@ -349,6 +349,22 @@ during migration.
 
 ## Transport contract
 
+In Starter the generated SDK provides compile-time DTOs. At runtime,
+[`parseResponse`](../apps/web/src/shared/api/http/response.schema.ts) rejects
+malformed results before the store, browser or upload queue acts on them.
+[`auth.schemas.ts`](../apps/web/src/modules/auth/model/auth.schemas.ts) checks
+the user ID, login and role. Login and refresh require a nonempty access token.
+[`files.schemas.ts`](../apps/web/src/modules/files/model/files.schemas.ts)
+checks HTTP(S) URLs, headers and timestamps. Completion must return the
+requested ID with READY status. A download URL must refer to that same file.
+
+For an awaited submit call `applyApiFormErrors` with an ordered list of allowed
+fields. For mutation errors use `useApiFormErrors` after the disabled fieldset
+becomes available. Authentication failures stay at form level. Keep a single
+source of field lengths, such as `customerLimits` or generated login metadata.
+Use only `ApiError.toJSON()` for diagnostics. Keep transport exceptions,
+credentials, signed links and arbitrary response bodies out of logs.
+
 A successful read resolves to the actual value. A failed operation rejects with
 a meaningful error. Verify SDK result mode and error behavior, particularly with
 interceptors. Convert error envelopes in one place. A 204 write can resolve
@@ -389,9 +405,8 @@ when they already fit. Examples omit project imports and assume a modern
 TanStack Query v5 release.
 
 ```ts
-import { queryOptions } from '@tanstack/react-query';
-
-type Filters = Readonly<{
+// api/documents.keys.ts
+export type Filters = Readonly<{
   page: number;
   pageSize: number;
   sort: 'title' | 'updated';
@@ -408,6 +423,15 @@ export const documentKeys = {
   detail: (tenant: string, id: string) =>
     [...documentKeys.all(tenant), 'detail', id] as const,
 };
+
+export const renameKey = (tenant: string) =>
+  [...documentKeys.all(tenant), 'rename'] as const;
+```
+
+```ts
+// api/documents.queries.ts
+import { queryOptions } from '@tanstack/react-query';
+import { documentKeys, type Filters } from './documents.keys';
 
 export const documentQueries = {
   list: (tenant: string, filters: Filters) =>
@@ -475,13 +499,14 @@ Verify cancellation behavior separately for Suspense paths before relying on it.
 
 ```ts
 import { mutationOptions } from '@tanstack/react-query';
+import { documentKeys, renameKey } from './documents.keys';
 
 type RenameInput = { id: string; title: string; version: string };
 
 export const documentMutations = {
   rename: (tenant: string) =>
     mutationOptions({
-      mutationKey: [...documentKeys.all(tenant), 'rename'] as const,
+      mutationKey: renameKey(tenant),
       mutationFn: (input: RenameInput) => api.renameDocument(tenant, input),
       retry: false,
       onSuccess: async (saved, input, _snapshot, { client }) => {
@@ -723,6 +748,12 @@ work. Ensure keyboard submit and button submit follow the same code path.
 
 # 11. Tables and search
 
+In Customers, a change of query key resets selection while the controls remain
+mounted. The page keeps the previous rows and their original labels together
+during a transition. Make those rows inert and guard pagination and sorting
+handlers while waiting. A successful bulk update returns focus to the header
+checkbox when the table remains present. Resetting empty filters focuses search.
+
 TanStack Table can manage table behavior while the router stores shareable
 filters and Query stores remote rows. Control only the state the rest of the
 application needs.
@@ -787,10 +818,19 @@ confirmation. Removing a queued item sends no request.
 3. Before confirmation, a failed transfer with a known file ID triggers
    best-effort cleanup. After confirmation starts, a lost response may mean the
    file was committed. Do not issue a compensating delete on an ambiguous
-   outcome. Verify the server state before repeating the write.
+   outcome. The UI offers **Повторить подтверждение** for a network error,
+   timeout, malformed completion or 5xx. The API accepts the same ID again and
+   returns an existing READY record. Keep that ID only for the current visit. Do
+   not restart the transfer. Abort the PUT after 60 seconds without progress,
+   resetting the timer on each progress event.
 4. Leave the page to abort outstanding transfers. Treat cancellation as a
    neutral result. Release the File and progress callback on settlement. Keep
    completed server files until the user explicitly confirms deletion.
+
+The queue belongs to `useFileUploadQueue`. Each active row owns its upload
+controller. `useFileDownload` cancels preparation of a signed link on user
+request or unmount. After the browser starts the download its own controls take
+over. The public `downloadFile` helper still initiates the browser action.
 
 ## Single-file cancellation
 
@@ -931,6 +971,22 @@ appropriate retention for large upload variables and clear completed references.
 | Unexpected render failure | Scoped error boundary and reset action       | Report sanitized stack and correlation metadata              |
 
 ## Session changes
+
+The starter serializes refresh, login and logout with `runSessionOperation`. A
+Web Lock coordinates tabs on the same origin. Where unavailable, a promise queue
+coordinates one tab. Keep the HTTP timeout bounded. The client cannot guarantee
+server revocation when logout fails.
+
+Refresh, token rotation in another tab and a protected 403 prompt a profile
+check. Returning to a visible tab also rechecks profiles at least 60 seconds
+old. Coalesce simultaneous checks. Ignore late results from an old generation. A
+network failure keeps the last profile with a retry action. A rejected profile
+request (401/403) or mismatched user ID ends the session. A role or login change
+clears cached data and re-evaluates route guards. Use the stable per-login
+`sessionScope` for the mock service, since the profile object can change without
+a new session.
+
+Follow this sequence on logout or identity replacement.
 
 1. Stop accepting operations for the outgoing identity. Detach subscriptions and
    abort owned work.

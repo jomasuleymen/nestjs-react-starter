@@ -17,3 +17,12 @@ export const defaultSearch = {
   page: 1,
   size: 10,
 } as const;
+
+export const customerLimits = {
+  name: 100,
+  email: 254,
+  phone: 30,
+  company: 100,
+  notes: 500,
+  search: 100,
+} as const;

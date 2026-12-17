@@ -1,20 +1,14 @@
 import { filesCreateDownloadUrl, filesDeleteFile } from '@starter/api-client';
 
-import { ApiError, apiClient, normalizeApiError } from '@api/http';
+import { apiClient, normalizeApiError, parseResponse } from '@api/http';
 
+import { downloadUrlSchema } from '../model/files.schemas';
 import type { FileActionInput, FileDownload } from '../model/files.types';
 
-const triggerBrowserDownload = (url: string): void => {
-  const link = document.createElement('a');
-  link.href = url;
-  link.rel = 'noopener';
-  link.style.display = 'none';
-  document.body.append(link);
-  link.click();
-  link.remove();
-};
-
-export const downloadFile = async ({ fileId, signal }: FileActionInput): Promise<FileDownload> => {
+export const getDownloadUrl = async ({
+  fileId,
+  signal,
+}: FileActionInput): Promise<FileDownload> => {
   try {
     const response = await filesCreateDownloadUrl({
       client: apiClient,
@@ -22,10 +16,7 @@ export const downloadFile = async ({ fileId, signal }: FileActionInput): Promise
       signal,
       throwOnError: true,
     });
-    const download = response.data;
-    if (signal?.aborted) throw new ApiError('Скачивание отменено', { kind: 'aborted' });
-    triggerBrowserDownload(download.downloadUrl);
-    return download;
+    return parseResponse(downloadUrlSchema(fileId), response.data);
   } catch (error: unknown) {
     throw normalizeApiError(error);
   }

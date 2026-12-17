@@ -4,12 +4,13 @@ import { useForm } from 'react-hook-form';
 import { useToggle } from 'usehooks-ts';
 
 import { isApiError } from '@api/http';
+import { applyApiFormErrors } from '@shared/forms/useApiFormErrors';
 import { FormField } from '@shared/forms/FormField';
 import { Button } from '@shared/ui/button';
 import { Input } from '@shared/ui/input';
 
 import { authSession } from '../../model/auth.store';
-import { login, loginSchema, password } from './login.schemas';
+import { login, loginSchema, password } from './login.schema';
 
 export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
   const [visible, togglePassword] = useToggle();
@@ -27,13 +28,14 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
     try {
       await authSession.login(credentials);
     } catch (error) {
-      setError('root', {
-        type: 'server',
-        message:
-          isApiError(error) && error.kind !== 'validation'
-            ? error.message
-            : 'Проверьте логин и пароль и попробуйте снова.',
-      });
+      if (isApiError(error) && error.kind === 'authentication') {
+        setError('root', {
+          type: 'server',
+          message: 'Проверьте логин и пароль и попробуйте снова.',
+        });
+      } else {
+        applyApiFormErrors(error, setError, ['login', 'password']);
+      }
       return;
     }
     onSuccess();
