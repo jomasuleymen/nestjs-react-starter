@@ -1,15 +1,3 @@
-import { redirect } from '@tanstack/react-router';
-
-import { canAccess, type AccessRule, type AuthUser } from '@modules/auth';
-
-export const createRouteAccessGuard =
-  (rule: AccessRule) =>
-  ({ context }: { context: { user: AuthUser } }): void => {
-    if (!canAccess(context.user, rule)) {
-      throw redirect({ to: '/no-access', replace: true });
-    }
-  };
-
 export const sanitizeInternalRedirect = (value: string | undefined): string | undefined => {
   if (value === undefined || !value.startsWith('/') || value.startsWith('//')) {
     return undefined;

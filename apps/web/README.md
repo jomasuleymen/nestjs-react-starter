@@ -30,23 +30,27 @@ discard data from the previous account, including unsaved forms.
 
 ## Where to make changes
 
-- `src/app/App.tsx` mounts the router inside `AppProviders.tsx`. Providers own
-  the theme, query client and application error boundary. Keep session callbacks
-  and cleanup in `bootstrap.ts`. Read Vite settings in `shared/config/env.ts` so
-  the HTTP layer can use them without importing `app`.
+- `src/app/App.tsx` mounts the router, applies the theme and provides the query
+  client and application error boundary. Keep session callbacks and cleanup in
+  `bootstrap.ts`. Read Vite settings in `shared/config/env.ts` so the HTTP layer
+  can use them without importing `app`.
 - `src/routes` owns URL search validation, redirects and access checks. Put
   authenticated pages under `_protected`. The index redirects to `/workspace`. A
   safe internal return URL takes precedence after sign-in.
-- Compose modules through their public exports in `app` or `routes`. Pass the
-  results to pages as props. The protected layout lives in
-  `src/routes/_protected/-ApplicationLayout.tsx`.
+- Use `@modules/<domain>` for shared exports. Only routes can import individual
+  screens via `@modules/<domain>/pages/<Name>Page`. Pass data to pages as props.
+  The protected layout lives in `src/routes/_protected/-ApplicationLayout.tsx`.
 - Register a protected route and a matching entry in
   `src/routes/_protected/-templates.ts`. Workspace cards and the sidebar on
-  `/sidebar` share that list. Use the same access rule for the route. The API
-  remains responsible for authorization. Show working interfaces only. Reuse the
-  implementation directly from the repository.
+  `/sidebar` share that list. Define the rule once in
+  `src/routes/_protected/-access.ts` and use `guardPage('/path')` in the route.
+  The API remains responsible for authorization. Show working interfaces only.
+  Reuse the implementation directly from the repository.
 - Import `FileUploadList` from `@modules/files` to reuse the uploader on
-  `/files`. It uploads real files and only tracks the current visit.
+  `/files`. Each list runs up to three uploads concurrently. Leaving the page
+  cancels pending work. Completed files remain on the server. For custom
+  controls, use `useMutation(fileMutations.upload)` with a file and an optional
+  abort signal.
 - `src/modules/auth` contains the login form and session state.
 - `src/shared/api/http` (alias `@api/http`) owns the two SDK clients. Use
   `apiClient` for authenticated operations. Login, logout and refresh use
@@ -63,7 +67,8 @@ discard data from the previous account, including unsaved forms.
 
 ## Adding a module
 
-Start with a page and an explicit `index.ts`. Add directories when a use case
+Start with a page in `src/modules/<domain>/pages`. Add an explicit `index.ts`
+for non-page exports when a caller needs one. Add directories when a use case
 needs them. Use relative imports inside the module. Keep other modules out of
 its dependencies. Oxlint checks relative imports against the containing
 `src/modules/<domain>` directory automatically. Use aliases for shared code.
@@ -86,13 +91,13 @@ shared helper after its subject. Add files as needed.
 
 | Responsibility                      | Examples                                                                |
 | ----------------------------------- | ----------------------------------------------------------------------- |
-| API adapter and query keys          | `customers.api.ts`, `customers.keys.ts`                                 |
+| API adapter and query keys          | `customers.api.ts`, `customers.queries.ts`                              |
 | Query and mutation options          | `customers.queries.ts`, `files.mutations.ts`                            |
 | Schemas, types, constants           | `customers.schemas.ts`, `customers.types.ts`, `files.constants.ts`      |
 | Store, access and domain rules      | `auth.store.ts`, `auth.permissions.ts`, `files.policy.ts`               |
 | UI and page components              | `CustomerTable.tsx`, `CustomerDetailsPage.tsx`                          |
 | Table column configuration with JSX | `customers.columns.tsx`                                                 |
-| Hook and utility                    | `useFileUpload.ts`, `date.utils.ts`                                     |
+| Hook and utility                    | `useApiFormErrors.ts`, `date.utils.ts`                                  |
 | Feature folders and local schemas   | `features/save-customer/`, `features/login/login.schemas.ts`            |
 | Infrastructure                      | `query.client.ts`, `http.client.ts`, `api.error.ts`, `token.storage.ts` |
 
@@ -104,14 +109,14 @@ generated names and registry names under `shared/ui`. The `utils` alias in
 
 ## Import boundaries
 
-Keep the domain entry point small. Export named pages, route schemas and
-operations that other layers consume. Import siblings directly within the
-module.
+Keep the domain entry point small. Export route schemas and operations that
+other layers consume. Keep pages out of the barrel so the router plugin can
+split each page independently. Import siblings directly within the module.
 
 | Importer                  | Local dependencies                                            |
 | ------------------------- | ------------------------------------------------------------- |
 | `app` and the entry point | `routes`, generated route tree, public modules, `shared`      |
-| `routes`                  | Other route files, public modules, `shared`                   |
+| `routes`                  | Other routes, public modules, individual pages, `shared`      |
 | `modules/<domain>`        | Files in the same domain, `shared`, public workspace packages |
 | `shared`                  | Other shared files and public workspace packages              |
 
@@ -137,7 +142,7 @@ src/
 └── modules/customers/
     ├── api/
     │   ├── customers.api.ts        # data contract and adapter selection
-    │   ├── customers.keys.ts       # cache keys scoped to one session
+    │   ├── customers.keys.ts       # typed query and mutation keys
     │   ├── customers.queries.ts    # query options shared with loaders
     │   ├── customers.mutations.ts  # writes and cache updates
     │   └── mock/
@@ -145,7 +150,8 @@ src/
     │       └── customers.fixtures.ts
     ├── model/
     │   ├── customers.constants.ts   # permitted values and search defaults
-    │   ├── customers.schemas.ts     # input and URL validation
+    │   ├── customers.schemas.ts     # URL validation
+    │   ├── customer-input.schema.ts # lazy editor validation
     │   └── customers.types.ts       # inferred types and list response
     ├── components/                 # table, columns, filters and badges
     ├── features/
@@ -154,7 +160,7 @@ src/
     │   └── remove-customer/        # confirmation and deletion
     ├── pages/                      # CustomersPage and CustomerDetailsPage
     ├── lib/date.utils.ts
-    └── index.ts                    # public exports and lazy page imports
+    └── index.ts                    # exports for route loaders and guards
 ```
 
 - Keep list selectors in the validated URL and query key. The adapter filters,
@@ -171,13 +177,29 @@ src/
   login gets a new scope even for the same account.
 - To use a real API, implement `CustomerService` with the generated operations
   and `apiClient` in this module. Forward query abort signals, map DTOs at the
-  boundary and replace the mock factory. Include the organization in the cache
-  scope for tenant data and enforce access in the API. Decide whether searches
-  can contain personal data before persisting them in URLs.
+  boundary and replace the mock factory. Review `networkMode` when switching
+  from the in-memory adapter to remote data. Include the organization in the
+  cache scope for tenant data and enforce access in the API. Decide whether
+  searches can contain personal data before persisting them in URLs.
 - To remove the example, remove its module, route directory, template entry and
-  customer permission references. Keep the shared form and dialog used by login
-  and files. Remove the form and table dependencies only if no consumers remain.
-  Regenerate the route tree through the root scripts.
+  customer entry in `-access.ts` and customer permission references. Keep the
+  shared field and dialog used by login and files. If retiring React Hook Form,
+  remove `shared/forms/useApiFormErrors.ts` with the last consumer. Remove form
+  and table dependencies only if no consumers remain. Regenerate the route tree
+  through the root scripts.
+
+## Shared patterns for large applications
+
+- Register keys in the owning domain with `ReturnType<ValueOf<typeof keys>>` and
+  module augmentation. The
+  [customer keys](src/modules/customers/api/customers.keys.ts) illustrate the
+  pattern. Always use a new scope per session and tenant. Keep secrets out of
+  keys. Use `queryOptions` for a typed query function and result.
+- Set `meta: { invalidates: [customerKeys.lists(service.scope)] }` on a write.
+  The shared client refreshes active list variants after success. Handle detail
+  writes in the domain's `onSuccess`. Omit metadata for unrelated writes.
+- Use `useApiFormErrors(save.error, setError, ['name', 'email'])` in forms
+  backed by React Hook Form. List editable field paths in focus order.
 
 ## Generated code and checks
 

@@ -130,8 +130,7 @@ const logout = async (): Promise<void> => {
 
 export const authSession = {
   ensureSession,
-  getState: store.getState,
-  invalidate: (reason: 'expired' | 'external'): void => clearSession(reason),
+  expire: () => clearSession('expired'),
   login,
   logout,
   setInvalidatedHandler: (handler: typeof invalidatedHandler): void => {

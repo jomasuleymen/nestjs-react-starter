@@ -7,7 +7,7 @@ import type {
 } from '../model/customers.types';
 
 export interface CustomerService {
-  scope: string;
+  readonly scope: string;
   list: (search: CustomerSearch, signal: AbortSignal) => Promise<CustomerList>;
   get: (id: string, signal: AbortSignal) => Promise<Customer>;
   save: (input: CustomerInput, id?: string) => Promise<Customer>;

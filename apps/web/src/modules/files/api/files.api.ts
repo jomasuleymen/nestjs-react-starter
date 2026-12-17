@@ -3,18 +3,15 @@ import {
   filesCreateDownloadUrl,
   filesCreateUpload,
   filesDeleteFile,
-  type FileResponseDto,
 } from '@starter/api-client';
 import axios from 'axios';
 
 import { ApiError, apiClient, normalizeApiError } from '@api/http';
 
 import type {
-  DeleteFileInput,
-  DownloadFileInput,
+  FileActionInput,
   FileDownload,
   FileRecord,
-  FileUploadProgress,
   UploadFileInput,
 } from '../model/files.types';
 import { validateFile } from '../model/files.policy';
@@ -69,22 +66,6 @@ const calculateSha256 = async (file: File, signal?: AbortSignal): Promise<string
   return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('');
 };
 
-const toFileRecord = (file: FileResponseDto): FileRecord => ({
-  checksumSha256: file.checksumSha256,
-  contentType: file.contentType,
-  createdAt: file.createdAt,
-  id: file.id,
-  originalName: file.originalName,
-  sizeBytes: file.sizeBytes,
-  status: file.status,
-  updatedAt: file.updatedAt,
-});
-
-const reportProgress = (
-  onProgress: UploadFileInput['onProgress'],
-  progress: FileUploadProgress,
-): void => onProgress?.(progress);
-
 const cleanupFailedUpload = async (fileId: string): Promise<void> => {
   try {
     await filesDeleteFile({ client: apiClient, path: { id: fileId }, throwOnError: true });
@@ -100,18 +81,18 @@ export const uploadFile = async ({
   onProgress,
   signal,
 }: UploadFileInput): Promise<FileRecord> => {
+  throwIfAborted(signal);
   const contentType = validateFile(file, contentTypeOverride);
   let fileId: string | undefined;
 
   try {
-    throwIfAborted(signal);
     let checksumSha256: string | undefined;
     if (checksum) {
-      reportProgress(onProgress, { percent: 0, phase: 'hashing' });
+      onProgress?.({ percent: 0, phase: 'hashing' });
       checksumSha256 = await calculateSha256(file, signal);
     }
 
-    reportProgress(onProgress, { percent: 0, phase: 'requesting' });
+    onProgress?.({ percent: 0, phase: 'requesting' });
     const uploadResponse = await filesCreateUpload({
       body: {
         checksumSha256,
@@ -125,19 +106,19 @@ export const uploadFile = async ({
     });
     fileId = uploadResponse.data.fileId;
 
-    reportProgress(onProgress, { percent: 0, phase: 'uploading' });
+    onProgress?.({ percent: 0, phase: 'uploading' });
     await axios.put(uploadResponse.data.uploadUrl, file, {
       headers: uploadResponse.data.requiredHeaders,
       onUploadProgress: ({ loaded, total }) => {
         const uploadSize = total ?? file.size;
         const percent =
           uploadSize === 0 ? 0 : Math.min(100, Math.round((loaded / uploadSize) * 100));
-        reportProgress(onProgress, { percent, phase: 'uploading' });
+        onProgress?.({ percent, phase: 'uploading' });
       },
       signal,
     });
 
-    reportProgress(onProgress, { percent: 100, phase: 'completing' });
+    onProgress?.({ percent: 100, phase: 'completing' });
     const completeResponse = await filesCompleteUpload({
       client: apiClient,
       path: { id: fileId },
@@ -145,7 +126,7 @@ export const uploadFile = async ({
       throwOnError: true,
     });
 
-    return toFileRecord(completeResponse.data);
+    return completeResponse.data;
   } catch (error: unknown) {
     if (fileId) {
       await cleanupFailedUpload(fileId);
@@ -164,10 +145,7 @@ const triggerBrowserDownload = (url: string): void => {
   link.remove();
 };
 
-export const downloadFile = async ({
-  fileId,
-  signal,
-}: DownloadFileInput): Promise<FileDownload> => {
+export const downloadFile = async ({ fileId, signal }: FileActionInput): Promise<FileDownload> => {
   try {
     const response = await filesCreateDownloadUrl({
       client: apiClient,
@@ -184,7 +162,7 @@ export const downloadFile = async ({
   }
 };
 
-export const deleteFile = async ({ fileId, signal }: DeleteFileInput): Promise<void> => {
+export const deleteFile = async ({ fileId, signal }: FileActionInput): Promise<void> => {
   try {
     await filesDeleteFile({ client: apiClient, path: { id: fileId }, signal, throwOnError: true });
   } catch (error: unknown) {

@@ -6,13 +6,7 @@ import { router } from './router';
 
 const noop = (): void => undefined;
 
-let disposeApp: (() => void) | null = null;
-
-export const bootstrapApp = (): (() => void) => {
-  if (disposeApp !== null) {
-    return disposeApp;
-  }
-
+export function bootstrapApp() {
   authSession.setInvalidatedHandler((reason) => {
     queryClient.clear();
 
@@ -27,20 +21,12 @@ export const bootstrapApp = (): (() => void) => {
       search: reason === 'expired' ? { reason: 'session-expired', redirect: currentLocation } : {},
     });
   });
-  setUnauthorizedHandler(() => authSession.invalidate('expired'));
+  setUnauthorizedHandler(authSession.expire);
 
-  const unsubscribeFromSessionEvents = authSession.subscribeToSessionEvents();
-  const dispose = (): void => {
-    if (disposeApp !== dispose) {
-      return;
-    }
-
-    unsubscribeFromSessionEvents();
+  const unsubscribe = authSession.subscribeToSessionEvents();
+  return () => {
+    unsubscribe();
     authSession.setInvalidatedHandler(noop);
     setUnauthorizedHandler(noop);
-    disposeApp = null;
   };
-
-  disposeApp = dispose;
-  return dispose;
-};
+}

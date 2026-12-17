@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { CustomerDetailsPage, customerOptions } from '@modules/customers';
+import { customerOptions } from '@modules/customers';
+import { CustomerDetailsPage } from '@modules/customers/pages/CustomerDetailsPage';
 
 export const Route = createFileRoute('/_protected/customers/$customerId')({
   loader: ({ context, params }) => {
     void context.queryClient.prefetchQuery(customerOptions(context.customers, params.customerId));
-    return CustomerDetailsPage.preload?.();
   },
   component: ProfileRoute,
 });

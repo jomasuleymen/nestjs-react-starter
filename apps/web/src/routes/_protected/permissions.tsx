@@ -1,10 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { ACCESS_RULES, PermissionsPage } from '@modules/auth';
+import { PermissionsPage } from '@modules/auth/pages/PermissionsPage';
 
-import { createRouteAccessGuard } from '../-guards';
+import { guardPage } from './-access';
 
 export const Route = createFileRoute('/_protected/permissions')({
-  beforeLoad: createRouteAccessGuard(ACCESS_RULES.WORKSPACE),
+  beforeLoad: guardPage('/permissions'),
   component: PermissionsPage,
 });

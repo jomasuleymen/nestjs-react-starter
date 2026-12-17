@@ -1,6 +1,11 @@
 import { ApiError } from '@api/http';
 
-import { fileSizeLimitLabel, MAX_FILE_SIZE_BYTES } from './files.constants';
+import {
+  fileSizeLimitLabel,
+  MAX_FILE_SIZE_BYTES,
+  maxNameLength,
+  maxContentTypeLength,
+} from './files.constants';
 
 const validationError = (message: string): ApiError =>
   new ApiError(message, { kind: 'validation' });
@@ -27,5 +32,12 @@ export const validateFile = (file: File, contentType?: string): string => {
     throw validationError(`Размер файла не должен превышать ${fileSizeLimitLabel}`);
   }
 
-  return resolveFileContentType(file, contentType);
+  if (file.name.length > maxNameLength) {
+    throw validationError(`Имя файла должно содержать не более ${maxNameLength} символов`);
+  }
+  const type = resolveFileContentType(file, contentType);
+  if (type.length > maxContentTypeLength) {
+    throw validationError(`MIME-тип должен содержать не более ${maxContentTypeLength} символов`);
+  }
+  return type;
 };

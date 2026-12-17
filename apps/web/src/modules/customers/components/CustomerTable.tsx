@@ -1,10 +1,12 @@
 import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 
 import { cn } from '@shared/lib/css.utils';
 import { Button } from '@shared/ui/button';
 
+import type { CustomerService } from '../api/customers.api';
+import { BulkCustomerStatus } from '../features/change-status/BulkCustomerStatus';
 import { sortFields } from '../model/customers.constants';
 import type {
   ChangeSearch,
@@ -16,21 +18,14 @@ import { columnWidths, customerColumns, sortLabels } from './customers.columns';
 import { CustomerPagination } from './CustomerPagination';
 
 interface CustomerTableProps {
-  renderBulkActions: (ids: string[], clear: () => void) => ReactNode;
-  data: CustomerList;
-  search: CustomerSearch;
+  service: CustomerService;
+  data: CustomerList & { search: CustomerSearch };
   onSearch: ChangeSearch;
   onEdit: (customer: Customer) => void;
 }
 
-export function CustomerTable({
-  data,
-  search,
-  onSearch,
-  onEdit,
-  renderBulkActions,
-}: CustomerTableProps) {
-  const { page, size, sort, order } = search;
+export function CustomerTable({ service, data, onSearch, onEdit }: CustomerTableProps) {
+  const { page, size, sort, order } = data.search;
   const columns = useMemo(() => customerColumns(onEdit), [onEdit]);
   const table = useReactTable({
     data: data.items,
@@ -78,7 +73,13 @@ export function CustomerTable({
           {order === 'asc' ? <ArrowUp /> : <ArrowDown />}
         </Button>
       </div>
-      {!!selected.length && renderBulkActions(selected, () => table.resetRowSelection())}
+      {selected.length > 0 && (
+        <BulkCustomerStatus
+          service={service}
+          ids={selected}
+          clear={() => table.resetRowSelection()}
+        />
+      )}
       <table className="w-full table-fixed text-left text-sm" aria-label="Клиенты">
         <thead className="bg-muted text-muted-foreground">
           {table.getHeaderGroups().map((group) => (

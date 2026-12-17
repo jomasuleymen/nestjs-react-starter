@@ -7,11 +7,14 @@ import { customerKeys } from './customers.keys';
 export const customerListOptions = (service: CustomerService, search: CustomerSearch) =>
   queryOptions({
     queryKey: customerKeys.list(service.scope, search),
-    queryFn: ({ signal }) => service.list(search, signal),
+    // Placeholder rows must keep the pagination and sort labels they were fetched with.
+    queryFn: async ({ signal }) => ({ ...(await service.list(search, signal)), search }),
+    networkMode: 'always',
   });
 
 export const customerOptions = (service: CustomerService, id: string) =>
   queryOptions({
     queryKey: customerKeys.detail(service.scope, id),
     queryFn: ({ signal }) => service.get(id, signal),
+    networkMode: 'always',
   });

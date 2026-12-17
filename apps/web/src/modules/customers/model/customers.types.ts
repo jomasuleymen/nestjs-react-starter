@@ -1,6 +1,7 @@
 import type { z } from 'zod/mini';
 
-import type { customerInput, customerSearch } from './customers.schemas';
+import type { customerInput } from './customer-input.schema';
+import type { customerSearch } from './customers.schemas';
 
 export type CustomerInput = z.infer<typeof customerInput>;
 export type CustomerStatus = CustomerInput['status'];

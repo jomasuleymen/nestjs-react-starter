@@ -26,7 +26,7 @@
       "env": ["!VITE_*"]
     },
     "routes:generate": {
-      "inputs": ["package.json", "tsr.config.json", "src/routes/**"],
+      "inputs": ["package.json", "scripts/routes.mjs", "tsr.config.json", "src/routes/**"],
       "env": ["!VITE_*"],
       "outputs": ["src/routeTree.gen.ts"]
     }

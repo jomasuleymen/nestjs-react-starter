@@ -1,13 +1,13 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { z } from 'zod/mini';
 
-import { LoginPage } from '@modules/auth';
+import { LoginPage } from '@modules/auth/pages/LoginPage';
 
-import { sanitizeInternalRedirect } from '../-guards';
+import { sanitizeInternalRedirect } from '../-redirect';
 
 const loginSearchSchema = z.object({
-  reason: z.optional(z.enum(['session-expired'])),
-  redirect: z.optional(z.string()),
+  reason: z.catch(z.optional(z.enum(['session-expired'])), undefined),
+  redirect: z.catch(z.optional(z.string()), undefined),
 });
 
 export const Route = createFileRoute('/(auth)/login')({

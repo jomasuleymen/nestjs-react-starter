@@ -5,11 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "routes:generate": "tsr generate",
+    "routes:generate": "node scripts/routes.mjs generate",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
-    "lint": "oxlint --type-aware --deny-warnings -c ../../.oxlintrc.json src/ vite.config.ts",
+    "lint": "oxlint --type-aware --deny-warnings -c ../../.oxlintrc.json src/ vite.config.ts scripts/ oxlint/",
     "lint:fix": "pnpm run lint --fix"
   },
   "dependencies": {

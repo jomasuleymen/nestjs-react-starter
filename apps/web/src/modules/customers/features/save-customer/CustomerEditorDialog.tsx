@@ -4,13 +4,13 @@ import { useBlocker } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { normalizeApiError } from '@api/http';
 import { ConfirmDialog } from '@shared/components/ConfirmDialog';
+import { useApiFormErrors } from '@shared/forms/useApiFormErrors';
 import { Dialog } from '@shared/ui/dialog';
 
 import { saveCustomerOptions } from '../../api/customers.mutations';
 import type { CustomerService } from '../../api/customers.api';
-import { customerInput } from '../../model/customers.schemas';
+import { customerInput } from '../../model/customer-input.schema';
 import type { Customer, CustomerInput } from '../../model/customers.types';
 import { CustomerForm } from './CustomerForm';
 
@@ -29,9 +29,8 @@ const empty: CustomerInput = {
   status: 'lead',
   notes: '',
 };
-const fields = ['name', 'email', 'company', 'phone', 'status', 'notes'] as const;
 
-export function CustomerEditorDialog({
+export default function CustomerEditorDialog({
   service,
   customer,
   onSaved,
@@ -63,20 +62,7 @@ export function CustomerEditorDialog({
     enableBeforeUnload: false,
   });
 
-  // Focus only after the fieldset is enabled again.
-  useEffect(() => {
-    if (!save.error) return;
-    const failure = normalizeApiError(save.error);
-    let focused = false;
-    for (const field of fields) {
-      const issue = failure.validationErrors.find((item) => item.field === field);
-      if (issue) {
-        setError(field, { message: issue.message }, { shouldFocus: !focused });
-        focused = true;
-      }
-    }
-    if (!focused) setError('root', { message: failure.message });
-  }, [save.error, setError]);
+  useApiFormErrors(save.error, setError, ['name', 'email', 'company', 'phone', 'status', 'notes']);
 
   const dismiss = () => (isDirty ? setDiscard(true) : onDismiss());
 

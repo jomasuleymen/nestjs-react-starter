@@ -1,13 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { ACCESS_RULES } from '@modules/auth';
-import { WorkspacePage } from '@modules/workspace';
+import { WorkspacePage } from '@modules/workspace/pages/WorkspacePage';
 
-import { createRouteAccessGuard } from '../-guards';
+import { guardPage } from './-access';
 import { getVisibleTemplates } from './-templates';
 
 export const Route = createFileRoute('/_protected/workspace')({
-  beforeLoad: createRouteAccessGuard(ACCESS_RULES.WORKSPACE),
+  beforeLoad: guardPage('/workspace'),
   component: WorkspaceRoute,
 });
 

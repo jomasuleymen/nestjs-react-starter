@@ -1,30 +1,38 @@
 import { mutationOptions } from '@tanstack/react-query';
 
-import type { ApiError } from '@api/http';
+import type { ValueOf } from '@shared/api/query';
 
-import type {
-  DeleteFileVariables,
-  DownloadFileVariables,
-  FileDownload,
-  FileRecord,
-  UploadFileVariables,
-} from '../model/files.types';
 import { deleteFile, downloadFile, uploadFile } from './files.api';
 
-export const uploadFileMutationOptions = () =>
-  mutationOptions<FileRecord, ApiError, UploadFileVariables>({
-    mutationFn: (variables) => uploadFile(variables),
-    mutationKey: ['files', 'upload'],
-  });
+const fileKeys = {
+  upload: ['files', 'upload'],
+  download: ['files', 'download'],
+  delete: ['files', 'delete'],
+} as const;
 
-export const downloadFileMutationOptions = () =>
-  mutationOptions<FileDownload, ApiError, DownloadFileVariables>({
+declare module '@shared/api/query' {
+  interface MutationKeys {
+    files: ValueOf<typeof fileKeys>;
+  }
+}
+
+// A file action belongs to this visit. Never queue it for a later reconnect.
+const fileMutationDefaults = { networkMode: 'always', gcTime: 30_000 } as const;
+
+export const fileMutations = {
+  upload: mutationOptions({
+    ...fileMutationDefaults,
+    mutationFn: uploadFile,
+    mutationKey: fileKeys.upload,
+  }),
+  download: mutationOptions({
+    ...fileMutationDefaults,
     mutationFn: downloadFile,
-    mutationKey: ['files', 'download'],
-  });
-
-export const deleteFileMutationOptions = () =>
-  mutationOptions<void, ApiError, DeleteFileVariables>({
+    mutationKey: fileKeys.download,
+  }),
+  delete: mutationOptions({
+    ...fileMutationDefaults,
     mutationFn: deleteFile,
-    mutationKey: ['files', 'delete'],
-  });
+    mutationKey: fileKeys.delete,
+  }),
+};

@@ -58,8 +58,9 @@ function create(context) {
     }
 
     if (destination === 'modules') {
-      if (!composer || !/^@modules\/[\w-]+$/.test(path)) {
-        report('Compose domains in app or routes through @modules/<domain>.');
+      const page = layer === 'routes' && /^@modules\/[\w-]+\/pages\/\w+Page$/.test(path);
+      if (!page && (!composer || !/^@modules\/[\w-]+$/.test(path))) {
+        report('Use @modules/<domain>. Routes may also import individual pages.');
       }
       return;
     }
@@ -71,6 +72,19 @@ function create(context) {
   }
 
   return {
+    // Query filters accept partial tuples, even prefixes that omit session scope.
+    Property(node) {
+      const name = node.key.name ?? node.key.value;
+      if (
+        (name === 'queryKey' || name === 'mutationKey') &&
+        node.value.type === 'ArrayExpression'
+      ) {
+        context.report({
+          node: node.value,
+          message: 'Use a domain key factory instead of an inline cache key.',
+        });
+      }
+    },
     ImportDeclaration: check,
     ExportNamedDeclaration: check,
     ExportAllDeclaration: check,

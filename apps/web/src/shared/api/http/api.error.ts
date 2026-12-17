@@ -38,7 +38,7 @@ export class ApiError extends Error {
     const { body } = options;
     this.errorCode = body?.errorCode;
     this.requestId = body?.requestId;
-    this.validationErrors = body?.validationErrors ?? [];
+    this.validationErrors = options.kind === 'validation' ? (body?.validationErrors ?? []) : [];
   }
 
   static fromResponse(status: number, data: unknown, cause?: unknown): ApiError {
@@ -53,7 +53,16 @@ export class ApiError extends Error {
             ? 'validation'
             : 'http';
 
-    return new ApiError(body?.message ?? 'Сервер не смог выполнить запрос', {
+    // Keep upstream diagnostics out of the UI. A short request ID is enough for support.
+    const requestId = body?.requestId;
+    const reference =
+      requestId && /^[a-zA-Z0-9._:-]{1,100}$/.test(requestId) ? ' Код запроса: ' + requestId : '';
+    const message =
+      status >= 500
+        ? 'Сервер не смог выполнить запрос.' + reference
+        : body?.message?.trim() || 'Сервер не смог выполнить запрос.';
+
+    return new ApiError(message, {
       kind,
       status,
       body,

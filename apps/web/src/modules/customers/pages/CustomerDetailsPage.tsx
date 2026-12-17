@@ -10,7 +10,7 @@ import type { CustomerService } from '../api/customers.api';
 import { CustomerAvatar } from '../components/CustomerAvatar';
 import { QueryState } from '../components/QueryState';
 import { StatusBadge } from '../components/StatusBadge';
-import { CustomerEditorDialog } from '../features/save-customer/CustomerEditorDialog';
+import { LazyCustomerEditor } from '../features/save-customer/LazyCustomerEditor';
 import { RemoveCustomerDialog } from '../features/remove-customer/RemoveCustomerDialog';
 import { formatDate } from '../lib/date.utils';
 import type { CustomerSearch } from '../model/customers.types';
@@ -103,7 +103,7 @@ export function CustomerDetailsPage({ id, service, search, onRemoved }: Customer
             </section>
           </div>
           {dialog === 'edit' && (
-            <CustomerEditorDialog
+            <LazyCustomerEditor
               service={service}
               customer={customer}
               onSaved={dismiss}

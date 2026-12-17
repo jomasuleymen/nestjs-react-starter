@@ -1,19 +1,20 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { CustomersPage, customerListOptions } from '@modules/customers';
+import { customerListOptions, customerSearch } from '@modules/customers';
+import { CustomersPage } from '@modules/customers/pages/CustomersPage';
 
 export const Route = createFileRoute('/_protected/customers/')({
-  loaderDeps: ({ search }) => search,
+  // Router also carries unrecognized URL parameters. Keep those out of the cache and API.
+  loaderDeps: ({ search }) => customerSearch.parse(search),
   loader: ({ context, deps }) => {
     void context.queryClient.prefetchQuery(customerListOptions(context.customers, deps));
-    return CustomersPage.preload?.();
   },
   component: DirectoryRoute,
 });
 
 function DirectoryRoute() {
   const { customers } = Route.useRouteContext();
-  const search = Route.useSearch();
+  const search = Route.useLoaderDeps();
   const navigate = Route.useNavigate();
   return (
     <CustomersPage

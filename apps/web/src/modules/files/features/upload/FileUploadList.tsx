@@ -1,11 +1,21 @@
+import { useMutation } from '@tanstack/react-query';
 import { Upload } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ConfirmDialog } from '@shared/components/ConfirmDialog';
 import { Button } from '@shared/ui/button';
 
-import { useFileDelete, useFileDownload } from '../../hooks/useFileMutations';
-import { useFileUpload } from '../../hooks/useFileUpload';
+import { fileMutations } from '../../api/files.mutations';
+import type { FileUploadProgress } from '../../model/files.types';
+
+// Each checksum reads a full file into memory.
+const maxConcurrentUploads = 3;
+
+interface UploadItem {
+  id: string;
+  file: File;
+  settled: boolean;
+}
 
 const phases = {
   hashing: 'Расчёт контрольной суммы',
@@ -14,16 +24,39 @@ const phases = {
   completing: 'Подтверждение',
 };
 
-function FileRow({ file, dismiss }: { file: File; dismiss: () => void }) {
-  const { mutate, progress, cancel, data, error, isPending } = useFileUpload();
-  const download = useFileDownload();
+interface FileRowProps {
+  file: File;
+  id: string;
+  dismiss: () => void;
+  onSettled: (id: string) => void;
+}
+
+function FileRow({ file, id, dismiss, onSettled }: FileRowProps) {
+  const { mutate, data, error, isPending } = useMutation(fileMutations.upload);
+  const download = useMutation(fileMutations.download);
+  const remove = useMutation(fileMutations.delete);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const remove = useFileDelete({ onSuccess: dismiss });
+  const [progress, setProgress] = useState<FileUploadProgress>();
+  const controller = useRef<AbortController | null>(null);
   const failure = error ?? download.error;
 
   useEffect(() => {
-    mutate({ file });
-  }, [file, mutate]);
+    // Strict Mode can restart the effect before the first mutation begins.
+    const upload = new AbortController();
+    controller.current = upload;
+    const { signal } = upload;
+    mutate(
+      {
+        file,
+        signal,
+        onProgress: (next) => {
+          if (!signal.aborted) setProgress(next);
+        },
+      },
+      { onSettled: () => onSettled(id) },
+    );
+    return () => upload.abort();
+  }, [file, id, mutate, onSettled]);
 
   return (
     <li className="flex flex-wrap items-center gap-2 border-t py-3">
@@ -68,7 +101,7 @@ function FileRow({ file, dismiss }: { file: File; dismiss: () => void }) {
                 remove.reset();
                 setConfirmDelete(false);
               }}
-              onConfirm={() => remove.mutate({ fileId: data.id })}
+              onConfirm={() => remove.mutate({ fileId: data.id }, { onSuccess: dismiss })}
             >
               Файл «{file.name}» будет удалён с сервера.
             </ConfirmDialog>
@@ -76,7 +109,7 @@ function FileRow({ file, dismiss }: { file: File; dismiss: () => void }) {
         </>
       )}
       {isPending && (
-        <Button variant="ghost" onClick={cancel}>
+        <Button variant="ghost" onClick={() => controller.current?.abort()}>
           Отменить
         </Button>
       )}
@@ -91,7 +124,13 @@ function FileRow({ file, dismiss }: { file: File; dismiss: () => void }) {
 
 export function FileUploadList() {
   const input = useRef<HTMLInputElement>(null);
-  const [items, setItems] = useState<{ id: string; file: File }[]>([]);
+  const [items, setItems] = useState<UploadItem[]>([]);
+  const markSettled = useCallback((id: string) => {
+    setItems((previous) =>
+      previous.map((row) => (row.id === id ? { ...row, settled: true } : row)),
+    );
+  }, []);
+  const active = items.filter((item) => !item.settled).slice(0, maxConcurrentUploads);
   return (
     <div className="rounded-2xl border p-5">
       <input
@@ -104,6 +143,7 @@ export function FileUploadList() {
           const added = Array.from(event.currentTarget.files ?? [], (file) => ({
             id: crypto.randomUUID(),
             file,
+            settled: false,
           }));
           setItems((previous) => [...previous, ...added]);
           event.currentTarget.value = '';
@@ -119,13 +159,30 @@ export function FileUploadList() {
         </p>
       ) : (
         <ul className="mt-4">
-          {items.map(({ id, file }) => (
-            <FileRow
-              key={id}
-              file={file}
-              dismiss={() => setItems((previous) => previous.filter((item) => item.id !== id))}
-            />
-          ))}
+          {items.map((item) => {
+            const dismiss = () =>
+              setItems((previous) => previous.filter((row) => row.id !== item.id));
+            if (!item.settled && !active.includes(item)) {
+              return (
+                <li key={item.id} className="flex items-center gap-2 border-t py-3">
+                  <span className="flex-1 wrap-anywhere">{item.file.name}</span>
+                  <span className="text-sm text-muted-foreground">В очереди</span>
+                  <Button variant="ghost" onClick={dismiss}>
+                    Отменить
+                  </Button>
+                </li>
+              );
+            }
+            return (
+              <FileRow
+                key={item.id}
+                id={item.id}
+                file={item.file}
+                dismiss={dismiss}
+                onSettled={markSettled}
+              />
+            );
+          })}
         </ul>
       )}
     </div>

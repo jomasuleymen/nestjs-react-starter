@@ -1,4 +1,4 @@
-import type { FileStatus } from '@starter/api-client';
+import type { FileResponseDto, DownloadUrlResponseDto } from '@starter/api-client';
 
 export type FileUploadPhase = 'completing' | 'hashing' | 'requesting' | 'uploading';
 
@@ -7,22 +7,8 @@ export interface FileUploadProgress {
   phase: FileUploadPhase;
 }
 
-export interface FileRecord {
-  checksumSha256?: string;
-  contentType: string;
-  createdAt: string;
-  id: string;
-  originalName: string;
-  sizeBytes: number;
-  status: FileStatus;
-  updatedAt: string;
-}
-
-export interface FileDownload {
-  downloadUrl: string;
-  expiresAt: string;
-  fileId: string;
-}
+export type FileRecord = FileResponseDto;
+export type FileDownload = DownloadUrlResponseDto;
 
 export interface UploadFileInput {
   checksum?: boolean;
@@ -32,16 +18,7 @@ export interface UploadFileInput {
   signal?: AbortSignal;
 }
 
-export interface DownloadFileInput {
+export interface FileActionInput {
   fileId: string;
   signal?: AbortSignal;
 }
-
-export interface DeleteFileInput {
-  fileId: string;
-  signal?: AbortSignal;
-}
-
-export type UploadFileVariables = Pick<UploadFileInput, 'checksum' | 'contentType' | 'file'>;
-export type DownloadFileVariables = Pick<DownloadFileInput, 'fileId'>;
-export type DeleteFileVariables = Pick<DeleteFileInput, 'fileId'>;

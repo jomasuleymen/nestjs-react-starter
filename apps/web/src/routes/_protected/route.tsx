@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router';
 
-import { sanitizeInternalRedirect } from '../-guards';
+import { sanitizeInternalRedirect } from '../-redirect';
 import { ApplicationLayout } from './-ApplicationLayout';
 
 export const Route = createFileRoute('/_protected')({

@@ -1,11 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { ACCESS_RULES } from '@modules/auth';
-import { FilesPage } from '@modules/files';
+import { FilesPage } from '@modules/files/pages/FilesPage';
 
-import { createRouteAccessGuard } from '../-guards';
+import { guardPage } from './-access';
 
 export const Route = createFileRoute('/_protected/files')({
-  beforeLoad: createRouteAccessGuard(ACCESS_RULES.FILES),
+  beforeLoad: guardPage('/files'),
   component: FilesPage,
 });
