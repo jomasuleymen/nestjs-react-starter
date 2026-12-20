@@ -121,8 +121,8 @@ shared helper after its subject. Add files as needed.
 
 | Responsibility                      | Examples                                                                |
 | ----------------------------------- | ----------------------------------------------------------------------- |
-| API adapter and query keys          | `customers.api.ts`, `customers.keys.ts`                                 |
-| Query and mutation options          | `customers.queries.ts`, `files.mutations.ts`                            |
+| API adapter                         | `customers.api.ts`                                                      |
+| Query and mutation keys and options | `customers.queries.ts`, `files.mutations.ts`                            |
 | Schemas, types, constants           | `customers.search.ts`, `customers.types.ts`, `files.constants.ts`       |
 | Store, access and domain rules      | `auth.store.ts`, `auth.permissions.ts`, `files.policy.ts`               |
 | UI and page components              | `CustomerTable.tsx`, `CustomerDetailsPage.tsx`                          |
@@ -172,9 +172,8 @@ src/
 └── modules/customers/
     ├── api/
     │   ├── customers.api.ts        # data contract and adapter selection
-    │   ├── customers.keys.ts       # typed query and mutation keys
-    │   ├── customers.queries.ts    # query options shared with loaders
-    │   ├── customers.mutations.ts  # writes and cache updates
+    │   ├── customers.queries.ts    # keys and options shared with loaders
+    │   ├── customers.mutations.ts  # mutation keys, writes and cache updates
     │   └── mock/
     │       ├── customers.mock.ts
     │       └── customers.fixtures.ts
@@ -214,29 +213,35 @@ src/
   cache scope for tenant data and enforce access in the API. Decide whether
   searches can contain personal data before persisting them in URLs.
 - To remove the example, remove its module, route directory, template entry and
-  customer entry in `-access.ts` and customer permission references. Keep the
-  shared field and dialog used by login and files. Keep React Hook Form for
-  login and the shared API error mapper. Remove form and table dependencies only
-  if no consumers remain. Regenerate the route tree through the root scripts.
+  customer entry in `-access.ts`, the Workspace summary and customer permission
+  references. Keep the shared field and dialog used by login and files. Keep
+  React Hook Form for login and the shared API error mapper. Remove form and
+  table dependencies only if no consumers remain. Regenerate the route tree
+  through the root scripts.
 
 ## Query and mutation keys
 
-Always define keys and register their types in `api/<domain>.keys.ts`, even for
-a single key used in one place. See [Files](src/modules/files/api/files.keys.ts)
-for constant mutation keys and
-[Customers](src/modules/customers/api/customers.keys.ts) for scoped key
-factories.
+Define keys beside the options that use them. See
+[Customer reads](src/modules/customers/api/customers.queries.ts),
+[Customer writes](src/modules/customers/api/customers.mutations.ts) and
+[File actions](src/modules/files/api/files.mutations.ts). Group operations by
+domain and pass dependencies explicitly. Files needs no session service.
 
-## Shared patterns for large applications
+| Caller       | Example                                                                  |
+| ------------ | ------------------------------------------------------------------------ |
+| Route loader | `void queryClient.prefetchQuery(customerQueries.list(service, search))`  |
+| Screen       | `useQuery(customerQueries.list(service, search))`                        |
+| Detail cache | `queryClient.getQueryData(customerQueries.detail(service, id).queryKey)` |
+| Editor       | `useMutation(customerMutations.save(service, id))`                       |
+| Upload       | `useMutation(fileMutations.upload)`                                      |
 
-- Register keys in the owning domain with `ReturnType<ValueOf<typeof keys>>` and
-  module augmentation. The
-  [customer keys](src/modules/customers/api/customers.keys.ts) illustrate the
-  pattern. Always use a new scope per session and tenant. Keep secrets out of
-  keys. Use `queryOptions` for a typed query function and result.
+- Add a domain without editing [QueryClient](src/app/query.client.ts). Use the
+  options' `.queryKey` for typed cache reads and writes. Use a fresh scope per
+  session and tenant. Keep secrets out of keys.
 - Set `meta: { invalidates: [customerKeys.lists(service.scope)] }` on a write.
-  The shared client refreshes active list variants after success. Handle detail
-  writes in the domain's `onSuccess`. Omit metadata for unrelated writes.
+  The domain updates or removes affected details in `onSuccess`. After success,
+  the client cancels older list requests and awaits the scoped refresh. Keep
+  notifications, navigation and dialog dismissal at the call site.
 - Use `useApiFormErrors(save.error, setError, ['name', 'email'])` in forms
   backed by React Hook Form. List editable field paths in focus order.
 

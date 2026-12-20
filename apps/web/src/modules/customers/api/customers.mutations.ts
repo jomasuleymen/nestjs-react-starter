@@ -2,12 +2,16 @@ import { hashKey, mutationOptions, type QueryClient } from '@tanstack/react-quer
 
 import type { Customer, CustomerInput, CustomerStatus } from '../model/customers.types';
 import type { CustomerService } from './customers.api';
-import { customerKeys, customerMutationKey, type CustomerAction } from './customers.keys';
-import { customerOptions } from './customers.queries';
+import { customerKeys, customerQueries } from './customers.queries';
+
+type CustomerAction = 'save' | 'status' | 'remove';
+
+const customerMutationKey = (scope: string, action: CustomerAction) =>
+  [...customerKeys.root(scope), action] as const;
 
 async function updateDetails(client: QueryClient, service: CustomerService, customers: Customer[]) {
   const updates = customers.map((customer) => ({
-    queryKey: customerOptions(service, customer.id).queryKey,
+    queryKey: customerQueries.detail(service, customer.id).queryKey,
     customer,
   }));
   // One cache scan regardless of how many rows were selected.
@@ -36,28 +40,33 @@ function writeOptions(scope: string, action: CustomerAction) {
   } as const;
 }
 
-export const saveCustomerOptions = (service: CustomerService, id?: string) =>
-  mutationOptions({
-    ...writeOptions(service.scope, 'save'),
-    mutationFn: (input: CustomerInput) => service.save(input, id),
-    onSuccess: (customer, _variables, _result, { client }) =>
-      updateDetails(client, service, [customer]),
-  });
+export const customerMutations = {
+  save: (service: CustomerService, id?: string) =>
+    mutationOptions({
+      ...writeOptions(service.scope, 'save'),
+      mutationFn: (input: CustomerInput) => service.save(input, id),
+      onSuccess: (customer, _variables, _result, { client }) =>
+        updateDetails(client, service, [customer]),
+    }),
 
-export const changeStatusOptions = (service: CustomerService) =>
-  mutationOptions({
-    ...writeOptions(service.scope, 'status'),
-    mutationFn: ({ ids, status }: { ids: string[]; status: CustomerStatus }) =>
-      service.changeStatus(ids, status),
-    onSuccess: (customers, _variables, _result, { client }) =>
-      updateDetails(client, service, customers),
-  });
+  changeStatus: (service: CustomerService) =>
+    mutationOptions({
+      ...writeOptions(service.scope, 'status'),
+      mutationFn: ({ ids, status }: { ids: string[]; status: CustomerStatus }) =>
+        service.changeStatus(ids, status),
+      onSuccess: (customers, _variables, _result, { client }) =>
+        updateDetails(client, service, customers),
+    }),
 
-export const removeCustomerOptions = (service: CustomerService) =>
-  mutationOptions({
-    ...writeOptions(service.scope, 'remove'),
-    mutationFn: (id: string) => service.remove(id),
-    onSuccess: (_, id, _result, { client }) => {
-      client.removeQueries({ queryKey: customerKeys.detail(service.scope, id), exact: true });
-    },
-  });
+  remove: (service: CustomerService) =>
+    mutationOptions({
+      ...writeOptions(service.scope, 'remove'),
+      mutationFn: (id: string) => service.remove(id),
+      onSuccess: (_, id, _result, { client }) => {
+        client.removeQueries({
+          queryKey: customerQueries.detail(service, id).queryKey,
+          exact: true,
+        });
+      },
+    }),
+};

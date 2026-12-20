@@ -30,7 +30,7 @@ Documents backend, tenant model, offline queue or SSR runtime in this starter.
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Screen and access | `routes/_protected/-access.ts` defines the rule for the route and Workspace entry. Check access before prefetching. Keep the server check independent.                                                                                                                                                                 |
 | Imports           | Compose domains in `app` and `routes`. Use `@modules/<domain>` for explicit public exports. Only routes can import individual pages via `@modules/<domain>/pages/<Name>Page`. Use relative imports within a domain. Keep `shared` independent of domains.                                                              |
-| Naming            | Use PascalCase for components, `useSomething.ts` for hooks and kebab-case for feature folders. Repeat the domain in shared role files such as `customers.keys.ts`. A local subject can own `customer-input.schema.ts` or `login.schema.ts`. Preserve registry, framework and generated names.                          |
+| Naming            | Use PascalCase for components, `useSomething.ts` for hooks and kebab-case for feature folders. Repeat the domain in shared role files such as `customers.queries.ts`. A local subject can own `customer-input.schema.ts` or `login.schema.ts`. Preserve registry, framework and generated names.                       |
 | Forms             | [Login](../apps/web/src/modules/auth/features/login/LoginForm.tsx) and [Customer editor](../apps/web/src/modules/customers/features/save-customer/CustomerEditorDialog.tsx) use React Hook Form, `zodResolver` and the full `zod` entry point. Use the same Zod import for URL, environment, storage and HTTP parsing. |
 | Session           | `auth.store.ts` coordinates session restoration. `shared/api/http` owns credentials, refresh and error normalization. `app/bootstrap.ts` clears Query state and redirects on invalidation.                                                                                                                             |
 | List and detail   | [Customer routes](../apps/web/src/routes/_protected/customers) share options with screens. The in-memory service lasts for one login. Use fictional data because search appears in URLs.                                                                                                                               |
@@ -101,9 +101,8 @@ several related definitions from a single file.
 | Candidate         | Create for                                                                                             | Leave out when                            |
 | ----------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
 | `*.api.ts`        | A handwritten endpoint or adapter for progress, binary data, unusual serialization or transport errors | SDK already provides a suitable operation |
-| `*.keys.ts`       | Every query or mutation key and its type registration, even a single private key                       | The domain defines no keys                |
-| `*.queries.ts`    | Reusable query options, resource freshness and fetching                                                | A single trivial use is clearer inline    |
-| `*.mutations.ts`  | Coordinated server writes and cache effects                                                            | A local operation has no reusable policy  |
+| `*.queries.ts`    | Query keys, reusable options, resource freshness and fetching                                          | The domain has no queries                 |
+| `*.mutations.ts`  | Mutation keys, options, server writes and cache effects                                                | The domain has no mutations               |
 | `*.service.ts`    | A multi-step use case with sequencing, compensation or cleanup                                         | It would only forward arguments           |
 | `*.repository.ts` | A stable interface over genuinely interchangeable persistence sources                                  | It would duplicate a REST SDK             |
 | `*.client.ts`     | Configuring transport, headers, interceptors and lifecycle once per service                            | Setup already exists                      |
@@ -389,9 +388,14 @@ keep their original labels and become inert. Key the screen by scope to discard
 old rows, selections and drafts on identity change.
 
 Use `meta: { invalidates: [customerKeys.lists(service.scope)] }` for the shared
-list refresh. Keep detail reconciliation in the domain. Section 8 shows inline
-invalidation for a standalone client. Do not run both mechanisms for the same
-prefix.
+list refresh. The domain updates individual details first. The QueryClient then
+cancels any older list requests and awaits invalidation after success.
+
+Keep key builders beside their options. Let TypeScript infer data and inputs
+from the query and mutation functions. New domains need no global key
+registration. The [QueryClient](../apps/web/src/app/query.client.ts) types
+`meta.invalidates` as a list of query keys. Use named prefixes to avoid typos in
+those keys. Pass a service explicitly when a query depends on it.
 
 Start with the invalidation you need. For a rename, refresh every filtered list
 for the current tenant and update one detail. For a tenant switch, isolate all
@@ -405,7 +409,9 @@ when they already fit. Examples omit project imports and assume a modern
 TanStack Query v5 release.
 
 ```ts
-// api/documents.keys.ts
+// api/documents.queries.ts
+import { queryOptions } from '@tanstack/react-query';
+
 export type Filters = Readonly<{
   page: number;
   pageSize: number;
@@ -423,15 +429,6 @@ export const documentKeys = {
   detail: (tenant: string, id: string) =>
     [...documentKeys.all(tenant), 'detail', id] as const,
 };
-
-export const renameKey = (tenant: string) =>
-  [...documentKeys.all(tenant), 'rename'] as const;
-```
-
-```ts
-// api/documents.queries.ts
-import { queryOptions } from '@tanstack/react-query';
-import { documentKeys, type Filters } from './documents.keys';
 
 export const documentQueries = {
   list: (tenant: string, filters: Filters) =>
@@ -498,8 +495,12 @@ Verify cancellation behavior separately for Suspense paths before relying on it.
 ## Write the cache policy once
 
 ```ts
+// api/documents.mutations.ts
 import { mutationOptions } from '@tanstack/react-query';
-import { documentKeys, renameKey } from './documents.keys';
+import { documentKeys, documentQueries } from './documents.queries';
+
+const renameKey = (tenant: string) =>
+  [...documentKeys.all(tenant), 'rename'] as const;
 
 type RenameInput = { id: string; title: string; version: string };
 
@@ -508,14 +509,11 @@ export const documentMutations = {
     mutationOptions({
       mutationKey: renameKey(tenant),
       mutationFn: (input: RenameInput) => api.renameDocument(tenant, input),
-      retry: false,
+      meta: { invalidates: [documentKeys.lists(tenant)] },
       onSuccess: async (saved, input, _snapshot, { client }) => {
         const key = documentQueries.detail(tenant, input.id).queryKey;
         await client.cancelQueries({ queryKey: key, exact: true });
         client.setQueryData(key, saved);
-        await client.invalidateQueries({
-          queryKey: documentKeys.lists(tenant),
-        });
       },
     }),
 };
@@ -537,11 +535,11 @@ function handleSave(input: RenameInput) {
 ```
 
 Keep invalidation and other correctness-critical behavior on the mutation
-definition. Per-call callbacks suit UI effects while the caller remains mounted.
-They can be skipped after unmount or consecutive calls. Use `mutateAsync` with
-explicit rejection handling when a caller needs a promise for each operation.
-Spreading options and replacing `onSuccess` silently removes the original
-callback.
+definition. Keep notifications, navigation and dialog dismissal in per-call
+callbacks while the caller remains mounted. They can be skipped after unmount or
+consecutive calls. Use `mutateAsync` with explicit rejection handling when a
+caller needs a promise for each operation. Spreading options and replacing
+`onSuccess` silently removes the original callback.
 
 ## Decide what changes
 
@@ -1173,10 +1171,10 @@ approved environments. Avoid copying an entire handbook into every prompt.
 ## A read-only details screen
 
 Start with the generated read operation, a typed query option and a screen.
-Reuse the same option in a loader if navigation preloading matters. Add a
-separate keys file when a related mutation needs a prefix. A service, mapper and
-local store add little while the response is already renderable. Verify direct
-navigation, loading, missing records and access denial.
+Reuse the same option in a loader if navigation preloading matters. Export a
+named prefix from the query file when a related mutation needs it. A service,
+mapper and local store add little while the response is already renderable.
+Verify direct navigation, loading, missing records and access denial.
 
 ## A CRUD screen with a searchable table
 

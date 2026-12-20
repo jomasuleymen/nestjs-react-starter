@@ -2,8 +2,14 @@ import { mutationOptions } from '@tanstack/react-query';
 
 import { downloadFile } from './download.service';
 import { deleteFile } from './files.api';
-import { fileKeys } from './files.keys';
 import { confirmUpload, uploadFile } from './upload.service';
+
+const fileKeys = {
+  confirm: ['files', 'confirm'],
+  upload: ['files', 'upload'],
+  download: ['files', 'download'],
+  delete: ['files', 'delete'],
+} as const;
 
 // A file action belongs to this visit. Never queue it for a later reconnect.
 const fileMutationDefaults = { networkMode: 'always', gcTime: 0 } as const;

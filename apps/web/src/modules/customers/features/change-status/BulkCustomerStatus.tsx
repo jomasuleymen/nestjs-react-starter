@@ -7,7 +7,7 @@ import { normalizeApiError } from '@api/http';
 import { ConfirmDialog } from '@shared/components/ConfirmDialog';
 import { Button } from '@shared/ui/button';
 
-import { changeStatusOptions } from '../../api/customers.mutations';
+import { customerMutations } from '../../api/customers.mutations';
 import type { CustomerService } from '../../api/customers.api';
 import { statusLabels, statuses } from '../../model/customers.constants';
 import type { CustomerStatus } from '../../model/customers.types';
@@ -22,7 +22,7 @@ export function BulkCustomerStatus({
   clear: () => void;
 }) {
   const [status, setStatus] = useState<CustomerStatus>();
-  const mutation = useMutation(changeStatusOptions(service));
+  const mutation = useMutation(customerMutations.changeStatus(service));
   const dismiss = () => {
     setStatus(undefined);
     mutation.reset();

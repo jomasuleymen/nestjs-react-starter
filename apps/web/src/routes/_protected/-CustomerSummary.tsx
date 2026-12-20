@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ArrowRight, ChevronRight } from 'lucide-react';
 
-import { type customerListOptions, defaultSearch } from '@modules/customers';
-import { canKeepQueryData } from '@shared/api/query';
+import { type customerQueries, defaultSearch } from '@modules/customers';
+import { canKeepQueryData } from '@api/http';
 import { Button } from '@shared/ui/button';
 import { Skeleton } from '@shared/ui/skeleton';
 
@@ -13,7 +13,7 @@ const groups = [
   ['archived', 'В архиве', 'bg-muted-foreground/60'],
 ] as const;
 
-export function CustomerSummary({ options }: { options: ReturnType<typeof customerListOptions> }) {
+export function CustomerSummary({ options }: { options: ReturnType<typeof customerQueries.list> }) {
   const { data, error, refetch } = useQuery(options);
   const counts = canKeepQueryData(error) ? data?.counts : undefined;
   return (

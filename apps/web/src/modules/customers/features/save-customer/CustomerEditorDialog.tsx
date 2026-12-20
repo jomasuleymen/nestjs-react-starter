@@ -9,7 +9,7 @@ import { ConfirmDialog } from '@shared/components/ConfirmDialog';
 import { useApiFormErrors } from '@shared/forms/useApiFormErrors';
 import { Dialog } from '@shared/ui/dialog';
 
-import { saveCustomerOptions } from '../../api/customers.mutations';
+import { customerMutations } from '../../api/customers.mutations';
 import type { CustomerService } from '../../api/customers.api';
 import { customerInput } from '../../model/customer-input.schema';
 import type { Customer, CustomerInput } from '../../model/customers.types';
@@ -39,7 +39,7 @@ export default function CustomerEditorDialog({
   onSaved,
   onDismiss,
 }: CustomerEditorDialogProps) {
-  const save = useMutation(saveCustomerOptions(service, customer?.id));
+  const save = useMutation(customerMutations.save(service, customer?.id));
   const discard = useBoolean();
   const form = useForm<CustomerInput>({
     resolver: zodResolver(customerInput),

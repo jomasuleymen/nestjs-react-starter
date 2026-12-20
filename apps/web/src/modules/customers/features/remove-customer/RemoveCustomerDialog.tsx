@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { normalizeApiError } from '@api/http';
 import { ConfirmDialog } from '@shared/components/ConfirmDialog';
 
-import { removeCustomerOptions } from '../../api/customers.mutations';
+import { customerMutations } from '../../api/customers.mutations';
 import type { CustomerService } from '../../api/customers.api';
 import type { Customer } from '../../model/customers.types';
 
@@ -21,7 +21,7 @@ export function RemoveCustomerDialog({
   onDismiss,
   onRemoved,
 }: RemoveCustomerDialogProps) {
-  const remove = useMutation(removeCustomerOptions(service));
+  const remove = useMutation(customerMutations.remove(service));
   return (
     <ConfirmDialog
       title="Удалить клиента?"

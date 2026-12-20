@@ -132,6 +132,14 @@ export const normalizeApiError = (error: unknown): ApiError => {
 
 export const isApiError = (value: unknown): value is ApiError => value instanceof ApiError;
 
+export function isTemporaryFailure(error: ApiError) {
+  return error.kind === 'network' || error.kind === 'timeout' || (error.status ?? 0) >= 500;
+}
+
+export function canKeepQueryData(error: Error | null) {
+  return !error || (isApiError(error) && isTemporaryFailure(error));
+}
+
 function retryDelay(value: unknown): number | undefined {
   if (typeof value !== 'string') return undefined;
   const seconds = /^\d+$/.test(value)

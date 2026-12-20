@@ -106,9 +106,8 @@ themes and reduced motion.
 
 ## 2026-12-17 — Web query and mutation keys
 
-Every domain defines its keys and registers their types in
-`api/<domain>.keys.ts`, even for one key with one consumer. Files now follows
-this rule. Its mutation key values and behavior are unchanged.
+The original convention required a separate key file in each domain. The
+[December 20 decision](#2026-12-20--tanstack-query-options) supersedes it.
 
 ## 2026-12-20 — Web interface rewrite
 
@@ -162,3 +161,28 @@ The workspace check passed. Isolated Chrome checks covered navigation,
 breakpoint changes, contrast, editing and uploads. A simulated 503 kept the rows
 visible after two retries. A subsequent 403 hid the rows immediately. Manual
 retry restored the list. Live services remain unverified.
+
+## 2026-12-20 — TanStack Query options
+
+Keep keys beside their handwritten options in `<domain>.queries.ts` and
+`<domain>.mutations.ts`. The generated SDK covers Auth and Files. Customers uses
+a session service, so its factories take that dependency explicitly. Routes,
+Workspace and screens share the same read definitions.
+
+Adding a domain requires no changes to
+[`app/query.client.ts`](../apps/web/src/app/query.client.ts). We removed the
+global key unions to keep new operations local. Options still infer data and
+mutation inputs. The client checks the shape of `meta.invalidates`. Use named
+prefixes because TypeScript no longer checks each key against a domain list.
+
+The HTTP layer classifies errors. Features own notifications and recovery. After
+a successful write, the domain updates the affected details before the client
+cancels older list reads and awaits scoped invalidation.
+
+Web lint, type checking and the production build passed. Vite reported a 662 kB
+entry chunk. An in-memory compiler check rejected incorrect cache writes.
+Isolated Chrome checks covered customer edits, bulk status, deletion, Workspace
+counts, pagination, field errors, retries and a save that completed after
+logout. File checks covered cancellation, download retry and repeating
+confirmation without a second transfer. Live authentication and storage remain
+unverified.

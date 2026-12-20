@@ -11,9 +11,9 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
-import { canKeepQueryData } from '@shared/api/query';
+import { canKeepQueryData } from '@api/http';
 import { Button } from '@shared/ui/button';
-import { customerOptions } from '../api/customers.queries';
+import { customerQueries } from '../api/customers.queries';
 import type { CustomerService } from '../api/customers.api';
 import { CustomerAvatar } from '../components/CustomerAvatar';
 import { QueryState, RefreshWarning } from '../components/QueryState';
@@ -31,7 +31,7 @@ interface CustomerDetailsPageProps {
 }
 
 export function CustomerDetailsPage({ id, service, search, onRemoved }: CustomerDetailsPageProps) {
-  const { data: customer, error, refetch } = useQuery(customerOptions(service, id));
+  const { data: customer, error, refetch } = useQuery(customerQueries.detail(service, id));
   const [dialog, setDialog] = useState<'edit' | 'notes' | 'remove'>();
   const dismiss = () => setDialog(undefined);
   return (

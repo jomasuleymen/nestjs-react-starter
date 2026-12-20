@@ -10,10 +10,10 @@
 ## Имена
 
 - Повторяйте имя каталога домена в файлах общих ролей. Формат
-  `<domain>.<role>.ts` даёт `customers.api.ts`, `customers.keys.ts`,
-  `customers.queries.ts`, `customers.mutations.ts`, `customers.search.ts`,
-  `customers.types.ts`, `customers.constants.ts`, `files.policy.ts`,
-  `auth.store.ts` и `auth.permissions.ts`.
+  `<domain>.<role>.ts` даёт `customers.api.ts`, `customers.queries.ts`,
+  `customers.mutations.ts`, `customers.search.ts`, `customers.types.ts`,
+  `customers.constants.ts`, `files.policy.ts`, `auth.store.ts` и
+  `auth.permissions.ts`.
 - Для кода одного сценария или общей утилиты используйте имя предмета и роль,
   например `login.schema.ts`, `date.utils.ts`, `http.client.ts`. Составные имена
   предметов и папок пишите в kebab-case, например `features/save-customer/`.
@@ -66,9 +66,14 @@
   Общий QueryClient выполнит инвалидацию после успеха. В обработчиках
   конкретного вызова оставьте навигацию и закрытие диалога. При сетевой ошибке
   фонового обновления оставьте доступные данные и предложите повторить чтение.
-- Всегда определяйте ключи запросов и мутаций и регистрируйте их типы в
-  `api/<domain>.keys.ts`, даже если ключ один и используется только в одном
-  месте.
+- Определяйте ключи рядом с фабриками `queryOptions` в `api/<domain>.queries.ts`
+  и `mutationOptions` в `api/<domain>.mutations.ts`. Группируйте операции по
+  образцу `customerQueries.list(service, search)` и
+  `customerMutations.save(service, id)`. Передавайте зависимости явно. Для
+  точечного доступа берите `.queryKey` из настроек запроса, для групповой
+  инвалидации используйте именованный префикс. Типы данных выводятся из настроек
+  запроса. Регистрировать ключи домена в `app/query.client.ts` не требуется.
+  Уведомления показывайте в интерфейсе конкретного сценария.
 - Размещайте адаптеры и настройки TanStack Query в `api` домена. Берите операции
   и DTO из `@starter/api-client`. Передавайте `apiClient` защищённым операциям и
   `sessionClient` операциям login, refresh и logout. Обновление токена,

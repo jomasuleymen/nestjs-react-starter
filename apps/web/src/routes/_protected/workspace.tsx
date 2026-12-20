@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { canAccess } from '@modules/auth';
-import { customerListOptions, customerService, defaultSearch } from '@modules/customers';
+import { customerQueries, customerService, defaultSearch } from '@modules/customers';
 import { WorkspacePage } from '@modules/workspace/pages/WorkspacePage';
 
 import { guardPage, pageAccess } from './-access';
@@ -15,7 +15,7 @@ export const Route = createFileRoute('/_protected/workspace')({
     guard({ context });
     if (!canAccess(context.user, pageAccess['/customers'])) return { summary: null };
     const service = await customerService(context.sessionScope);
-    return { summary: customerListOptions(service, defaultSearch) };
+    return { summary: customerQueries.list(service, defaultSearch) };
   },
   component: WorkspaceRoute,
 });

@@ -3,10 +3,10 @@ import { Plus, SearchX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { PageLayout } from '@shared/components/PageLayout';
-import { canKeepQueryData } from '@shared/api/query';
+import { canKeepQueryData } from '@api/http';
 import { Button } from '@shared/ui/button';
 
-import { customerListOptions } from '../api/customers.queries';
+import { customerQueries } from '../api/customers.queries';
 import type { CustomerService } from '../api/customers.api';
 import { CustomerFilters } from '../components/CustomerFilters';
 import { CustomerTable } from '../components/CustomerTable';
@@ -24,7 +24,7 @@ interface CustomersPageProps {
 export function CustomersPage({ service, search, onSearch, onCreated }: CustomersPageProps) {
   const searchInput = useRef<HTMLInputElement>(null);
   const [editor, setEditor] = useState<Customer | 'new'>();
-  const options = customerListOptions(service, search);
+  const options = customerQueries.list(service, search);
   const { data, error, isFetching, isPlaceholderData, refetch } = useQuery({
     ...options,
     placeholderData: keepPreviousData,

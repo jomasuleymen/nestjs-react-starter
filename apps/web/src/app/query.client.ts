@@ -1,8 +1,12 @@
 import { MutationCache, QueryClient, type QueryKey } from '@tanstack/react-query';
 
-import { isApiError } from '@api/http';
+import { isApiError, isTemporaryFailure } from '@api/http';
 
-import { isTemporaryFailure } from '@shared/api/query';
+declare module '@tanstack/react-query' {
+  interface Register {
+    mutationMeta: { invalidates?: readonly QueryKey[] };
+  }
+}
 
 function shouldRetry(failureCount: number, error: unknown) {
   return (
