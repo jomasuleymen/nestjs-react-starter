@@ -207,3 +207,10 @@ The API evaluates live grants and exact user exceptions from PostgreSQL. The
 protected admin role is permanent. CASL filters compose with business predicates
 in Prisma. Recheck administrative changes inside serializable transactions,
 retry conflicts and reject losing the last active administrator.
+
+## API and browser access switch
+
+Login and profile expose roles and effective actions. The signed-in shell and
+router share a CASL ability. Access changes invalidate scoped data and routes
+even when role labels are unchanged. Personal access and session controls remain
+available without Workspace. Development panels require VITE_DEVTOOLS=true.

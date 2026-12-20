@@ -26,7 +26,7 @@ export class AuthService {
         id: true,
         login: true,
         passwordHash: true,
-        role: true,
+
         status: true,
       },
     });
@@ -44,7 +44,7 @@ export class AuthService {
       throw new UnauthorizedException('Неверный логин или пароль');
     }
 
-    const { id, login, role, passwordHash } = user;
+    const { id, login, passwordHash } = user;
     const upgrade = passwordHash.startsWith('$2')
       ? await this.passwordService.upgradePassword(dto.password)
       : undefined;
@@ -63,7 +63,7 @@ export class AuthService {
         entityType: 'User',
         entityId: id,
       });
-      return { id, login, role, sessionId: session.id, ...(await resolveAccess(tx, id, now)) };
+      return { id, login, sessionId: session.id, ...(await resolveAccess(tx, id, now)) };
     });
     const [accessToken, refreshToken] = await Promise.all([
       this.authTokenService.signAccessToken(authUser, authUser.sessionId),

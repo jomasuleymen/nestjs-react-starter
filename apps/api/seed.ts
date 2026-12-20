@@ -2,7 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { z } from 'zod';
 
 import { MANAGER_GRANTS } from './src/modules/access/actions';
-import { PrismaClient, UserRole } from './src/generated/prisma/client';
+import { PrismaClient } from './src/generated/prisma/client';
 import {
   DatabaseEnvironment,
   getDatabaseUrl,
@@ -75,7 +75,7 @@ async function seed() {
               firstName: env.SEED_ADMIN_FIRST_NAME,
               lastName: env.SEED_ADMIN_LAST_NAME,
               passwordHash,
-              role: UserRole.ADMIN,
+
               status: 'ACTIVE',
               activatedAt: now,
               passwordChangedAt: now,

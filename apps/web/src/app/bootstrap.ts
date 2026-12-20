@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { setProfileHandler, setUnauthorizedHandler } from '@api/http';
 import { authSession } from '@modules/auth';
 
@@ -9,6 +10,7 @@ const noop = (): void => undefined;
 export function bootstrapApp() {
   authSession.setInvalidatedHandler((reason) => {
     queryClient.clear();
+    toast.dismiss();
 
     const currentLocation = router.state.location.href;
     if (router.state.location.pathname === '/login') {
@@ -25,6 +27,7 @@ export function bootstrapApp() {
   setProfileHandler(authSession.revalidateProfile);
   authSession.setProfileChangedHandler(() => {
     queryClient.clear();
+    toast.dismiss();
     void router.invalidate();
   });
 

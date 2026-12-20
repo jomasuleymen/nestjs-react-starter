@@ -1,17 +1,26 @@
-import { UserRole } from '@generated/prisma/enums';
-import { ApiProperty } from '@nestjs/swagger';
-import { pick } from 'es-toolkit/object';
+import { ActionDto } from '@modules/access/dto/action.dto';
+import type { EffectiveActions } from '@modules/access/actions';
+import { ApiExtraModels, ApiProperty } from '@nestjs/swagger';
 import type { AuthenticatedUser, AuthSessionResult, TokenPair } from '../auth.types';
 
+export class AccessRoleDto {
+  key: string;
+  name: string;
+}
+
+@ApiExtraModels(ActionDto)
 export class AuthUserDto {
   id: string;
   login: string;
+  roles: AccessRoleDto[];
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: { $ref: '#/components/schemas/GrantLevel' },
+  })
+  effectiveActions: EffectiveActions;
 
-  @ApiProperty({ enum: UserRole, enumName: 'UserRole' })
-  role: UserRole;
-
-  static from(user: AuthenticatedUser): AuthUserDto {
-    return pick(user, ['id', 'login', 'role']);
+  static from({ id, login, roles, effectiveActions }: AuthenticatedUser): AuthUserDto {
+    return { id, login, roles, effectiveActions };
   }
 }
 

@@ -69,7 +69,7 @@ const setupSecurity = (app: NestExpressApplication): void => {
 export const createOpenApiDocument = (app: INestApplication): OpenAPIObject => {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Starter API')
-    .setDescription('Authentication and file storage API')
+    .setDescription('Internal CRM, access management and personal files')
     .addBearerAuth(
       {
         type: 'http',

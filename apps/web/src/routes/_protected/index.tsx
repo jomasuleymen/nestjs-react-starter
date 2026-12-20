@@ -1,7 +1,8 @@
+import { homePage } from '@modules/auth';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 
 export const Route = createFileRoute('/_protected/')({
-  beforeLoad: () => {
-    throw redirect({ to: '/workspace', replace: true });
+  beforeLoad: ({ context }) => {
+    throw redirect({ to: homePage(context.access), replace: true });
   },
 });

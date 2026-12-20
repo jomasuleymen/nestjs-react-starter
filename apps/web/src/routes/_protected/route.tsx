@@ -13,7 +13,7 @@ export const Route = createFileRoute('/_protected')({
         replace: true,
       });
     }
-    return { user: session.user, sessionScope: session.scope };
+    return { access: session.access, user: session.user, sessionScope: session.scope };
   },
   component: ApplicationLayout,
 });

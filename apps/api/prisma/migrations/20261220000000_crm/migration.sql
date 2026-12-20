@@ -20,9 +20,6 @@ CREATE TYPE "CustomerStatus" AS ENUM ('LEAD', 'ACTIVE', 'ARCHIVED');
 CREATE TYPE "FileStatus" AS ENUM ('PENDING', 'READY', 'DELETING', 'DELETED');
 
 -- CreateEnum
-CREATE TYPE "UserRole" AS ENUM ('ADMIN', 'USER');
-
--- CreateEnum
 CREATE TYPE "UserStatus" AS ENUM ('PENDING', 'ACTIVE', 'BLOCKED', 'DEACTIVATED');
 
 -- CreateEnum
@@ -175,7 +172,6 @@ CREATE TABLE "users" (
     "login" VARCHAR(50) NOT NULL,
     "email" TEXT NOT NULL,
     "password_hash" TEXT,
-    "role" "UserRole" NOT NULL DEFAULT 'USER',
     "status" "UserStatus" NOT NULL DEFAULT 'PENDING',
     "first_name" TEXT NOT NULL,
     "last_name" TEXT NOT NULL,

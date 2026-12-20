@@ -1,4 +1,4 @@
-import { MutationCache, QueryClient, type QueryKey } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, type QueryKey } from '@tanstack/react-query';
 
 import { isApiError, isTemporaryFailure } from '@api/http';
 
@@ -21,6 +21,18 @@ async function refreshQueries(client: QueryClient, queryKey: QueryKey) {
 }
 
 export const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError(error, query) {
+      if (
+        isApiError(error) &&
+        (error.status === 403 || error.status === 404) &&
+        query.state.data !== undefined
+      ) {
+        // Retain the failure and retry action, discard data no longer visible to this user.
+        query.setState({ data: undefined, dataUpdatedAt: 0 });
+      }
+    },
+  }),
   mutationCache: new MutationCache({
     // Run after the domain's onSuccess has applied its detail updates.
     onSettled: async (_, error, _variables, _result, mutation, { client }) => {
@@ -37,6 +49,7 @@ export const queryClient = new QueryClient({
       staleTime: 30_000,
     },
     mutations: {
+      networkMode: 'always',
       retry: false,
     },
   },

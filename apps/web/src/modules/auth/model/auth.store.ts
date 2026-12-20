@@ -1,4 +1,5 @@
 import {
+  ActionKey,
   authActivity,
   authGetMe,
   authLogin,
@@ -19,6 +20,7 @@ import {
   tokenStorage,
 } from '@api/http';
 
+import { createAccess } from './auth.permissions';
 import { authUserSchema, loginResponseSchema } from './auth.schemas';
 
 export type AuthState =
@@ -27,6 +29,7 @@ export type AuthState =
   | {
       status: 'authenticated';
       user: AuthUserDto;
+      access: ReturnType<typeof createAccess>;
       scope: { id: string; key: string };
       profileError?: string;
     };
@@ -40,8 +43,7 @@ const store = createStore<AuthState>()(() => ({
 
 let sessionBootstrap: Promise<AuthState> | null = null;
 let bootstrapGeneration = 0;
-let loginSequence = 0;
-let profileCheckedAt = 0;
+let accessSequence = 0;
 let profileChanged = (): void => undefined;
 let invalidatedHandler: (reason: SessionInvalidationReason) => void = () => undefined;
 
@@ -49,6 +51,28 @@ const setState = (state: AuthState): AuthState => {
   store.setState(state, true);
   return state;
 };
+
+function authenticated(user: AuthUserDto, scope?: { id: string; key: string }) {
+  const key = String(++accessSequence);
+  const access = createAccess(user, key, () => {
+    const current = store.getState();
+    return current.status === 'authenticated' && current.access.key === key;
+  });
+  return setState({ status: 'authenticated', user, scope: scope ?? { id: user.id, key }, access });
+}
+
+function sameProfile(previous: AuthUserDto, next: AuthUserDto) {
+  return (
+    previous.login === next.login &&
+    previous.roles.length === next.roles.length &&
+    previous.roles.every(({ key, name }) =>
+      next.roles.some((role) => role.key === key && role.name === name),
+    ) &&
+    Object.values(ActionKey).every(
+      (key) => previous.effectiveActions[key] === next.effectiveActions[key],
+    )
+  );
+}
 
 const cancelSessionBootstrap = (): void => {
   bootstrapGeneration += 1;
@@ -81,30 +105,25 @@ const loadSession = async (generation: number): Promise<AuthState> => {
 
     const user = parseResponse(authUserSchema, response.data);
     const current = store.getState();
-    profileCheckedAt = Date.now();
     if (current.status === 'authenticated') {
       if (current.user.id !== user.id) {
         tokenStorage.clear();
         clearSession('expired');
         return store.getState();
       }
-      const changed = current.user.role !== user.role || current.user.login !== user.login;
-      const state = setState({ status: 'authenticated', user, scope: current.scope });
-      if (changed) profileChanged();
+      if (sameProfile(current.user, user)) return setState({ ...current, profileError: undefined });
+      const state = authenticated(user, current.scope);
+      profileChanged();
       return state;
     }
-    return setState({
-      status: 'authenticated',
-      user,
-      scope: { id: user.id, key: String(++loginSequence) },
-    });
+    return authenticated(user);
   } catch (error: unknown) {
     if (!isCurrent()) {
       return store.getState();
     }
 
     const apiError = normalizeApiError(error);
-    if (apiError.status === 401 || apiError.status === 403) {
+    if (apiError.status === 401 || apiError.status === 403 || apiError.kind === 'contract') {
       tokenStorage.clear();
       clearSession('expired');
       return store.getState();
@@ -157,12 +176,7 @@ const login = async (credentials: LoginDto): Promise<void> => {
       const { accessToken, user } = parseResponse(loginResponseSchema, response.data);
       tokenStorage.set(accessToken);
       cancelSessionBootstrap();
-      profileCheckedAt = Date.now();
-      setState({
-        status: 'authenticated',
-        user,
-        scope: { id: user.id, key: String(++loginSequence) },
-      });
+      authenticated(user);
     });
   } catch (error: unknown) {
     throw normalizeApiError(error);
@@ -210,7 +224,7 @@ export const authSession = {
   subscribeToSessionEvents() {
     const unsubscribe = tokenStorage.subscribe(() => clearSession('external'), revalidateProfile);
     function onVisible() {
-      if (!document.hidden && Date.now() - profileCheckedAt >= 60_000) revalidateProfile();
+      if (!document.hidden) revalidateProfile();
     }
     let recentScope: string | undefined;
     let nextActivity = 0;
@@ -244,7 +258,8 @@ export const authSession = {
 
 export type AuthSession = typeof authSession;
 
-export const useCurrentUser = (): AuthUserDto | null => useStore(store, (state) => state.user);
+export const useCurrentAccess = () =>
+  useStore(store, (state) => (state.status === 'authenticated' ? state.access : null));
 
 export function useProfileError() {
   return useStore(store, (state) =>

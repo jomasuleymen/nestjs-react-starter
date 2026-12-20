@@ -3,7 +3,7 @@ import type { User } from '@generated/prisma/client';
 import type { ClsStore } from 'nestjs-cls';
 
 export type RequestUser = Readonly<
-  Pick<User, 'id' | 'login' | 'role'> & {
+  Pick<User, 'id' | 'login'> & {
     sessionId: string;
     roles: { key: string; name: string }[];
     effectiveActions: EffectiveActions;

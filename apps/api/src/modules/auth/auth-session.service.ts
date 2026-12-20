@@ -48,7 +48,7 @@ export class AuthSessionService {
   async findActiveUser(id: string, userId: string): Promise<RequestUser | null> {
     const session = await this.prisma.session.findFirst({
       where: { id, ...this.active(userId, new Date()) },
-      select: { user: { select: { id: true, login: true, role: true } } },
+      select: { user: { select: { id: true, login: true } } },
     });
     return session
       ? { ...session.user, sessionId: id, ...(await resolveAccess(this.prisma, userId)) }

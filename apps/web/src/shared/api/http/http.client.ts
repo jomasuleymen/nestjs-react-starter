@@ -83,7 +83,10 @@ httpClient.interceptors.response.use(
   async (error: AxiosError) => {
     const request = error.config as RetryableRequestConfig | undefined;
     const header = request?.headers.Authorization;
-    if (error.response?.status === 403 && header === `Bearer ${tokenStorage.get()}`)
+    if (
+      (error.response?.status === 403 || error.response?.status === 404) &&
+      header === `Bearer ${tokenStorage.get()}`
+    )
       profileHandler();
     if (error.response?.status !== 401 || !request || typeof header !== 'string') {
       throw normalizeApiError(error);

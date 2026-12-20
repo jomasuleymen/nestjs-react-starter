@@ -1,3 +1,4 @@
+import { homePage } from '@modules/auth';
 import { createFileRoute, redirect } from '@tanstack/react-router';
 import { z } from 'zod';
 
@@ -14,7 +15,7 @@ export const Route = createFileRoute('/(auth)/login')({
   beforeLoad: async ({ context }) => {
     const session = await context.auth.ensureSession();
     if (session.status === 'authenticated') {
-      throw redirect({ to: '/workspace', replace: true });
+      throw redirect({ to: homePage(session.access), replace: true });
     }
   },
   component: LoginRoute,
@@ -27,7 +28,7 @@ function LoginRoute() {
 
   const handleSuccess = (): void => {
     const redirectTo = sanitizeInternalRedirect(requestedRedirect);
-    void navigate({ href: redirectTo ?? '/workspace', replace: true });
+    void navigate({ href: redirectTo ?? '/', replace: true });
   };
 
   return (

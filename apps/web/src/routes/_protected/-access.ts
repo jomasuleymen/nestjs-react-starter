@@ -1,6 +1,7 @@
 import { redirect } from '@tanstack/react-router';
 
-import { ACCESS_RULES, canAccess, type AccessRule, type AuthUser } from '@modules/auth';
+import type { Access } from '@api/http';
+import { ACCESS_RULES, type AccessRule } from '@modules/auth';
 
 // Guards and visible navigation share policy without importing icons into the initial bundle.
 export const pageAccess = {
@@ -8,12 +9,12 @@ export const pageAccess = {
   '/customers': ACCESS_RULES.CUSTOMERS,
   '/files': ACCESS_RULES.FILES,
   '/sidebar': ACCESS_RULES.WORKSPACE,
-  '/permissions': ACCESS_RULES.WORKSPACE,
+  '/permissions': ACCESS_RULES.PERSONAL,
 } satisfies Record<string, AccessRule>;
 
 export function guardPage(to: keyof typeof pageAccess) {
-  return ({ context }: { context: { user: AuthUser } }) => {
-    if (!canAccess(context.user, pageAccess[to])) {
+  return ({ context }: { context: { access: Access } }) => {
+    if (!context.access.isCurrent() || !pageAccess[to](context.access)) {
       throw redirect({ to: '/no-access', replace: true });
     }
   };

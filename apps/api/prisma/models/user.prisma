@@ -1,8 +1,3 @@
-enum UserRole {
-  ADMIN
-  USER
-}
-
 enum UserStatus {
   PENDING
   ACTIVE
@@ -15,7 +10,6 @@ model User {
   login             String     @unique @db.VarChar(50)
   email             String     @unique
   passwordHash      String?    @map("password_hash")
-  role              UserRole   @default(USER)
   status            UserStatus @default(PENDING)
   firstName         String     @map("first_name")
   lastName          String     @map("last_name")

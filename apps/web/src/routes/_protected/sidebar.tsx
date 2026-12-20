@@ -12,12 +12,12 @@ export const Route = createFileRoute('/_protected/sidebar')({
 });
 
 function SidebarRoute() {
-  const { user } = Route.useRouteContext();
+  const { access, user } = Route.useRouteContext();
   return (
     <SidebarPage
-      templates={getVisibleTemplates(user)}
+      templates={getVisibleTemplates(access)}
       login={user.login}
-      roleLabel={roleLabels[user.role]}
+      roleLabel={roleLabels(user)}
     />
   );
 }

@@ -1,3 +1,4 @@
+import { RequireAction } from '@modules/auth/decorators/roles.decorator';
 import { AuthenticatedUser, CurrentUser } from '@modules/auth';
 import {
   Body,
@@ -26,6 +27,7 @@ export class FilesController {
   constructor(private readonly filesService: FilesService) {}
 
   @Post('uploads')
+  @RequireAction('files.upload')
   async createUpload(
     @CurrentUser() user: AuthenticatedUser,
     @Body({ schema: createUploadSchema }) dto: CreateUploadDto,
@@ -43,6 +45,7 @@ export class FilesController {
 
   @Post(':id/complete')
   @HttpCode(HttpStatus.OK)
+  @RequireAction('files.upload')
   async completeUpload(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) fileId: string,
@@ -51,6 +54,7 @@ export class FilesController {
   }
 
   @Get(':id/download-url')
+  @RequireAction('files.download')
   async createDownloadUrl(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) fileId: string,
@@ -60,6 +64,7 @@ export class FilesController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @RequireAction('files.delete')
   async deleteFile(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) fileId: string,

@@ -10,3 +10,4 @@ export { apiClient, sessionClient, setProfileHandler, setUnauthorizedHandler } f
 export { tokenStorage } from './token.storage';
 export { runSessionOperation } from './session.operations';
 export { accessToken, parseResponse } from './response.schema';
+export type { Access, Action } from './access.types';

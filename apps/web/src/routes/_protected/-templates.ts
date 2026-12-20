@@ -1,5 +1,5 @@
 import { CircleUserRound, FolderOpen, ShieldCheck, Users } from 'lucide-react';
-import { canAccess, type AuthUser } from '@modules/auth';
+import type { Access } from '@api/http';
 import type { WorkspaceTemplate } from '@modules/workspace';
 import { pageAccess } from './-access';
 
@@ -19,7 +19,7 @@ const templates = [
   {
     to: '/permissions',
     title: 'Права доступа',
-    description: 'Ваша роль и доступные действия',
+    description: 'Ваши роли, действия и активные сеансы',
     icon: ShieldCheck,
   },
   {
@@ -30,6 +30,6 @@ const templates = [
   },
 ] as const;
 
-export function getVisibleTemplates(user: AuthUser): WorkspaceTemplate[] {
-  return templates.filter(({ to }) => canAccess(user, pageAccess[to]));
+export function getVisibleTemplates(access: Access): WorkspaceTemplate[] {
+  return templates.filter(({ to }) => pageAccess[to](access));
 }

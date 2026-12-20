@@ -1,8 +1,9 @@
-import { Link, Outlet, useLocation } from '@tanstack/react-router';
+import { AbilityProvider } from '@casl/react';
+import { getRouteApi, Link, Outlet, useLocation } from '@tanstack/react-router';
 import { ChevronRight, LayoutGrid, LogOut, Menu, PanelLeft } from 'lucide-react';
 import { use, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
-import { authSession, roleLabels, useCurrentUser, useProfileError } from '@modules/auth';
+import { authSession, roleLabels, useCurrentAccess, useProfileError } from '@modules/auth';
 import type { WorkspaceTemplate } from '@modules/workspace';
 import { Brand } from '@shared/components/Brand';
 import { cn } from '@shared/lib/css.utils';
@@ -39,10 +40,7 @@ function Toolbar({ title }: { title?: string }) {
         <Menu className="size-5" />
       </Button>
       <nav aria-label="Путь" className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
-        <Link
-          to="/workspace"
-          className="hidden shrink-0 text-muted-foreground hover:text-primary md:block"
-        >
+        <Link to="/" className="hidden shrink-0 text-muted-foreground hover:text-primary md:block">
           Starter
         </Link>
         <ChevronRight className="hidden size-4 shrink-0 text-muted-foreground md:block" />
@@ -53,8 +51,11 @@ function Toolbar({ title }: { title?: string }) {
   );
 }
 
+const protectedRoute = getRouteApi('/_protected');
+
 export function ApplicationLayout() {
-  const user = useCurrentUser();
+  const access = useCurrentAccess();
+  const { access: routedAccess } = protectedRoute.useRouteContext();
   const profileError = useProfileError();
   const main = useRef<HTMLElement>(null);
   const path = useLocation({ select: (location) => location.pathname });
@@ -78,11 +79,11 @@ export function ApplicationLayout() {
       toast.dismiss(id);
     };
   }, [profileError]);
-  if (!user) return null;
-  const pages: WorkspaceTemplate[] = [
-    { to: '/workspace', title: 'Обзор', icon: LayoutGrid, description: '' },
-    ...getVisibleTemplates(user),
-  ];
+  if (!access || routedAccess.key !== access.key) return null;
+  const { user } = access;
+  const pages: WorkspaceTemplate[] = [...getVisibleTemplates(access)];
+  if (access.can('workspace.view'))
+    pages.unshift({ to: '/workspace', title: 'Обзор', icon: LayoutGrid, description: '' });
   const current = pages.find(({ to }) => path === to || path.startsWith(to + '/'));
 
   return (
@@ -94,7 +95,7 @@ export function ApplicationLayout() {
         navigation={(compact, close) => (
           <>
             <Link
-              to="/workspace"
+              to="/"
               onClick={close}
               aria-label="Starter"
               className={cn(
@@ -146,9 +147,7 @@ export function ApplicationLayout() {
                     <p className="truncate font-semibold" title={user.login}>
                       {user.login}
                     </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {roleLabels[user.role]}
-                    </p>
+                    <p className="truncate text-xs text-muted-foreground">{roleLabels(user)}</p>
                   </div>
                 )}
                 <Button
@@ -172,7 +171,9 @@ export function ApplicationLayout() {
             ref={main}
             className="mx-auto max-w-6xl px-3 py-5 outline-none sm:px-8 sm:py-8 xl:px-10"
           >
-            <Outlet />
+            <AbilityProvider key={access.key} value={access.ability}>
+              <Outlet />
+            </AbilityProvider>
           </main>
         </div>
       </Sidebar>

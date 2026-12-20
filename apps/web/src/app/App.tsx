@@ -1,14 +1,17 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
-import { useLayoutEffect } from 'react';
+import { lazy, Suspense, useLayoutEffect } from 'react';
 import { Toaster } from 'sonner';
 import { ErrorBoundary } from 'react-error-boundary';
 
+import { env } from '@shared/config/env';
 import { PublicStatusPage } from '@shared/components/PublicStatusPage';
 import { useColorScheme } from '@shared/theme/useColorScheme';
 
 import { queryClient } from './query.client';
 import { router } from './router';
+
+const Devtools = import.meta.env.DEV && env.devtools ? lazy(() => import('./Devtools')) : null;
 
 export function App() {
   const [colorScheme] = useColorScheme();
@@ -28,6 +31,11 @@ export function App() {
     >
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
+        {Devtools && (
+          <Suspense fallback={null}>
+            <Devtools />
+          </Suspense>
+        )}
         <Toaster
           hotkey={[]}
           theme={colorScheme}

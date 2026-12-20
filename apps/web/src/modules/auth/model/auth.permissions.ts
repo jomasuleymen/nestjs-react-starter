@@ -1,44 +1,68 @@
-import { UserRole, type AuthUserDto } from '@starter/api-client';
+import { createMongoAbility, subject } from '@casl/ability';
+import { useAbility } from '@casl/react';
+import { ActionKey, type AuthUserDto } from '@starter/api-client';
 
-export const PERMISSIONS = {
-  CUSTOMERS_VIEW: 'customers:view',
-  FILES_VIEW: 'files:view',
-  WORKSPACE_VIEW: 'workspace:view',
-} as const;
+import type { Access, Action } from '@api/http';
 
-export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
+const subjectFor = (action: Action) =>
+  action.startsWith('customers.') ? 'Customer' : 'Application';
 
-export interface AccessRule {
-  permissions?: readonly Permission[];
-  roles?: readonly UserRole[];
-}
-
-export const roleLabels = {
-  [UserRole.ADMIN]: 'Администратор',
-  [UserRole.USER]: 'Пользователь',
-} satisfies Record<UserRole, string>;
-
-export const rolePermissions: Record<UserRole, readonly Permission[]> = {
-  [UserRole.ADMIN]: [
-    PERMISSIONS.WORKSPACE_VIEW,
-    PERMISSIONS.FILES_VIEW,
-    PERMISSIONS.CUSTOMERS_VIEW,
-  ],
-  [UserRole.USER]: [PERMISSIONS.WORKSPACE_VIEW, PERMISSIONS.FILES_VIEW, PERMISSIONS.CUSTOMERS_VIEW],
-};
-
-export const ACCESS_RULES = {
-  CUSTOMERS: { permissions: [PERMISSIONS.CUSTOMERS_VIEW] },
-  FILES: { permissions: [PERMISSIONS.FILES_VIEW] },
-  WORKSPACE: { permissions: [PERMISSIONS.WORKSPACE_VIEW] },
-  ADMIN_ONLY: { roles: [UserRole.ADMIN] },
-} as const satisfies Record<string, AccessRule>;
-
-export function canAccess({ role }: AuthUserDto, rule: AccessRule): boolean {
-  const permissions = rolePermissions[role];
-  return (
-    Array.isArray(permissions) &&
-    (rule.roles === undefined || rule.roles.includes(role)) &&
-    (rule.permissions === undefined || rule.permissions.every((item) => permissions.includes(item)))
+function buildAbility(user: AuthUserDto) {
+  return createMongoAbility(
+    Object.values(ActionKey).flatMap((action) => {
+      const level = user.effectiveActions[action];
+      if (!level) return [];
+      return [
+        {
+          action,
+          subject: subjectFor(action),
+          conditions: level === 'OWN' ? { assigneeId: user.id } : undefined,
+        },
+      ];
+    }),
   );
 }
+
+type AppAbility = ReturnType<typeof buildAbility>;
+
+function can(ability: AppAbility) {
+  return (action: Action, assigneeId?: string) =>
+    ability.can(
+      action,
+      assigneeId === undefined ? subjectFor(action) : subject('Customer', { assigneeId }),
+    );
+}
+
+export function createAccess(user: AuthUserDto, key: string, isCurrent: () => boolean) {
+  const ability = buildAbility(user);
+  return {
+    key,
+    user,
+    ability,
+    can: can(ability),
+    isAdmin: user.roles.some((role) => role.key === 'admin'),
+    isCurrent,
+  };
+}
+
+export function usePermissions() {
+  return can(useAbility<AppAbility>());
+}
+
+export function roleLabels(user: AuthUserDto) {
+  return user.roles.map(({ name }) => name).join(', ') || 'Без ролей';
+}
+
+export type AccessRule = (access: Pick<Access, 'can' | 'isAdmin'>) => boolean;
+
+export const ACCESS_RULES = {
+  PERSONAL: () => true,
+  CUSTOMERS: ({ can }) => can('customers.view') || can('customers.create'),
+  CUSTOMERS_VIEW: ({ can }) => can('customers.view'),
+  FILES: ({ can }) => can('files.view') || can('files.upload'),
+  WORKSPACE: ({ can }) => can('workspace.view'),
+  ADMIN_ONLY: ({ isAdmin }) => isAdmin,
+} satisfies Record<string, AccessRule>;
+
+export const homePage = (access: Access) =>
+  ACCESS_RULES.WORKSPACE(access) ? '/workspace' : '/permissions';
