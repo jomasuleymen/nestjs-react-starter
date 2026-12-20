@@ -1,3 +1,5 @@
+import { UsersModule } from '@modules/users/users.module';
+import { AccessModule } from '@modules/access/access.module';
 import { RequestAudit } from '@common/http/request-audit';
 import { AuditModule } from '@modules/audit/audit.module';
 import { AuditService } from '@modules/audit/audit.service';
@@ -22,6 +24,8 @@ import ms from 'ms';
     AuditModule,
     AuthModule,
     FilesModule,
+    UsersModule,
+    AccessModule,
   ],
   providers: [
     { provide: RequestAudit, useExisting: AuditService },

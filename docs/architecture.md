@@ -214,3 +214,9 @@ Login and profile expose roles and effective actions. The signed-in shell and
 router share a CASL ability. Access changes invalidate scoped data and routes
 even when role labels are unchanged. Personal access and session controls remain
 available without Workspace. Development panels require VITE_DEVTOOLS=true.
+
+## Employee administration
+
+Administrators manage profiles independently of credentials, status and role
+assignments. Issued links are shown once outside the query cache. Reinstating a
+deactivated employee requires reviewing access before a new activation.

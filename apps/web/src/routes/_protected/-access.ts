@@ -5,6 +5,7 @@ import { ACCESS_RULES, type AccessRule } from '@modules/auth';
 
 // Guards and visible navigation share policy without importing icons into the initial bundle.
 export const pageAccess = {
+  '/admin/users': ACCESS_RULES.ADMIN_ONLY,
   '/workspace': ACCESS_RULES.WORKSPACE,
   '/customers': ACCESS_RULES.CUSTOMERS,
   '/files': ACCESS_RULES.FILES,

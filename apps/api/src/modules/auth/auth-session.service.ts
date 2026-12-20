@@ -85,20 +85,28 @@ export class AuthSessionService {
   }
 
   async revokeSession(id: string, userId: string, actorId: string, logout = false) {
-    await this.prisma.$transaction(async (tx) => {
-      const removed = await tx.session.deleteMany({ where: { id, userId } });
-      if (!removed.count) {
-        if (logout) return;
-        throw new NotFoundException();
-      }
-      await this.audit.record(tx, {
-        category: 'SECURITY',
-        action: logout ? 'auth.logout' : 'session.revoked',
-        actorId,
-        entityType: 'User',
-        entityId: userId,
-        metadata: { sessionId: id },
-      });
+    await this.prisma.$transaction((tx) => this.revoke(tx, id, userId, actorId, logout));
+  }
+
+  async revoke(
+    tx: Prisma.TransactionClient,
+    id: string,
+    userId: string,
+    actorId: string,
+    logout = false,
+  ) {
+    const removed = await tx.session.deleteMany({ where: { id, userId } });
+    if (!removed.count) {
+      if (logout) return;
+      throw new NotFoundException();
+    }
+    await this.audit.record(tx, {
+      category: 'SECURITY',
+      action: logout ? 'auth.logout' : 'session.revoked',
+      actorId,
+      entityType: 'User',
+      entityId: userId,
+      metadata: { sessionId: id },
     });
   }
 }

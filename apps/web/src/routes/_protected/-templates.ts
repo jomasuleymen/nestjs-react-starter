@@ -1,4 +1,4 @@
-import { CircleUserRound, FolderOpen, ShieldCheck, Users } from 'lucide-react';
+import { ContactRound, CircleUserRound, FolderOpen, ShieldCheck, Users } from 'lucide-react';
 import type { Access } from '@api/http';
 import type { WorkspaceTemplate } from '@modules/workspace';
 import { pageAccess } from './-access';
@@ -15,6 +15,12 @@ const templates = [
     title: 'Файлы',
     description: 'Загрузить, скачать или удалить файл',
     icon: FolderOpen,
+  },
+  {
+    to: '/admin/users',
+    title: 'Сотрудники',
+    description: 'Управление учётными записями и доступом',
+    icon: ContactRound,
   },
   {
     to: '/permissions',
