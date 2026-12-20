@@ -1,5 +1,11 @@
 import { Link } from '@tanstack/react-router';
-import type { ColumnDef } from '@tanstack/react-table';
+import {
+  rowPaginationFeature,
+  rowSelectionFeature,
+  rowSortingFeature,
+  tableFeatures,
+  type ColumnDef,
+} from '@tanstack/react-table';
 import { Pencil } from 'lucide-react';
 
 import { Button } from '@shared/ui/button';
@@ -19,7 +25,15 @@ export const columnWidths: Record<string, string> = {
 
 export const sortLabels = { name: 'Клиент', company: 'Компания', createdAt: 'Добавлен' };
 
-export function customerColumns(onEdit: (customer: Customer) => void): ColumnDef<Customer>[] {
+export const customerTableFeatures = tableFeatures({
+  rowPaginationFeature,
+  rowSelectionFeature,
+  rowSortingFeature,
+});
+
+export function customerColumns(
+  onEdit: (customer: Customer) => void,
+): ColumnDef<typeof customerTableFeatures, Customer>[] {
   return [
     {
       id: 'select',

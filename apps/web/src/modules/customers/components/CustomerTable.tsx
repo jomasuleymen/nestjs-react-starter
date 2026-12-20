@@ -1,6 +1,6 @@
-import { flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
+import { flexRender, useTable, type RowSelectionState } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { cn } from '@shared/lib/css.utils';
 import { Button } from '@shared/ui/button';
@@ -14,7 +14,12 @@ import type {
   CustomerList,
   CustomerSearch,
 } from '../model/customers.types';
-import { columnWidths, customerColumns, sortLabels } from './customers.columns';
+import {
+  columnWidths,
+  customerColumns,
+  customerTableFeatures,
+  sortLabels,
+} from './customers.columns';
 import { CustomerPagination } from './CustomerPagination';
 
 interface CustomerTableProps {
@@ -36,31 +41,34 @@ export function CustomerTable({
 }: CustomerTableProps) {
   const { page, size, sort, order } = data.search;
   const header = useRef<HTMLTableSectionElement>(null);
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const columns = useMemo(() => customerColumns(onEdit), [onEdit]);
-  const table = useReactTable({
+  const table = useTable({
+    features: customerTableFeatures,
     data: data.items,
     columns,
-    getCoreRowModel: getCoreRowModel(),
     getRowId: (row) => row.id,
     manualPagination: true,
     rowCount: data.total,
     manualSorting: true,
     enableSortingRemoval: false,
+    onRowSelectionChange: setRowSelection,
     state: {
       pagination: { pageIndex: page - 1, pageSize: size },
       sorting: [{ id: sort, desc: order === 'desc' }],
+      rowSelection,
     },
   });
   // Keep the navigation controls mounted while discarding selection across views.
   useLayoutEffect(() => {
-    table.resetRowSelection();
-  }, [selectionKey, table]);
+    setRowSelection({});
+  }, [selectionKey]);
 
   const selected = table.getSelectedRowModel().rows.map((row) => row.id);
   const restoreFocus = useRef(false);
   function clearSelection() {
     restoreFocus.current = true;
-    table.resetRowSelection();
+    setRowSelection({});
   }
 
   useLayoutEffect(() => {
@@ -110,12 +118,13 @@ export function CustomerTable({
         <thead ref={header} className="bg-muted text-muted-foreground">
           {table.getHeaderGroups().map((group) => (
             <tr key={group.id}>
-              {group.headers.map(({ column, getContext, id }) => {
+              {group.headers.map((header) => {
+                const { column, id } = header;
                 const direction = column.getIsSorted();
                 const Icon =
                   direction === 'asc' ? ArrowUp : direction === 'desc' ? ArrowDown : ArrowUpDown;
                 const field = sortFields.find((key) => key === column.id);
-                const title = flexRender(column.columnDef.header, getContext());
+                const title = flexRender(column.columnDef.header, header.getContext());
                 return (
                   <th
                     scope="col"
@@ -160,7 +169,7 @@ export function CustomerTable({
               key={row.id}
               className={cn('border-t hover:bg-muted/60', row.getIsSelected() && 'bg-accent/50')}
             >
-              {row.getVisibleCells().map((cell) => (
+              {row.getAllCells().map((cell) => (
                 <td key={cell.id} className={cn('px-2 py-3', columnWidths[cell.column.id])}>
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>

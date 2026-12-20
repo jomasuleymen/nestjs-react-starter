@@ -1,19 +1,20 @@
-import type { Table } from '@tanstack/react-table';
+import type { ReactTable } from '@tanstack/react-table';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { Button } from '@shared/ui/button';
 
 import { pageSizes } from '../model/customers.constants';
 import type { ChangeSearch, Customer } from '../model/customers.types';
+import type { customerTableFeatures } from './customers.columns';
 
 interface CustomerPaginationProps {
   pending: boolean;
-  table: Table<Customer>;
+  table: ReactTable<typeof customerTableFeatures, Customer>;
   onSearch: ChangeSearch;
 }
 
 export function CustomerPagination({ pending, table, onSearch }: CustomerPaginationProps) {
-  const { pageIndex, pageSize } = table.getState().pagination;
+  const { pageIndex, pageSize } = table.state.pagination;
   const page = pageIndex + 1;
   const previousDisabled = pending || !table.getCanPreviousPage();
   const nextDisabled = pending || !table.getCanNextPage();
