@@ -1,4 +1,4 @@
-import { ApiError } from '@api/http';
+import { ApiError, type Access } from '@api/http';
 
 import { getDownloadUrl } from './files.api';
 import type { FileActionInput } from '../model/files.types';
@@ -13,9 +13,10 @@ const triggerBrowserDownload = (url: string): void => {
   link.remove();
 };
 
-export async function downloadFile(input: FileActionInput) {
+export async function downloadFile(input: FileActionInput, access?: Access) {
   const download = await getDownloadUrl(input);
-  if (input.signal?.aborted) throw new ApiError('Скачивание отменено', { kind: 'aborted' });
+  if (input.signal?.aborted || (access && !access.isCurrent()))
+    throw new ApiError('Скачивание отменено', { kind: 'aborted' });
   triggerBrowserDownload(download.downloadUrl);
   return download;
 }

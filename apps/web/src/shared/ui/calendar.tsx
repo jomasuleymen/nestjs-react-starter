@@ -6,8 +6,8 @@ import { ru } from 'react-day-picker/locale';
 import { cn } from '@shared/lib/css.utils';
 import { Button } from './button';
 
-function NavigationButton(props: ComponentProps<'button'>) {
-  return <Button variant="ghost" className="size-10 min-h-0 p-0" {...props} />;
+function NavigationButton({ className, ...props }: ComponentProps<'button'>) {
+  return <Button variant="ghost" className={cn('size-10 min-h-0 p-0', className)} {...props} />;
 }
 
 export function Calendar({ className, ...props }: ComponentProps<typeof DayPicker>) {

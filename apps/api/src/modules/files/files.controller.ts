@@ -1,4 +1,6 @@
+import { paginationSchema } from '@common/http/pagination.dto';
 import { RequireAction } from '@modules/auth/decorators/roles.decorator';
+import type { z } from 'zod';
 import { AuthenticatedUser, CurrentUser } from '@modules/auth';
 import {
   Body,
@@ -10,6 +12,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
@@ -18,13 +21,23 @@ import {
   UploadUrlResponseDto,
 } from './dto/create-upload.dto';
 import { DownloadUrlResponseDto } from './dto/download-url-response.dto';
-import { FileResponseDto } from './dto/file-response.dto';
+import { FilePageDto, FileResponseDto } from './dto/file-response.dto';
 import { FilesService } from './files.service';
 
 @ApiTags('files')
 @Controller('files')
 export class FilesController {
   constructor(private readonly filesService: FilesService) {}
+
+  @Get()
+  @RequireAction('files.view')
+  async list(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query({ schema: paginationSchema }) query: z.infer<typeof paginationSchema>,
+  ): Promise<FilePageDto> {
+    const { items, total } = await this.filesService.list(user.id, query.page, query.size);
+    return { items: items.map((file) => FileResponseDto.from(file)), total };
+  }
 
   @Post('uploads')
   @RequireAction('files.upload')
@@ -44,8 +57,8 @@ export class FilesController {
   }
 
   @Post(':id/complete')
-  @HttpCode(HttpStatus.OK)
   @RequireAction('files.upload')
+  @HttpCode(HttpStatus.OK)
   async completeUpload(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) fileId: string,
@@ -63,8 +76,8 @@ export class FilesController {
   }
 
   @Delete(':id')
-  @HttpCode(HttpStatus.NO_CONTENT)
   @RequireAction('files.delete')
+  @HttpCode(HttpStatus.NO_CONTENT)
   async deleteFile(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) fileId: string,

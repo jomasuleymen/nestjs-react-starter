@@ -30,6 +30,8 @@
         "LOG_LEVEL",
         "BACKGROUND_ROLE",
         "BACKGROUND_JOBS",
+        "SESSION_IDLE_TTL",
+        "AUDIT_RETENTION_*",
         "REDIS_*",
         "DATABASE_*",
         "S3_*"

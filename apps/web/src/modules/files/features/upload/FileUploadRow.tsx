@@ -1,18 +1,15 @@
 import { useMutation } from '@tanstack/react-query';
-import { Check, Download, FileText, Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
-import { useBoolean } from 'usehooks-ts';
+import { Check, FileText } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-import { isApiError } from '@api/http';
+import { isApiError, type Access } from '@api/http';
 import { Button } from '@shared/ui/button';
 
 import { fileMutations } from '../../api/files.mutations';
 import { ConfirmationUnknown } from '../../api/upload.service';
 import type { FileUploadProgress } from '../../model/files.types';
 
-import { useFileDownload } from '../download/useFileDownload';
-import { RemoveFileDialog } from '../remove-file/RemoveFileDialog';
+import { FileActions } from '../FileActions';
 import type { UploadItem, UploadResult } from './useFileUploadQueue';
 
 const phases = {
@@ -23,13 +20,14 @@ const phases = {
 };
 
 interface PendingUploadProps {
+  access: Access;
   file: File;
   id: string;
   onSettled: (id: string, result: UploadResult) => void;
 }
 
-function PendingUpload({ file, id, onSettled }: PendingUploadProps) {
-  const { mutate } = useMutation(fileMutations.upload);
+function PendingUpload({ access, file, id, onSettled }: PendingUploadProps) {
+  const { mutate } = useMutation(fileMutations.upload(access));
   const [progress, setProgress] = useState<FileUploadProgress>();
   const controller = useRef<AbortController | null>(null);
 
@@ -86,82 +84,16 @@ function failureResult(error: Error): UploadResult {
   return { status: 'failed', message: error.message };
 }
 
-function FileActions({
-  fileId,
-  name,
-  onDismiss,
-}: {
-  fileId: string;
-  name: string;
-  onDismiss: () => void;
-}) {
-  const download = useFileDownload(fileId);
-  const confirmDelete = useBoolean();
-  useEffect(() => {
-    if (!download.error) return;
-    const id = toast.error('Не удалось скачать файл', {
-      duration: 8000,
-      action: { label: 'Повторить', onClick: download.start },
-    });
-    return () => {
-      toast.dismiss(id);
-    };
-  }, [download.error, download.start]);
-
-  return (
-    <>
-      <span className="flex items-center gap-1 text-sm text-primary" role="status">
-        <Check className="size-4" />
-        Загружен
-      </span>
-      {download.cancelled && <span role="status">Скачивание отменено</span>}
-      {download.error && (
-        <p
-          role="alert"
-          className="min-w-0 basis-full rounded-md bg-destructive/10 p-3 text-sm text-destructive wrap-anywhere"
-        >
-          {download.error.message}
-        </p>
-      )}
-      <Button
-        variant="outline"
-        onClick={download.isPending ? download.cancel : download.start}
-        aria-label={download.isPending ? `Отменить скачивание ${name}` : `Скачать ${name}`}
-      >
-        <Download />
-        {download.isPending ? 'Отменить скачивание' : 'Скачать'}
-      </Button>
-      <Button
-        variant="ghost"
-        className="text-destructive"
-        disabled={download.isPending}
-        aria-label={`Удалить ${name}`}
-        onClick={confirmDelete.setTrue}
-      >
-        <Trash2 />
-        Удалить
-      </Button>
-      {confirmDelete.value && (
-        <RemoveFileDialog
-          name={name}
-          fileId={fileId}
-          onDismiss={confirmDelete.setFalse}
-          onRemoved={onDismiss}
-        />
-      )}
-    </>
-  );
-}
-
 interface FileUploadRowProps {
+  access: Access;
   item: UploadItem;
   active: boolean;
   onDismiss: () => void;
   onSettled: PendingUploadProps['onSettled'];
 }
 
-export function FileUploadRow({ item, active, onDismiss, onSettled }: FileUploadRowProps) {
-  const confirm = useMutation(fileMutations.confirm);
+export function FileUploadRow({ access, item, active, onDismiss, onSettled }: FileUploadRowProps) {
+  const confirm = useMutation(fileMutations.confirm(access));
   return (
     <li className="flex flex-wrap items-center gap-3 px-5 py-4 text-sm">
       <div className="flex min-w-0 flex-auto basis-56 items-center gap-3 font-medium">
@@ -170,7 +102,7 @@ export function FileUploadRow({ item, active, onDismiss, onSettled }: FileUpload
       </div>
       {item.status === 'pending' &&
         (active ? (
-          <PendingUpload id={item.id} file={item.file} onSettled={onSettled} />
+          <PendingUpload access={access} id={item.id} file={item.file} onSettled={onSettled} />
         ) : (
           <>
             <span className="text-sm text-muted-foreground">В очереди</span>
@@ -184,7 +116,20 @@ export function FileUploadRow({ item, active, onDismiss, onSettled }: FileUpload
           </>
         ))}
       {item.status === 'done' && (
-        <FileActions fileId={item.fileId} name={item.name} onDismiss={onDismiss} />
+        <>
+          <span className="flex items-center gap-1 text-sm text-primary" role="status">
+            <Check className="size-4" />
+            Загружен
+          </span>
+          {!access.can('files.view') && (
+            <FileActions
+              access={access}
+              fileId={item.fileId}
+              name={item.name}
+              onRemoved={onDismiss}
+            />
+          )}
+        </>
       )}
       {item.status === 'cancelled' && (
         <span className="text-muted-foreground" role="status">
@@ -225,9 +170,7 @@ export function FileUploadRow({ item, active, onDismiss, onSettled }: FileUpload
           {item.message}
         </p>
       )}
-      {(item.status === 'unconfirmed' ||
-        item.status === 'failed' ||
-        item.status === 'cancelled') && (
+      {item.status !== 'pending' && (
         <Button
           aria-label={`Убрать ${item.name}`}
           disabled={confirm.isPending}

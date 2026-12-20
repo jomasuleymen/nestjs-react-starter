@@ -15,7 +15,7 @@ function CatalogRoute() {
       kind="roles"
       scope={access.key}
       users={userKeys.root(access.key)}
-      onChanged={auth.revalidateProfile}
+      onChanged={auth.revalidateAfterChange}
     />
   );
 }

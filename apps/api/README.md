@@ -83,20 +83,26 @@ BACKGROUND_ROLE=scheduler BACKGROUND_JOBS=files pnpm dev:background
 ```
 
 Run these commands from the monorepo root. An empty or missing `BACKGROUND_JOBS`
-starts the registered jobs for the selected role. Currently only `files` exists.
-All roles require Redis and PostgreSQL. HTTP and the files worker also require
-S3 settings. Only HTTP needs JWT, port and CORS settings. HTTP parses JSON and
-URL-encoded requests up to `HTTP_BODY_LIMIT` (default `5mb`). Redis must respond
-to the cache startup check before a process becomes ready. Runtime configuration
-lives in `apps/api`.
+starts the registered jobs for the selected role. Use `files,maintenance` for
+both domains. The maintenance worker and HTTP process must use the same
+`SESSION_IDLE_TTL`. See
+[retention settings](docs/queue-architecture.md#maintenance). All roles require
+Redis and PostgreSQL. HTTP and the files worker also require S3 settings. Only
+HTTP needs JWT, port and CORS settings. HTTP parses JSON and URL-encoded
+requests up to `HTTP_BODY_LIMIT` (default `5mb`). Redis must respond to the
+cache startup check before a process becomes ready. Runtime configuration lives
+in `apps/api`.
 
 When Swagger is enabled, UI is available at `http://localhost:3000/swagger`. All
 API routes use the `/api` prefix.
 
 ## API Domains
 
-- `auth` — access JWT, session-bound refresh cookie, server-side sessions and
-  roles.
+- `auth` — login, one-time links, server-side sessions and refresh cookies.
+- `users` and `access` — employee lifecycle, protected admin membership, roles,
+  permissions, overrides and effective access.
+- `customers` — scoped records, assignment, history and statistics.
+- `audit` — transactional events, filtered history, exports and retention.
 - `files` — presigned uploads/downloads, ownership and asynchronous cleanup.
 
 ## Quality
@@ -129,9 +135,16 @@ and `SEED_ADMIN_PASSWORD` (15 to 128 characters, hashed with Argon2id) in the
 process environment. Run `pnpm db:seed` from the repository root. Remove the
 credentials from the environment afterwards.
 
-The [seed](seed.ts) normalizes the login, hashes the password and inserts one
-admin. If the login exists, the existing account, password and role stay
-unchanged. Setup, dev startup and CI never run the seed.
+The [seed](seed.ts) creates the admin and default manager roles and grants
+permanent admin membership only to a newly inserted account. A login or email
+collision leaves that account untouched. Setup, dev startup and CI never run the
+seed. Provision a second active administrator and document a recovery procedure
+before deployment.
+
+Set `WEB_ORIGIN` to the browser origin without a trailing slash. Use HTTPS in
+production. Only trusted administrators should deliver activation and reset
+links to verified employees. The API returns each link once. The defaults are 24
+hours for activation and 30 minutes for reset.
 
 Database commands and runtime use the same configuration precedence. Check the
 target before any database operation. Inject `NODE_ENV=production` and all

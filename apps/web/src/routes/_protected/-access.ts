@@ -10,6 +10,7 @@ export const pageAccess = {
   '/admin/users': ACCESS_RULES.ADMIN_ONLY,
   '/workspace': ACCESS_RULES.WORKSPACE,
   '/customers': ACCESS_RULES.CUSTOMERS,
+  '/audit-logs': ({ can }) => can('audit.view'),
   '/files': ACCESS_RULES.FILES,
   '/sidebar': ACCESS_RULES.WORKSPACE,
   '/permissions': ACCESS_RULES.PERSONAL,

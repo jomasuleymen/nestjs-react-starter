@@ -1,3 +1,4 @@
+import { AuditController } from '@modules/audit/audit.controller';
 import { CustomersModule } from '@modules/customers/customers.module';
 import { UsersModule } from '@modules/users/users.module';
 import { AccessModule } from '@modules/access/access.module';
@@ -29,6 +30,7 @@ import ms from 'ms';
     CustomersModule,
     AccessModule,
   ],
+  controllers: [AuditController],
   providers: [
     { provide: RequestAudit, useExisting: AuditService },
     {

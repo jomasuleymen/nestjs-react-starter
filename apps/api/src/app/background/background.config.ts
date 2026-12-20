@@ -7,6 +7,7 @@ export type BackgroundRole = (typeof BackgroundRole)[keyof typeof BackgroundRole
 
 export const BackgroundJob = {
   Files: 'files',
+  Maintenance: 'maintenance',
 } as const;
 
 export type BackgroundJob = (typeof BackgroundJob)[keyof typeof BackgroundJob];
@@ -20,8 +21,8 @@ const BACKGROUND_ROLES = new Set<BackgroundRole>(Object.values(BackgroundRole));
 const BACKGROUND_JOBS = new Set<BackgroundJob>(Object.values(BackgroundJob));
 
 const SUPPORTED_JOBS: Record<BackgroundRole, readonly BackgroundJob[]> = {
-  [BackgroundRole.Worker]: [BackgroundJob.Files],
-  [BackgroundRole.Scheduler]: [BackgroundJob.Files],
+  [BackgroundRole.Worker]: [BackgroundJob.Files, BackgroundJob.Maintenance],
+  [BackgroundRole.Scheduler]: [BackgroundJob.Files, BackgroundJob.Maintenance],
 };
 
 const parseJobs = (role: BackgroundRole, value?: string): BackgroundJob[] => {

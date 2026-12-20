@@ -13,7 +13,7 @@ import { Input } from '@shared/ui/input';
 import { accessMutations } from '../api/access.mutations';
 import { ActionChanges } from '../components/ActionChanges';
 import type { AccessEditorProps } from '../model/access.types';
-import { expiry, localDateTime } from '../model/expiry';
+import { expiry, localDateTime, validExpiry } from '../model/expiry';
 
 interface OverrideEditorProps extends AccessEditorProps {
   id: string;
@@ -22,11 +22,16 @@ interface OverrideEditorProps extends AccessEditorProps {
   onDismiss: () => void;
 }
 
-const schema = z.object({
-  effect: z.enum(['INHERIT', 'DENY', 'ALLOW', 'OWN', 'ALL']),
-  deadline: z.string(),
-  reason: z.string().trim().min(1, 'Укажите причину изменения').max(1000),
-});
+const schema = z
+  .object({
+    effect: z.enum(['INHERIT', 'DENY', 'ALLOW', 'OWN', 'ALL']),
+    deadline: z.string(),
+    reason: z.string().trim().min(1, 'Укажите причину изменения').max(1000),
+  })
+  .refine(({ effect, deadline }) => effect === 'INHERIT' || validExpiry(deadline), {
+    path: ['deadline'],
+    message: 'Укажите дату и время в будущем.',
+  });
 
 export function OverrideEditor(props: OverrideEditorProps) {
   const { scope, id, employee, action, onDismiss } = props;
@@ -93,7 +98,11 @@ export function OverrideEditor(props: OverrideEditorProps) {
             )}
           </FormField>
           {watch('effect') !== 'INHERIT' && (
-            <FormField id="deadline" label="Действует до (местное время, необязательно)">
+            <FormField
+              id="deadline"
+              error={errors.deadline?.message}
+              label="Действует до (местное время, необязательно)"
+            >
               {(attrs) => (
                 <Input {...attrs} {...register('deadline')} type="datetime-local" step={1} />
               )}

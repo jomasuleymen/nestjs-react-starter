@@ -5,7 +5,7 @@ import {
 } from '@starter/api-client';
 import axios from 'axios';
 
-import { ApiError, apiClient, normalizeApiError, parseResponse } from '@api/http';
+import { ApiError, apiClient, normalizeApiError, parseResponse, type Access } from '@api/http';
 
 import { validateFile } from '../model/files.policy';
 import { uploadUrlSchema, completedFileSchema } from '../model/files.schemas';
@@ -65,13 +65,10 @@ const cleanupFailedUpload = async (fileId: string): Promise<void> => {
   }
 };
 
-export async function uploadFile({
-  checksum = true,
-  contentType: contentTypeOverride,
-  file,
-  onProgress,
-  signal,
-}: UploadFileInput): Promise<FileRecord> {
+export async function uploadFile(
+  { checksum = true, contentType: contentTypeOverride, file, onProgress, signal }: UploadFileInput,
+  access?: Access,
+): Promise<FileRecord> {
   throwIfAborted(signal);
   const contentType = validateFile(file, contentTypeOverride);
 
@@ -83,6 +80,7 @@ export async function uploadFile({
       checksumSha256 = await calculateSha256(file, signal);
     }
 
+    if (access && !access.isCurrent()) throw abortError();
     onProgress?.({ percent: 0, phase: 'requesting' });
     const uploadResponse = await filesCreateUpload({
       body: {
@@ -97,11 +95,15 @@ export async function uploadFile({
     });
     const upload = parseResponse(uploadUrlSchema, uploadResponse.data);
     fileId = upload.fileId;
+    if (access && !access.isCurrent()) throw abortError();
     await transfer(upload, { file, signal, onProgress });
     throwIfAborted(signal);
+    if (access && !access.isCurrent()) throw abortError();
     onProgress?.({ percent: 100, phase: 'completing' });
   } catch (error) {
-    if (fileId) await cleanupFailedUpload(fileId);
+    if (fileId && (!access || (access.isCurrent() && access.can('files.delete')))) {
+      await cleanupFailedUpload(fileId);
+    }
     throw normalizeApiError(error);
   }
 

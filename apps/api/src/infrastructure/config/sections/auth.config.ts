@@ -10,6 +10,8 @@ const duration = z
   .transform((value) => (value ? Math.floor(ms(value as ms.StringValue) / 1000) : 0))
   .pipe(z.number().int().positive());
 
+export const idleTimeout = duration.prefault('30m');
+
 export const authConfig = z
   .object({
     NODE_ENV: nodeEnvironment,
@@ -17,7 +19,7 @@ export const authConfig = z
       .url({ protocol: /^https?$/ })
       .refine((value) => URL.parse(value)?.origin === value)
       .default('http://localhost:5173'),
-    SESSION_IDLE_TTL: duration.prefault('30m'),
+    SESSION_IDLE_TTL: idleTimeout,
     SESSION_ABSOLUTE_TTL: duration.prefault('7d'),
     ACTIVATION_TTL: duration.prefault('24h'),
     PASSWORD_RESET_TTL: duration.prefault('30m'),

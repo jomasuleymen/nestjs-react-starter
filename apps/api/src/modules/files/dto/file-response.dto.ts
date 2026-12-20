@@ -29,3 +29,8 @@ export class FileResponseDto {
     ]);
   }
 }
+
+export class FilePageDto {
+  items: FileResponseDto[];
+  total: number;
+}

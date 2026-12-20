@@ -1,3 +1,4 @@
+import { AuditService } from '@modules/audit/audit.service';
 import { FileStatus, type File } from '@generated/prisma/client';
 import { PrismaService } from '@infra/database/prisma.service';
 import { Inject, Injectable } from '@nestjs/common';
@@ -10,6 +11,7 @@ import { OBJECT_STORAGE, ObjectStorage } from '../object-storage/object-storage.
 @Injectable()
 export class FileCleanupService {
   constructor(
+    private readonly audit: AuditService,
     private readonly prisma: PrismaService,
     @Inject(OBJECT_STORAGE) private readonly objectStorage: ObjectStorage,
     private readonly logger: PinoLogger,
@@ -25,7 +27,7 @@ export class FileCleanupService {
           { status: FileStatus.DELETING },
         ],
       },
-      select: { id: true, status: true, bucket: true, key: true },
+      select: { id: true, status: true },
       orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
       take: FILE_CLEANUP.BATCH_SIZE,
     });
@@ -35,29 +37,43 @@ export class FileCleanupService {
       failedObjects: 0,
     };
 
-    for (const file of files) {
-      if (file.status === FileStatus.PENDING) {
-        const claimed = await this.claimExpiredUpload(file.id, now);
-        if (!claimed) continue;
-        result.expiredUploads += 1;
-      }
+    for (const { id, status } of files) {
+      const expired = status === FileStatus.PENDING;
+      const file = expired
+        ? await this.claimExpiredUpload(id, now)
+        : await this.prisma.file.findFirst({
+            where: { id, status: FileStatus.DELETING },
+            select: { id: true, bucket: true, key: true },
+          });
+      if (!file) continue;
+      if (expired) result.expiredUploads += 1;
       await this.deleteObject(file, result);
     }
 
     return result;
   }
 
-  private async claimExpiredUpload(fileId: string, now: Date): Promise<boolean> {
-    const updated = await this.prisma.file.updateMany({
-      where: {
-        id: fileId,
-        status: FileStatus.PENDING,
-        uploadExpiresAt: { lte: now },
-      },
-      data: { status: FileStatus.DELETING, deletedAt: now },
-    });
+  private async claimExpiredUpload(fileId: string, now: Date) {
+    return this.prisma.$transaction(async (tx) => {
+      const [file] = await tx.file.updateManyAndReturn({
+        where: {
+          id: fileId,
+          status: FileStatus.PENDING,
+          uploadExpiresAt: { lte: now },
+        },
+        data: { status: FileStatus.DELETING, deletedAt: now },
+        select: { id: true, bucket: true, key: true },
+      });
 
-    return updated.count === 1;
+      if (!file) return null;
+      await this.audit.record(tx, {
+        category: 'BUSINESS',
+        action: 'files.upload_expired',
+        entityType: 'File',
+        entityId: fileId,
+      });
+      return file;
+    });
   }
 
   private async deleteObject(file: Pick<File, 'id' | 'bucket' | 'key'>, result: FileCleanupResult) {
@@ -76,10 +92,24 @@ export class FileCleanupService {
       }
     }
 
-    const { count } = await this.prisma.file.updateMany({
-      where: { id: file.id, status: FileStatus.DELETING },
-      data: { status: FileStatus.DELETED, deletedAt: new Date() },
+    result.deletedObjects += await this.markDeleted(file.id);
+  }
+
+  async markDeleted(fileId: string): Promise<number> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.file.updateMany({
+        where: { id: fileId, status: FileStatus.DELETING },
+        data: { status: FileStatus.DELETED, deletedAt: new Date() },
+      });
+      if (count) {
+        await this.audit.record(tx, {
+          category: 'BUSINESS',
+          action: 'files.storage_deleted',
+          entityType: 'File',
+          entityId: fileId,
+        });
+      }
+      return count;
     });
-    result.deletedObjects += count;
   }
 }

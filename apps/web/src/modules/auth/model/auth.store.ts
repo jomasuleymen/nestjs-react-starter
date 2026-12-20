@@ -208,6 +208,12 @@ const logout = async (): Promise<void> => {
 export const authSession = {
   ensureSession,
   revalidateProfile,
+  revalidateAfterChange: () => {
+    // An in-flight profile read can predate the committed access change.
+    if (store.getState().status !== 'authenticated') return;
+    if (sessionBootstrap) cancelSessionBootstrap();
+    revalidateProfile();
+  },
   setProfileChangedHandler(handler: () => void) {
     profileChanged = handler;
   },

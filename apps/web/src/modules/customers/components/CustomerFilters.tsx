@@ -9,7 +9,7 @@ import { Input } from '@shared/ui/input';
 
 import type { CustomerService } from '../api/customers.api';
 import { customerQueries } from '../api/customers.queries';
-import { CustomerDateFilter } from './CustomerDateFilter';
+import { DateRangeFilter } from '@shared/components/DateRangeFilter';
 import { customerLimits, statuses } from '../model/customers.constants';
 import type { ChangeSearch, CustomerList, CustomerSearch } from '../model/customers.types';
 
@@ -81,7 +81,7 @@ export function CustomerFilters({
           </option>
         ))}
       </select>
-      <CustomerDateFilter search={search} onSearch={onSearch} />
+      <DateRangeFilter title="Дата добавления" search={search} onSearch={onSearch} />
       {error && (
         <p role="alert" className="basis-full text-sm text-destructive">
           Не удалось загрузить ответственных.{' '}

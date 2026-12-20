@@ -57,8 +57,9 @@ Axios config and bodies. Use `ApiError.toJSON()` for diagnostic fields.
   `bootstrap.ts`. Read Vite settings in `shared/config/env.ts` so the HTTP layer
   can use them without importing `app`.
 - `src/routes` owns URL search validation, redirects and access checks. Put
-  authenticated pages under `_protected`. The index redirects to `/workspace`. A
-  safe internal return URL takes precedence after sign-in.
+  authenticated pages under `_protected`. The index opens Workspace when allowed
+  and personal permissions otherwise. A safe internal return URL takes
+  precedence after sign-in.
 - Use `@modules/<domain>` for shared exports. Only routes can import individual
   screens via `@modules/<domain>/pages/<Name>Page`. Pass data to pages as props.
   The protected layout lives in `src/routes/_protected/-ApplicationLayout.tsx`.
@@ -72,15 +73,17 @@ Axios config and bodies. Use `ApiError.toJSON()` for diagnostic fields.
   authorization. Show working interfaces only. Reuse the implementation directly
   from the repository.
 - Import `FileUploadList` from `@modules/files` to reuse the uploader on
-  `/files`. Each list runs up to three uploads concurrently. The upload service
-  in `api/upload.service.ts` coordinates the signed PUT and confirmation.
-  Leaving the page cancels pending work. A lost confirmation response can mean
-  the server already committed the file. Use **Повторить подтверждение** to
-  confirm the same ID without another PUT. Recovery lasts for the current visit.
-  The transfer aborts after one minute without progress. Cancelling a download
-  stops preparation of the signed link until the browser takes over. Completed
-  files remain on the server. For custom controls, use
-  `useMutation(fileMutations.upload)` with a file and an optional abort signal.
+  `/files`. Pass the current `access` snapshot. Each list runs up to three
+  uploads concurrently. The upload service in `api/upload.service.ts`
+  coordinates the signed PUT and confirmation. Leaving the page cancels pending
+  work. A lost confirmation response can mean the server already committed the
+  file. Use **Повторить подтверждение** to confirm the same ID without another
+  PUT. Recovery lasts for the current visit. The transfer aborts after one
+  minute without progress. Cancelling a download stops preparation of the signed
+  link until the browser takes over. Completed files appear in a separate
+  paginated list for their owner. For custom controls, use
+  `useMutation(fileMutations.upload(access))` with a file and an optional abort
+  signal.
 - `src/modules/auth` contains the login form and session state.
 - `src/shared/api/http` (alias `@api/http`) owns the two SDK clients. Use
   `apiClient` for authenticated operations. Login, logout and refresh use

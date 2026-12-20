@@ -16,7 +16,11 @@ src/
     api/
     background/
   modules/                        # Business features
+    access/
+    audit/
     auth/
+    customers/
+    users/
     files/
       cleanup/
       dto/
@@ -76,9 +80,17 @@ abstractions until a concrete second use case requires them.
 
 `AuthService` coordinates login, refresh, logout and access-token validation.
 Token creation, password verification and session persistence are focused
-providers. A session is created only at login and stores only client metadata.
-Auth internals are not exported from `AuthModule`; other features use the public
-decorators and request-user types from `@modules/auth`.
+providers. Login records client metadata, activity time and an absolute
+deadline. Users administration shares the exported session and credential
+services for revocation and one-time link issuance.
+
+### Access and audit
+
+The guard reloads live roles and effective actions. Administrative mutations
+recheck the actor inside the transaction. Customer queries intersect the CASL
+scope with request filters. Use the same transaction for the business write and
+its projected audit event. Failed security attempts are recorded separately. The
+HTTP entrypoint owns audit browsing. The maintenance worker owns expiry.
 
 ### Files
 
@@ -86,8 +98,8 @@ decorators and request-user types from `@modules/auth`.
 `FileCleanupService` owns retryable physical deletion. S3 is an adapter behind
 the `OBJECT_STORAGE` injection token, so application services do not depend on
 AWS SDK types or translate AWS errors directly. HTTP and worker share
-`ObjectStorageModule`. Only the worker instantiates cleanup, and only HTTP
-instantiates the controller.
+`ObjectStorageModule`. The HTTP process attempts deletion immediately. The
+worker retries unfinished deletions without loading the controller.
 
 ## Request and response boundaries
 
@@ -135,9 +147,9 @@ guard. The refresh handler and service must validate that cookie.
 Inject `RequestContextService` from `@common/request-context` for diagnostics
 and audit metadata. Middleware records the request ID, client IP, method and
 path without the query string. The authentication guard adds a snapshot of the
-verified user's ID, login and role. `getUser()` is optional and `getContext()`
-returns `undefined` outside an active context. Use `@CurrentUser()` and explicit
-service arguments for ownership and access checks.
+verified user's ID, login, session, roles and effective actions. `getUser()` is
+optional and `getContext()` returns `undefined` outside an active context. Use
+`@CurrentUser()` and explicit service arguments for ownership and access checks.
 
 Keep headers, bodies, tokens and Express objects out of CLS. Pino reads only the
 user ID and job metadata from CLS. Workers start a fresh context per attempt.

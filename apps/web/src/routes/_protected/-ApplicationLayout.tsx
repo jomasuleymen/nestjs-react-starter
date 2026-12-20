@@ -4,7 +4,6 @@ import { ChevronRight, LayoutGrid, LogOut, Menu, PanelLeft } from 'lucide-react'
 import { use, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { authSession, roleLabels, useCurrentAccess, useProfileError } from '@modules/auth';
-import type { WorkspaceTemplate } from '@modules/workspace';
 import { Brand } from '@shared/components/Brand';
 import { cn } from '@shared/lib/css.utils';
 import { ColorSchemeSwitch } from '@shared/theme/ColorSchemeSwitch';
@@ -81,7 +80,7 @@ export function ApplicationLayout() {
   }, [profileError]);
   if (!access || routedAccess.key !== access.key) return null;
   const { user } = access;
-  const pages: WorkspaceTemplate[] = [...getVisibleTemplates(access)];
+  const pages = getVisibleTemplates(access);
   if (access.can('workspace.view'))
     pages.unshift({ to: '/workspace', title: 'Обзор', icon: LayoutGrid, description: '' });
   const current = pages.find(({ to }) => path === to || path.startsWith(to + '/'));
@@ -123,7 +122,14 @@ export function ApplicationLayout() {
                 );
                 return (
                   <div key={to}>
-                    {to === '/permissions' && <div className="mx-3 my-4 border-t" />}
+                    {to === '/admin/users' && !compact && (
+                      <p className="px-3 pt-5 pb-1 text-xs font-semibold text-muted-foreground">
+                        Администрирование
+                      </p>
+                    )}
+                    {to === '/permissions' && pages.length > 1 && (
+                      <div className="mx-3 my-4 border-t" />
+                    )}
                     {compact ? <Tooltip label={title}>{link}</Tooltip> : link}
                   </div>
                 );

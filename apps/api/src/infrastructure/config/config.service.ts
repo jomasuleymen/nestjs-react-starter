@@ -1,3 +1,4 @@
+import { retentionConfig } from './sections/retention.config';
 import type { z } from 'zod';
 import { validate } from './config.validation';
 import { authConfig } from './sections/auth.config';
@@ -13,6 +14,7 @@ export class EnvConfigService {
   readonly database;
 
   readonly #env: NodeJS.ProcessEnv;
+  #retention?: z.infer<typeof retentionConfig>;
   #http?: z.infer<typeof httpConfig>;
   #auth?: z.infer<typeof authConfig>;
   #storage?: z.infer<typeof storageConfig>;
@@ -26,6 +28,10 @@ export class EnvConfigService {
   }
 
   // Consumers validate these sections at startup without requiring unrelated secrets in jobs.
+  get retention() {
+    return (this.#retention ??= validate(retentionConfig, this.#env));
+  }
+
   get http() {
     return (this.#http ??= validate(httpConfig, this.#env));
   }

@@ -7,16 +7,21 @@ import { Button } from '@shared/ui/button';
 import { Calendar } from '@shared/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@shared/ui/popover';
 
-import type { ChangeSearch, CustomerSearch } from '../model/customers.types';
+interface Range {
+  createdFrom?: string;
+  createdBefore?: string;
+}
 
 const formatter = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short' });
 
-export function CustomerDateFilter({
+export function DateRangeFilter({
+  title,
   search,
   onSearch,
 }: {
-  search: CustomerSearch;
-  onSearch: ChangeSearch;
+  title: string;
+  search: Range;
+  onSearch: (range: Range) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [start, setStart] = useState<Date>();
@@ -25,9 +30,7 @@ export function CustomerDateFilter({
       ? { from: new Date(search.createdFrom), to: new Date(Date.parse(search.createdBefore) - 1) }
       : undefined;
   const label =
-    selected?.from && selected.to
-      ? formatter.formatRange(selected.from, selected.to)
-      : 'Дата добавления';
+    selected?.from && selected.to ? formatter.formatRange(selected.from, selected.to) : title;
 
   function commit(from?: Date, to?: Date) {
     onSearch({
@@ -47,12 +50,12 @@ export function CustomerDateFilter({
     >
       <PopoverTrigger
         render={<Button variant="outline" className="min-w-0 flex-1 basis-52 px-2" />}
-        aria-label={'Дата добавления' + (selected ? ': ' + label : '')}
+        aria-label={title + (selected ? ': ' + label : '')}
       >
         <CalendarDays />
         {label}
       </PopoverTrigger>
-      <PopoverContent aria-label="Дата добавления клиентов" initialFocus={false}>
+      <PopoverContent aria-label={title} initialFocus={false}>
         <Calendar
           autoFocus
           mode="range"

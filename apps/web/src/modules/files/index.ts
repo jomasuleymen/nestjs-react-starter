@@ -1,3 +1,5 @@
+export { fileSearch } from './model/files.schemas';
+export { fileQueries } from './api/files.queries';
 export { FileUploadList } from './features/upload/FileUploadList';
 export { deleteFile } from './api/files.api';
 export { downloadFile } from './api/download.service';

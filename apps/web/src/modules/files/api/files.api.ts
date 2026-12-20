@@ -1,9 +1,23 @@
-import { filesCreateDownloadUrl, filesDeleteFile } from '@starter/api-client';
+import { filesCreateDownloadUrl, filesDeleteFile, filesList } from '@starter/api-client';
 
 import { apiClient, normalizeApiError, parseResponse } from '@api/http';
 
-import { downloadUrlSchema } from '../model/files.schemas';
+import { downloadUrlSchema, filePageSchema, type FileSearch } from '../model/files.schemas';
 import type { FileActionInput, FileDownload } from '../model/files.types';
+
+export async function listFiles({ page, size }: FileSearch, signal: AbortSignal) {
+  try {
+    const { data } = await filesList({
+      client: apiClient,
+      query: { page: String(page), size: String(size) },
+      signal,
+      throwOnError: true,
+    });
+    return parseResponse(filePageSchema, data);
+  } catch (error) {
+    throw normalizeApiError(error);
+  }
+}
 
 export const getDownloadUrl = async ({
   fileId,

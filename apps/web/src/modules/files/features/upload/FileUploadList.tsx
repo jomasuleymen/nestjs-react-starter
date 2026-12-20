@@ -1,13 +1,14 @@
 import { CloudUpload } from 'lucide-react';
 import { useRef } from 'react';
 import { useBoolean } from 'usehooks-ts';
+import type { Access } from '@api/http';
 import { Button } from '@shared/ui/button';
 import { cn } from '@shared/lib/css.utils';
 import { fileSizeLimitLabel } from '../../model/files.constants';
 import { FileUploadRow } from './FileUploadRow';
 import { useFileUploadQueue } from './useFileUploadQueue';
 
-export function FileUploadList() {
+export function FileUploadList({ access }: { access: Access }) {
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const { items, active, add, dismiss, markSettled } = useFileUploadQueue();
@@ -79,6 +80,7 @@ export function FileUploadList() {
             {items.map((item) => (
               <FileUploadRow
                 key={item.id}
+                access={access}
                 item={item}
                 active={item.status === 'pending' && active.includes(item)}
                 onDismiss={() => {

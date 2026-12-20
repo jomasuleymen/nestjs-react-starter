@@ -1,38 +1,48 @@
 import { mutationOptions } from '@tanstack/react-query';
+import { ApiError, type Access } from '@api/http';
 
+import type { FileActionInput, UploadFileInput } from '../model/files.types';
 import { downloadFile } from './download.service';
 import { deleteFile } from './files.api';
+import { fileKeys } from './files.queries';
 import { confirmUpload, uploadFile } from './upload.service';
 
-const fileKeys = {
-  confirm: ['files', 'confirm'],
-  upload: ['files', 'upload'],
-  download: ['files', 'download'],
-  delete: ['files', 'delete'],
-} as const;
+type FileMutation = 'confirm' | 'upload' | 'download' | 'delete';
+const fileMutationKey = (scope: string, action: FileMutation) =>
+  [...fileKeys.root(scope), action] as const;
 
 // A file action belongs to this visit. Never queue it for a later reconnect.
-const fileMutationDefaults = { networkMode: 'always', gcTime: 0 } as const;
+function fileOptions(access: Access, action: FileMutation) {
+  return {
+    networkMode: 'always',
+    gcTime: 0,
+    mutationKey: fileMutationKey(access.key, action),
+    onMutate: () => {
+      if (!access.isCurrent()) throw new ApiError('Сессия изменилась', { kind: 'aborted' });
+    },
+    meta: { invalidates: action === 'download' ? [] : [fileKeys.lists(access.key)] },
+  } as const;
+}
 
 export const fileMutations = {
-  confirm: mutationOptions({
-    ...fileMutationDefaults,
-    mutationFn: confirmUpload,
-    mutationKey: fileKeys.confirm,
-  }),
-  upload: mutationOptions({
-    ...fileMutationDefaults,
-    mutationFn: uploadFile,
-    mutationKey: fileKeys.upload,
-  }),
-  download: mutationOptions({
-    ...fileMutationDefaults,
-    mutationFn: downloadFile,
-    mutationKey: fileKeys.download,
-  }),
-  delete: mutationOptions({
-    ...fileMutationDefaults,
-    mutationFn: deleteFile,
-    mutationKey: fileKeys.delete,
-  }),
+  confirm: (access: Access) =>
+    mutationOptions({
+      ...fileOptions(access, 'confirm'),
+      mutationFn: confirmUpload,
+    }),
+  upload: (access: Access) =>
+    mutationOptions({
+      ...fileOptions(access, 'upload'),
+      mutationFn: (input: UploadFileInput) => uploadFile(input, access),
+    }),
+  download: (access: Access) =>
+    mutationOptions({
+      ...fileOptions(access, 'download'),
+      mutationFn: (input: FileActionInput) => downloadFile(input, access),
+    }),
+  delete: (access: Access) =>
+    mutationOptions({
+      ...fileOptions(access, 'delete'),
+      mutationFn: deleteFile,
+    }),
 };

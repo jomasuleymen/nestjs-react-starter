@@ -220,10 +220,12 @@ pnpm exec turbo run dev build lint typecheck --dry=json
 
 ## Template scope
 
-The API includes auth, role guards, file uploads and downloads, ownership,
-checksums and asynchronous cleanup. The [web application](apps/web/README.md)
-opens Workspace after sign-in. Both roles can explore the sidebar and permission
-checks and manage their own uploads through the SDK.
+This single-company CRM pairs a Nest API with the
+[web application](apps/web/README.md). Administrators manage employees, roles
+and permissions. Managers start with access to assigned customers and their own
+files. Workspace uses the same customer data and filters as the directory.
+Employees without Workspace access land on personal permissions. Session
+controls remain available.
 
 The schema targets fresh projects. Existing databases and BullMQ 5 schedules
 need their own transition plan. See the [API guide](apps/api/README.md) before

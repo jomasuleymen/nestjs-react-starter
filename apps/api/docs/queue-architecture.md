@@ -18,6 +18,20 @@ uses `BACKGROUND_ROLE=scheduler BACKGROUND_JOBS=files`. Register a domain and
 its supported roles in `src/app/background/background.config.ts`. Map the roles
 to Nest modules in `src/background.module.ts`.
 
+## Maintenance
+
+Include `maintenance` in both worker and scheduler job lists. The scheduler
+upserts `maintenance:cleanup:v1` every 15 minutes. Each `maintenance.cleanup`
+run removes up to 500 expired tokens, 500 idle or expired sessions and 500 old
+events per configured category. Each delete checks eligibility again. Set the
+same idle timeout as HTTP. Audit deletion is disabled independently for each
+unset variable. Set a whole number of days (1–36500) only after confirming the
+policy for that category.
+
+- `AUDIT_RETENTION_SECURITY_DAYS`
+- `AUDIT_RETENTION_ADMINISTRATION_DAYS`
+- `AUDIT_RETENTION_BUSINESS_DAYS`
+
 ## Module Layout
 
 Each queue-backed domain should use this shape:

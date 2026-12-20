@@ -1,4 +1,8 @@
 import {
+  MaintenanceSchedulerModule,
+  MaintenanceWorkerModule,
+} from '@modules/audit/queue/maintenance.module';
+import {
   BackgroundJob,
   BackgroundRole,
   BackgroundRuntimeConfig,
@@ -9,8 +13,14 @@ import { FileWorkerModule } from '@modules/files/queue/file-worker.module';
 import { DynamicModule, Module, Type } from '@nestjs/common';
 
 const BACKGROUND_MODULES: Record<BackgroundRole, Partial<Record<BackgroundJob, Type<unknown>>>> = {
-  [BackgroundRole.Worker]: { [BackgroundJob.Files]: FileWorkerModule },
-  [BackgroundRole.Scheduler]: { [BackgroundJob.Files]: FileSchedulerModule },
+  [BackgroundRole.Worker]: {
+    [BackgroundJob.Files]: FileWorkerModule,
+    [BackgroundJob.Maintenance]: MaintenanceWorkerModule,
+  },
+  [BackgroundRole.Scheduler]: {
+    [BackgroundJob.Files]: FileSchedulerModule,
+    [BackgroundJob.Maintenance]: MaintenanceSchedulerModule,
+  },
 };
 
 @Module({ imports: [InfrastructureModule] })

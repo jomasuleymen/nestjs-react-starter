@@ -13,22 +13,23 @@ The API uses short-lived access JWTs and a refresh JWT stored in the
 | `POST` | `/api/auth/logout`  | Public         | Revoke the session and clear the refresh cookie    |
 | `GET`  | `/api/auth/me`      | Bearer token   | Return the current active user                     |
 
-Access and refresh JWTs carry the user ID and session ID. Login creates the
-session and removes that user's expired sessions. Refresh updates `lastSeenAt`
-only for a live session with an active user. Reissuing a refresh JWT does not
-invalidate earlier signed copies before their expiry. Logout revokes the session
-for both token types and clears the cookie. It uses a valid refresh cookie or,
-as a fallback, a valid bearer token. A repeated logout returns 204.
+Login accepts a login and password. Only active employees can sign in. Login and
+`/me` return `roles` and `effectiveActions`. Bootstrap the first
+[administrator](../README.md#administrator-seed) before issuing employee links.
+Submit the fragment token and new password to `POST /api/auth/activate` or
+`POST /api/auth/reset-password`. Reissuing a link replaces the old digest.
 
-The template defines `USER` and `ADMIN` roles and retains the existing role
-guard and decorators. File ownership is enforced for both roles; admin status
-does not grant access to another user's files. Account registration is outside
-this template. Use the [optional seed](../README.md#administrator-seed) for the
-first administrator.
+Both JWTs identify the session. The server enforces `SESSION_IDLE_TTL` (30m) and
+`SESSION_ABSOLUTE_TTL` (7d). Only foreground activity sent to
+`POST /api/auth/activity` advances the idle deadline. Refresh, reads and
+background polling leave both deadlines unchanged. Earlier signed refresh tokens
+remain valid until token or session expiry or revocation.
 
-Access authentication verifies the JWT and checks the session and loads the
-active user from PostgreSQL. Blocking a user therefore takes effect immediately
-instead of waiting for all access tokens to expire.
+Use `GET /api/auth/sessions` and `DELETE /api/auth/sessions/:id` to inspect and
+revoke personal sessions. Logout clears the cookie and revokes the session
+identified by the refresh token or a fallback bearer token. Blocking,
+deactivation and completed password reset revoke all sessions. File actions
+require the corresponding permission and ownership, even for administrators.
 
 ## File Upload Flow
 
@@ -37,6 +38,7 @@ All file endpoints require a bearer token. A user can access only records whose
 
 | Method   | Route                         | Purpose                                                  |
 | -------- | ----------------------------- | -------------------------------------------------------- |
+| `GET`    | `/api/files`                  | List the signed-in employee’s ready files                |
 | `POST`   | `/api/files/uploads`          | Create a pending file and receive a presigned upload URL |
 | `POST`   | `/api/files/:id/complete`     | Verify the uploaded object and mark the file ready       |
 | `GET`    | `/api/files/:id/download-url` | Receive a short-lived presigned download URL             |

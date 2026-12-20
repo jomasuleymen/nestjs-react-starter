@@ -1,4 +1,5 @@
 import {
+  ScrollText,
   KeyRound,
   Shield,
   ContactRound,
@@ -23,6 +24,12 @@ const templates = [
     title: 'Файлы',
     description: 'Загрузить, скачать или удалить файл',
     icon: FolderOpen,
+  },
+  {
+    to: '/audit-logs',
+    title: 'Журнал событий',
+    description: 'Действия сотрудников и события безопасности',
+    icon: ScrollText,
   },
   {
     to: '/admin/users',

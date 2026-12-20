@@ -234,3 +234,27 @@ Customers and Workspace share server-side query options. View and operation
 scopes intersect in Prisma. Status counts precede status filtering and stay
 inside the statistics scope. Bulk updates are atomic. The shadcn Date Picker
 converts an inclusive local range to a half-open interval of UTC instants.
+
+## Audit, files and maintenance
+
+Global audit and export are independent of per-record timelines. Exports contain
+one filtered page and record their own issuance. The personal file list contains
+only ready objects owned by the current employee. Storage retries produce no
+duplicate deletion event. The maintenance queue expires links and sessions and
+applies bounded, opt-in retention by event category.
+
+## Verification and rollout
+
+The CRM baseline targets an empty PostgreSQL 18 database. Deploy the API and
+browser together because the old single-role profile is incompatible. Set the
+web origin and seed the initial administrator explicitly. Review recovery access
+before rollout. Existing installations require a separate data migration.
+
+With synthetic accounts on isolated PostgreSQL, Redis and RustFS, the built API
+rejected reused activation links, cross-owner reads and partial bulk writes. A
+failed audit insert rolled back its business transaction. Concurrent changes
+preserved an active admin. A repeated upload confirmation returned the same
+file, and cleanup retained audit categories without a configured lifetime.
+Headless Chrome rendered the production bundle with live API data, including the
+personal fallback, forbidden admin route and narrow customer and audit views.
+These smoke checks do not cover a production upgrade or recovery drill.

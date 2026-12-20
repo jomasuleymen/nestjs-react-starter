@@ -13,7 +13,7 @@ import { Input } from '@shared/ui/input';
 import { accessMutations } from '../api/access.mutations';
 import { ActionChanges } from '../components/ActionChanges';
 import type { AccessEditorProps } from '../model/access.types';
-import { expiry, localDateTime } from '../model/expiry';
+import { expiry, localDateTime, validExpiry } from '../model/expiry';
 
 interface RoleAssignmentsProps extends AccessEditorProps {
   id: string;
@@ -34,6 +34,16 @@ export function RoleAssignments(props: RoleAssignmentsProps) {
       selected: z.array(z.string()),
       deadlines: z.record(z.string(), z.string()),
       reason: z.string().trim().max(1000),
+    })
+    .superRefine(({ selected, deadlines }, ctx) => {
+      for (const roleId of selected) {
+        if (!validExpiry(deadlines[roleId] ?? ''))
+          ctx.addIssue({
+            code: 'custom',
+            path: ['deadlines', roleId],
+            message: 'Укажите дату и время в будущем.',
+          });
+      }
     })
     .refine(
       ({ selected, reason }) =>
@@ -106,12 +116,20 @@ export function RoleAssignments(props: RoleAssignmentsProps) {
                 {role.name}
               </label>
               {role.key !== 'admin' && selectedRoles.includes(role.id) && (
-                <Input
-                  type="datetime-local"
-                  step={1}
-                  aria-label={'Срок роли ' + role.name}
-                  {...register(`deadlines.${role.id}`)}
-                />
+                <FormField
+                  id={'deadline-' + role.id}
+                  label={'Срок роли ' + role.name}
+                  error={errors.deadlines?.[role.id]?.message}
+                >
+                  {(attrs) => (
+                    <Input
+                      {...attrs}
+                      type="datetime-local"
+                      step={1}
+                      {...register(`deadlines.${role.id}`)}
+                    />
+                  )}
+                </FormField>
               )}
             </div>
           ))}

@@ -33,18 +33,18 @@ function UserDetailsRoute() {
       access={access}
       search={userSearch.parse(search)}
       tab={tab}
-      onChanged={auth.revalidateProfile}
+      onChanged={auth.revalidateAfterChange}
     >
       {tab === 'access' && (
         <EmployeeAccess
           scope={access.key}
           id={userId}
           users={userKeys.root(access.key)}
-          onChanged={auth.revalidateProfile}
+          onChanged={auth.revalidateAfterChange}
         />
       )}
       {tab === 'sessions' && (
-        <UserSessions scope={access.key} id={userId} onRevoked={auth.revalidateProfile} />
+        <UserSessions scope={access.key} id={userId} onRevoked={auth.revalidateAfterChange} />
       )}
       {tab === 'history' && <UserHistory scope={access.key} id={userId} />}
     </UserDetailsPage>
