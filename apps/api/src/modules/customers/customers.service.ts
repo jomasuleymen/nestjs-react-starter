@@ -1,7 +1,6 @@
 import StringUtils from '@common/utils/string.utils';
 import type { RequestUser } from '@common/request-context';
 import type { Prisma } from '@generated/prisma/client';
-import type { CustomerStatus } from '@generated/prisma/enums';
 import { PrismaService } from '@infra/database/prisma.service';
 import { customerScope, recheckActor } from '@modules/access/policy';
 import { AuditService } from '@modules/audit/audit.service';
@@ -11,6 +10,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { customerStatusAction } from '@starter/access';
 import {
   dbStatus,
   publicStatus,
@@ -70,12 +70,6 @@ function notFound() {
 
 function assertChanged(count: number) {
   if (count !== 1) throw new ConflictException('Данные клиента изменились. Обновите страницу.');
-}
-
-function statusAction(from: CustomerStatus, to: CustomerStatus) {
-  if (to === 'ARCHIVED') return 'customers.archive';
-  if (from === 'ARCHIVED') return 'customers.restore';
-  return 'customers.update';
 }
 
 function listFilter(
@@ -323,7 +317,7 @@ export class CustomersService {
             AND: [view],
             OR: changes.map((row) => ({
               ...row,
-              AND: [customerScope(actor, statusAction(row.status, next))],
+              AND: [customerScope(actor, customerStatusAction(publicStatus[row.status], status))],
             })),
           },
           data: { status: next, updatedBy: actor.id },
@@ -333,7 +327,7 @@ export class CustomersService {
         await this.audit.recordMany(
           tx,
           changes.map((row) => ({
-            ...event(actor.id, row.id, statusAction(row.status, next)),
+            ...event(actor.id, row.id, customerStatusAction(publicStatus[row.status], status)),
             reason,
             changes: { from: publicStatus[row.status], to: status },
           })),

@@ -7,4 +7,5 @@ export {
   type EffectiveActions,
   type GrantLevel,
 } from './actions.js';
+export { customerStatusAction } from './customers.policy.js';
 export { ruleFor, subjectFor } from './rules.js';
