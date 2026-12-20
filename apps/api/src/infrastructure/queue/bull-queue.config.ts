@@ -1,12 +1,12 @@
 import { JobsOptions } from 'bullmq';
 import ms from 'ms';
 
-export const BullQueueRemoveOnComplete = {
+const BullQueueRemoveOnComplete = {
   age: ms('1d') / ms('1s'),
   count: 1_000,
 } as const;
 
-export const BullQueueRemoveOnFail = {
+const BullQueueRemoveOnFail = {
   age: ms('7d') / ms('1s'),
   count: 5_000,
 } as const;

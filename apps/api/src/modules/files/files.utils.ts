@@ -10,7 +10,7 @@ export function createObjectKey(ownerUserId: string, originalName: string): stri
   return `users/${ownerUserId}/${year}/${month}/${randomUUID()}-${sanitizeFileName(originalName)}`;
 }
 
-export function sanitizeFileName(originalName: string): string {
+function sanitizeFileName(originalName: string): string {
   const sanitized = originalName.trim().replace(UNSAFE_FILENAME_CHARACTERS, '-');
   const compact = sanitized.replace(/^-+|-+$/g, '');
 

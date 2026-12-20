@@ -1,5 +1,5 @@
 import type { RequestUser } from '@common/request-context';
-import { Request } from 'express';
+import type { Request } from 'express';
 
 export type AuthenticatedUser = RequestUser;
 

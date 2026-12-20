@@ -7,7 +7,7 @@ import {
 import { getRequestPath } from '@common/http/request-path';
 import { Prisma } from '@generated/prisma/client';
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus } from '@nestjs/common';
-import { Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import { Logger } from 'nestjs-pino';
 
 interface HttpExceptionBody {

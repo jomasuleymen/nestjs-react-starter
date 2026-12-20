@@ -15,6 +15,7 @@
     "packages/audit-events": { "project": ["src/**/*.ts"] },
     "packages/file-policy": { "project": ["src/**/*.ts"] },
     "packages/api-client": {
+      "entry": ["src/generated/client/client.gen.ts"],
       "project": ["src/**/*.ts", "*.ts", "!src/generated/**"]
     }
   }
