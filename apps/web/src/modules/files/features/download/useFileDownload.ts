@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useCallback, useRef } from 'react';
+import { useUnmount } from 'usehooks-ts';
 
 import { isApiError } from '@api/http';
 
@@ -8,9 +9,10 @@ import { fileMutations } from '../../api/files.mutations';
 export function useFileDownload(fileId: string) {
   const { mutate, error, isPending, reset } = useMutation(fileMutations.download);
   const active = useRef<AbortController | null>(null);
-  useEffect(() => () => active.current?.abort(), []);
+  const cancel = () => active.current?.abort();
+  useUnmount(cancel);
 
-  function start() {
+  const start = useCallback(() => {
     if (active.current) return;
     const controller = new AbortController();
     active.current = controller;
@@ -24,12 +26,12 @@ export function useFileDownload(fileId: string) {
         },
       },
     );
-  }
+  }, [fileId, mutate, reset]);
 
   const cancelled = isApiError(error) && error.kind === 'aborted';
   return {
     start,
-    cancel: () => active.current?.abort(),
+    cancel,
     cancelled,
     error: cancelled ? null : error,
     isPending,

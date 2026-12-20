@@ -1,75 +1,42 @@
-import { Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { useBoolean, useMediaQuery, useToggle } from 'usehooks-ts';
+import { cn } from '@shared/lib/css.utils';
+import { Dialog } from './dialog';
+import { SidebarContext } from './sidebar.context';
 
-import { Button } from './button';
-
-interface SidebarProps {
-  title: string;
+export function Sidebar({
+  navigation,
+  children,
+}: {
+  navigation: (compact: boolean, close: () => void) => ReactNode;
   children: ReactNode;
-}
-
-export function Sidebar({ title, children }: SidebarProps) {
-  const [collapsed, setCollapsed] = useState(false);
-  const drawer = useRef<HTMLDialogElement>(null);
-  const toggleLabel = collapsed ? 'Развернуть меню' : 'Свернуть меню';
+}) {
+  const desktop = useMediaQuery('(min-width: 64rem)');
+  const [collapsed, toggleCollapsed] = useToggle();
+  const { value: open, setFalse: close, toggle: toggleDrawer } = useBoolean();
 
   useEffect(() => {
-    const desktop = window.matchMedia('(min-width: 48rem)');
-    const closeDrawer = () => drawer.current?.close();
-    desktop.addEventListener('change', closeDrawer);
-    return () => desktop.removeEventListener('change', closeDrawer);
-  }, []);
+    if (desktop) close();
+  }, [desktop, close]);
 
+  const toggle = desktop ? toggleCollapsed : toggleDrawer;
   return (
-    <>
+    <SidebarContext value={{ collapsed, open, toggle }}>
       <aside
         data-slot="sidebar"
-        data-collapsible={collapsed ? 'icon' : undefined}
-        className="group hidden w-60 shrink-0 border-r bg-muted p-3 motion-safe:transition-[width] data-[collapsible=icon]:w-[4.5rem] md:block"
+        className={cn(
+          'sticky top-0 hidden h-dvh shrink-0 flex-col overflow-y-auto border-r bg-sidebar px-3 lg:flex',
+          collapsed ? 'w-20' : 'w-62',
+        )}
       >
-        <div className="mb-4 flex items-center justify-between">
-          <span className="pl-3 font-semibold group-data-[collapsible=icon]:hidden">{title}</span>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-expanded={!collapsed}
-            aria-label={toggleLabel}
-            title={toggleLabel}
-            onClick={() => setCollapsed(!collapsed)}
-          >
-            {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-          </Button>
-        </div>
-        {children}
+        {navigation(collapsed, close)}
       </aside>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="m-2 md:hidden"
-        aria-label="Открыть меню"
-        aria-haspopup="dialog"
-        onClick={() => drawer.current?.showModal()}
-      >
-        <Menu />
-      </Button>
-      <dialog
-        ref={drawer}
-        aria-label={title}
-        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[90vw] bg-background p-3 text-foreground shadow-xl backdrop:bg-black/40"
-      >
-        <div className="mb-4 flex items-center justify-between">
-          <span className="pl-3 font-semibold">{title}</span>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Закрыть меню"
-            onClick={() => drawer.current?.close()}
-          >
-            <X />
-          </Button>
-        </div>
-        {children}
-      </dialog>
-    </>
+      {open && (
+        <Dialog drawer title="Меню" onDismiss={close} className="flex flex-col bg-sidebar">
+          {navigation(false, close)}
+        </Dialog>
+      )}
+      {children}
+    </SidebarContext>
   );
 }

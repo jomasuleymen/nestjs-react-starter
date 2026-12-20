@@ -2,17 +2,13 @@ import { MutationCache, QueryClient, type QueryKey } from '@tanstack/react-query
 
 import { isApiError } from '@api/http';
 
-const shouldRetry = (failureCount: number, error: unknown): boolean => {
-  if (failureCount >= 2) {
-    return false;
-  }
+import { isTemporaryFailure } from '@shared/api/query';
 
+function shouldRetry(failureCount: number, error: unknown) {
   return (
-    isApiError(error) &&
-    !error.retryAfterSeconds &&
-    (error.kind === 'network' || error.kind === 'timeout' || (error.status ?? 0) >= 500)
+    failureCount < 2 && isApiError(error) && !error.retryAfterSeconds && isTemporaryFailure(error)
   );
-};
+}
 
 async function refreshQueries(client: QueryClient, queryKey: QueryKey) {
   // Without cancellation, an initial prefetch can finish with data from before the write.

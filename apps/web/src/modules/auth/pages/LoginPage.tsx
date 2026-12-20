@@ -1,7 +1,5 @@
 import { Brand } from '@shared/components/Brand';
 import { ColorSchemeSwitch } from '@shared/theme/ColorSchemeSwitch';
-
-import { LoginArtwork } from '../components/LoginArtwork';
 import { LoginForm } from '../features/login/LoginForm';
 
 interface LoginPageProps {
@@ -11,21 +9,20 @@ interface LoginPageProps {
 
 export function LoginPage({ notice, onSuccess }: LoginPageProps) {
   return (
-    <main className="grid min-h-dvh lg:grid-cols-2">
-      <div className="flex flex-col px-6 py-5 sm:px-12 sm:py-9">
-        <div className="flex items-center justify-between">
-          <Brand />
-          <ColorSchemeSwitch />
-        </div>
-        <div className="mx-auto my-auto w-full max-w-[380px] pt-12 pb-24">
-          <h1 className="text-[2rem] font-semibold tracking-tight">Вход в аккаунт</h1>
-          <p className="mt-2 text-muted-foreground">
-            {notice ?? 'Введите логин и пароль, чтобы продолжить.'}
-          </p>
-          <LoginForm onSuccess={onSuccess} />
-        </div>
+    <main className="grid min-h-dvh place-items-center px-4 py-16">
+      <div className="absolute top-3 right-3 sm:top-5 sm:right-5">
+        <ColorSchemeSwitch />
       </div>
-      <LoginArtwork />
+      <section className="panel w-full max-w-md p-6 shadow-panel sm:p-9">
+        <Brand />
+        <h1 className="mt-7 text-2xl font-semibold tracking-tight">Вход в аккаунт</h1>
+        {notice && (
+          <p role="status" className="mt-3 rounded-md bg-warning-surface p-3 text-sm text-warning">
+            {notice}
+          </p>
+        )}
+        <LoginForm onSuccess={onSuccess} />
+      </section>
     </main>
   );
 }

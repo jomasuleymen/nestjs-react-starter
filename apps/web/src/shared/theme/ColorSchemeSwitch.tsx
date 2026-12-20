@@ -14,7 +14,7 @@ export const ColorSchemeSwitch = () => {
       variant="ghost"
       size="icon"
       aria-label={label}
-      title={label}
+      className="rounded-full"
       onClick={() => setColorScheme(isDark ? 'light' : 'dark')}
     >
       {isDark ? <Sun /> : <Moon />}

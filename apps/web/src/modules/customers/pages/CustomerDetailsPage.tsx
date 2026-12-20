@@ -1,11 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ArrowLeft, CalendarDays, Mail, Pencil, Phone, Trash2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  Building2,
+  CalendarDays,
+  Mail,
+  NotebookPen,
+  Pencil,
+  Phone,
+  Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
-
+import { canKeepQueryData } from '@shared/api/query';
 import { Button } from '@shared/ui/button';
-
-import { canKeepCustomerData, customerOptions } from '../api/customers.queries';
+import { customerOptions } from '../api/customers.queries';
 import type { CustomerService } from '../api/customers.api';
 import { CustomerAvatar } from '../components/CustomerAvatar';
 import { QueryState, RefreshWarning } from '../components/QueryState';
@@ -24,27 +32,26 @@ interface CustomerDetailsPageProps {
 
 export function CustomerDetailsPage({ id, service, search, onRemoved }: CustomerDetailsPageProps) {
   const { data: customer, error, refetch } = useQuery(customerOptions(service, id));
-  const [dialog, setDialog] = useState<'edit' | 'remove'>();
+  const [dialog, setDialog] = useState<'edit' | 'notes' | 'remove'>();
   const dismiss = () => setDialog(undefined);
-
   return (
     <>
       <Link
         to="/customers"
         search={search}
-        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+        className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:underline"
       >
-        <ArrowLeft className="size-4" aria-hidden="true" />К списку клиентов
+        <ArrowLeft className="size-4" />К списку клиентов
       </Link>
-      {!customer || !canKeepCustomerData(error) ? (
+      {!customer || !canKeepQueryData(error) ? (
         <QueryState error={error} retry={() => void refetch()} />
       ) : (
-        <article className="rounded-2xl border">
+        <article className="panel overflow-clip">
           {error && <RefreshWarning retry={() => void refetch()} />}
-          <header className="flex flex-wrap items-center gap-4 border-b p-5 sm:p-8">
+          <header className="flex flex-wrap items-start gap-4 border-b sm:items-center bg-sidebar p-5 sm:p-7">
             <CustomerAvatar large name={customer.name} />
-            <div className="min-w-0 flex-1 basis-44">
-              <h1 className="mb-2 text-2xl font-semibold tracking-tight wrap-anywhere">
+            <div className="min-w-0 flex-1 basis-40">
+              <h1 className="mb-2 text-xl sm:text-2xl font-semibold tracking-tight">
                 {customer.name}
               </h1>
               <StatusBadge status={customer.status} />
@@ -55,56 +62,79 @@ export function CustomerDetailsPage({ id, service, search, onRemoved }: Customer
                 Изменить
               </Button>
               <Button
-                variant="ghost"
+                variant="outline"
                 size="icon"
                 className="text-destructive"
                 aria-label="Удалить клиента"
-                title="Удалить клиента"
                 onClick={() => setDialog('remove')}
               >
                 <Trash2 />
               </Button>
             </div>
           </header>
-          <div className="grid gap-8 p-5 sm:p-8 md:grid-cols-2">
-            <dl className="grid min-w-0 gap-5 text-sm wrap-anywhere">
-              <div>
-                <dt className="mb-1 text-muted-foreground">Компания</dt>
-                <dd>{customer.company || 'Не указана'}</dd>
-              </div>
-              <div>
-                <dt className="mb-1 flex items-center gap-2 text-muted-foreground">
-                  <Mail className="size-4" />
-                  Электронная почта
-                </dt>
-                <dd>{customer.email}</dd>
-              </div>
-              <div>
-                <dt className="mb-1 flex items-center gap-2 text-muted-foreground">
-                  <Phone className="size-4" />
-                  Телефон
-                </dt>
-                <dd>{customer.phone || 'Не указан'}</dd>
-              </div>
-              <div>
-                <dt className="mb-1 flex items-center gap-2 text-muted-foreground">
-                  <CalendarDays className="size-4" />
-                  Дата добавления
-                </dt>
-                <dd>
-                  <time dateTime={customer.createdAt}>{formatDate(customer.createdAt)}</time>
-                </dd>
-              </div>
-            </dl>
-            <section className="rounded-xl bg-muted p-5">
-              <h2 className="font-semibold">Заметка</h2>
-              <p className="mt-3 text-sm leading-6 whitespace-pre-wrap text-muted-foreground wrap-anywhere">
+          <div className="grid gap-7 p-5 sm:p-7 md:grid-cols-2">
+            <section className="min-w-0">
+              <h2 className="mb-3 font-semibold">Данные клиента</h2>
+              <dl className="divide-y text-sm wrap-anywhere">
+                {(
+                  [
+                    [Building2, 'Компания', customer.company || 'Не указана'],
+                    [
+                      Mail,
+                      'Электронная почта',
+                      <a className="text-primary hover:underline" href={`mailto:${customer.email}`}>
+                        {customer.email}
+                      </a>,
+                    ],
+                    [
+                      Phone,
+                      'Телефон',
+                      customer.phone ? (
+                        <a
+                          className="text-primary hover:underline"
+                          href={`tel:${customer.phone.replace(/[^+0-9]/g, '')}`}
+                        >
+                          {customer.phone}
+                        </a>
+                      ) : (
+                        'Не указан'
+                      ),
+                    ],
+                    [
+                      CalendarDays,
+                      'Дата добавления',
+                      <time dateTime={customer.createdAt}>{formatDate(customer.createdAt)}</time>,
+                    ],
+                  ] as const
+                ).map(([Icon, label, value]) => (
+                  <div key={label} className="grid gap-1 py-3">
+                    <dt className="flex items-center gap-2 text-muted-foreground">
+                      <Icon className="size-4" />
+                      {label}
+                    </dt>
+                    <dd className="ml-6 font-medium">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+            <section className="min-w-0 border-t pt-5 md:border-t-0 md:border-l md:pt-0 md:pl-7">
+              <h2 className="flex items-center gap-2 font-semibold">
+                <NotebookPen className="size-5 text-primary" />
+                Заметка
+              </h2>
+              <p className="mt-4 text-sm leading-6 whitespace-pre-wrap text-muted-foreground">
                 {customer.notes || 'Заметок пока нет'}
               </p>
+              {!customer.notes && (
+                <Button className="mt-4" variant="outline" onClick={() => setDialog('notes')}>
+                  Добавить заметку
+                </Button>
+              )}
             </section>
           </div>
-          {dialog === 'edit' && (
+          {(dialog === 'edit' || dialog === 'notes') && (
             <LazyCustomerEditor
+              focusNotes={dialog === 'notes'}
               service={service}
               customer={customer}
               onSaved={dismiss}

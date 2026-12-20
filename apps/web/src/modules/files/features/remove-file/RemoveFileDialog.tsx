@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { useMutation } from '@tanstack/react-query';
 
 import { ConfirmDialog } from '@shared/components/ConfirmDialog';
@@ -21,7 +22,17 @@ export function RemoveFileDialog({ fileId, name, onDismiss, onRemoved }: RemoveF
       busy={remove.isPending}
       error={remove.error?.message}
       onDismiss={onDismiss}
-      onConfirm={() => remove.mutate({ fileId }, { onSuccess: onRemoved })}
+      onConfirm={() =>
+        remove.mutate(
+          { fileId },
+          {
+            onSuccess: () => {
+              toast.success('Файл удалён');
+              onRemoved();
+            },
+          },
+        )
+      }
     >
       Файл «{name}» будет удалён с сервера.
     </ConfirmDialog>

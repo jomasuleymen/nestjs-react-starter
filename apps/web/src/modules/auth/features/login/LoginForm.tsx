@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowRight, Eye, EyeOff, LoaderCircle } from 'lucide-react';
+import { Eye, EyeOff, LoaderCircle } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useToggle } from 'usehooks-ts';
 
@@ -43,7 +43,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
 
   return (
     <form
-      className="mt-9 space-y-6"
+      className="mt-6 grid gap-5"
       noValidate
       onSubmit={(event) => {
         if (isSubmitting) event.preventDefault();
@@ -57,7 +57,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
             {...attributes}
             {...register('login')}
             readOnly={isSubmitting}
-            placeholder="Введите логин"
+            className="h-12"
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
@@ -70,11 +70,10 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
         {(attributes) => (
           <div className="relative">
             <Input
-              className="pr-12"
+              className="h-12 pr-12"
               {...attributes}
               {...register('password')}
               readOnly={isSubmitting}
-              placeholder="Введите пароль"
               type={visible ? 'text' : 'password'}
               autoComplete="current-password"
               minLength={password.minLength}
@@ -84,7 +83,7 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
               type="button"
               variant="ghost"
               size="icon"
-              className="absolute top-0.5 right-0.5 text-muted-foreground [&_svg]:size-[18px]"
+              className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground"
               aria-label={visible ? 'Скрыть пароль' : 'Показать пароль'}
               onClick={togglePassword}
             >
@@ -94,19 +93,17 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
         )}
       </FormField>
       {errors.root?.message && (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive" role="alert">
           {errors.root.message}
         </p>
       )}
-      <Button type="submit" className="mt-2 h-12 w-full text-base" disabled={isSubmitting}>
+      <Button type="submit" className="mt-1 h-12 w-full font-semibold" disabled={isSubmitting}>
         {isSubmitting ? (
           <>
             Входим… <LoaderCircle className="motion-safe:animate-spin" />
           </>
         ) : (
-          <>
-            Войти <ArrowRight />
-          </>
+          'Войти'
         )}
       </Button>
     </form>

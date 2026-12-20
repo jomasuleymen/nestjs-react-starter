@@ -14,12 +14,7 @@ import type {
   CustomerList,
   CustomerSearch,
 } from '../model/customers.types';
-import {
-  columnWidths,
-  customerColumns,
-  customerTableFeatures,
-  sortLabels,
-} from './customers.columns';
+import { columnWidths, customerColumns, customerTableFeatures } from './customers.columns';
 import { CustomerPagination } from './CustomerPagination';
 
 interface CustomerTableProps {
@@ -65,57 +60,23 @@ export function CustomerTable({
   }, [selectionKey]);
 
   const selected = table.getSelectedRowModel().rows.map((row) => row.id);
-  const restoreFocus = useRef(false);
+
   function clearSelection() {
-    restoreFocus.current = true;
     setRowSelection({});
+    // Let the closing confirmation finish restoring focus first.
+    requestAnimationFrame(() => header.current?.querySelector('input')?.focus());
   }
 
-  useLayoutEffect(() => {
-    if (restoreFocus.current && !selected.length) {
-      restoreFocus.current = false;
-      header.current?.querySelector('input')?.focus();
-    }
-  }, [selected.length]);
-
   return (
-    <div className="rounded-2xl border">
-      <div className="flex items-center gap-2 border-b px-3 py-2 text-sm lg:hidden">
-        <label htmlFor="customer-sort" className="text-muted-foreground">
-          Сортировка
-        </label>
-        <select
-          id="customer-sort"
-          aria-disabled={pending}
-          className="h-10 min-w-0 flex-1 rounded-md bg-background"
-          value={sort}
-          onChange={(event) => {
-            const field = sortFields.find((key) => key === event.target.value);
-            if (!pending && field)
-              onSearch({ sort: field, order: field === 'createdAt' ? 'desc' : 'asc' });
-          }}
-        >
-          {sortFields.map((key) => (
-            <option key={key} value={key}>
-              {sortLabels[key]}
-            </option>
-          ))}
-        </select>
-        <Button
-          size="icon"
-          variant="ghost"
-          aria-label={order === 'asc' ? 'Сортировать по убыванию' : 'Сортировать по возрастанию'}
-          aria-disabled={pending}
-          onClick={() => !pending && onSearch({ order: order === 'asc' ? 'desc' : 'asc' })}
-        >
-          {order === 'asc' ? <ArrowUp /> : <ArrowDown />}
-        </Button>
-      </div>
+    <div>
       {!pending && selected.length > 0 && (
         <BulkCustomerStatus service={service} ids={selected} clear={clearSelection} />
       )}
-      <table className="w-full table-fixed text-left text-sm" aria-label="Клиенты">
-        <thead ref={header} className="bg-muted text-muted-foreground">
+      <table
+        className="w-full table-fixed text-left text-sm [&_:focus]:scroll-mt-17"
+        aria-label="Клиенты"
+      >
+        <thead ref={header} className="bg-sidebar text-muted-foreground">
           {table.getHeaderGroups().map((group) => (
             <tr key={group.id}>
               {group.headers.map((header) => {
@@ -131,17 +92,28 @@ export function CustomerTable({
                     inert={pending && id === 'select'}
                     key={id}
                     className={cn(
-                      'h-12 px-2 font-medium first:rounded-tl-2xl last:rounded-tr-2xl',
+                      'h-11 px-1 text-xs font-semibold @xl/list:px-2',
                       columnWidths[id],
                     )}
                     aria-sort={
                       direction ? (direction === 'asc' ? 'ascending' : 'descending') : undefined
                     }
                   >
+                    {id === 'name' && (
+                      <CompactSort
+                        sort={sort}
+                        order={order}
+                        pending={pending}
+                        onSearch={onSearch}
+                      />
+                    )}
                     {field ? (
                       <button
                         type="button"
-                        className="inline-flex h-10 cursor-pointer items-center gap-1.5 hover:text-foreground"
+                        className={cn(
+                          'inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-sm hover:text-primary aria-disabled:opacity-60',
+                          id === 'name' && 'hidden @4xl/list:inline-flex',
+                        )}
                         aria-disabled={pending}
                         onClick={() =>
                           !pending &&
@@ -152,7 +124,7 @@ export function CustomerTable({
                         }
                       >
                         {title}
-                        <Icon className="size-3.5" aria-hidden="true" />
+                        <Icon className="size-4" aria-hidden="true" />
                       </button>
                     ) : (
                       title
@@ -167,10 +139,16 @@ export function CustomerTable({
           {table.getRowModel().rows.map((row) => (
             <tr
               key={row.id}
-              className={cn('border-t hover:bg-muted/60', row.getIsSelected() && 'bg-accent/50')}
+              className={cn(
+                'border-t hover:bg-muted/60 focus-within:bg-muted/60',
+                row.getIsSelected() && 'bg-accent/40',
+              )}
             >
               {row.getAllCells().map((cell) => (
-                <td key={cell.id} className={cn('px-2 py-3', columnWidths[cell.column.id])}>
+                <td
+                  key={cell.id}
+                  className={cn('px-1 py-2 @xl/list:px-2', columnWidths[cell.column.id])}
+                >
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
               ))}
@@ -179,6 +157,46 @@ export function CustomerTable({
         </tbody>
       </table>
       <CustomerPagination pending={pending} table={table} onSearch={onSearch} />
+    </div>
+  );
+}
+
+type CompactSortProps = Pick<CustomerSearch, 'sort' | 'order'> &
+  Pick<CustomerTableProps, 'pending' | 'onSearch'>;
+
+function CompactSort({ sort, order, pending, onSearch }: CompactSortProps) {
+  const labels = { createdAt: 'По дате', name: 'По имени', company: 'По компании' };
+  return (
+    <div className="flex items-center gap-1 text-sm @4xl/list:hidden">
+      <select
+        aria-label="Сортировка клиентов"
+        aria-disabled={pending}
+        className="h-11 min-w-0 flex-1 bg-transparent font-medium text-foreground"
+        value={sort}
+        onChange={(event) => {
+          const field = sortFields.find((key) => key === event.target.value);
+          if (!pending && field)
+            onSearch({
+              sort: field,
+              order: field === 'createdAt' ? 'desc' : 'asc',
+            });
+        }}
+      >
+        {sortFields.map((key) => (
+          <option key={key} value={key}>
+            {labels[key]}
+          </option>
+        ))}
+      </select>
+      <Button
+        size="icon"
+        variant="ghost"
+        aria-label={order === 'asc' ? 'Сортировать по убыванию' : 'Сортировать по возрастанию'}
+        aria-disabled={pending}
+        onClick={() => !pending && onSearch({ order: order === 'asc' ? 'desc' : 'asc' })}
+      >
+        {order === 'asc' ? <ArrowUp /> : <ArrowDown />}
+      </Button>
     </div>
   );
 }

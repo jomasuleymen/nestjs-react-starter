@@ -7,6 +7,7 @@ import { Input } from '@shared/ui/input';
 import { customerLimits, statuses } from '../model/customers.constants';
 import type { ChangeSearch, CustomerList, CustomerSearch } from '../model/customers.types';
 
+const filters = ['all', ...statuses] as const;
 const labels = { all: 'Все', active: 'Активные', lead: 'Потенциальные', archived: 'В архиве' };
 
 interface CustomerFiltersProps {
@@ -28,46 +29,66 @@ export function CustomerFilters({ inputRef, search, onSearch, counts }: Customer
     return () => clearTimeout(timer);
   }, [value, search.q, onSearch]);
 
+  const count = (status: CustomerSearch['status']) =>
+    counts?.[status]?.toLocaleString('ru-RU') ?? '–';
+
   return (
-    <div className="flex flex-col-reverse justify-between gap-4 lg:flex-row lg:items-center">
-      <div
-        className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap"
-        role="group"
-        aria-label="Статус клиента"
-      >
-        {(['all', ...statuses] as const).map((status) => (
-          <button
-            key={status}
-            type="button"
-            aria-pressed={search.status === status}
-            onClick={() => onSearch({ status })}
-            className={cn(
-              'inline-flex min-h-10 cursor-pointer items-center justify-between gap-1 rounded-lg px-2 text-xs min-[380px]:text-sm sm:gap-2 font-medium transition-colors sm:px-3',
-              search.status === status
-                ? 'bg-accent text-accent-foreground'
-                : 'text-muted-foreground hover:bg-muted',
-            )}
-          >
-            {labels[status]}
-            <span className="text-xs tabular-nums">{counts?.[status] ?? '–'}</span>
-          </button>
-        ))}
-      </div>
-      <div className="relative lg:w-80">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b p-3 @xl/list:p-4">
+      <div className="relative min-w-0 flex-1 basis-66 @3xl/list:max-w-80">
         <Search
-          className="pointer-events-none absolute top-3 left-3.5 size-5 text-muted-foreground"
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
           aria-hidden="true"
         />
         <Input
           ref={inputRef}
           type="search"
           aria-label="Поиск клиентов"
-          className="h-11 pl-11"
-          placeholder="Поиск по клиентам"
+          className="pl-9 text-ellipsis placeholder:text-sm @xl/list:h-10"
+          placeholder="Имя, почта, тел., компания"
           maxLength={customerLimits.search}
           value={value}
           onChange={(event) => setValue(event.target.value)}
         />
+      </div>
+      <select
+        aria-label="Статус клиента"
+        className="field flex-1 basis-56 @xl/list:hidden"
+        value={search.status}
+        onChange={(event) => {
+          const status = filters.find((key) => key === event.target.value);
+          if (status) onSearch({ status });
+        }}
+      >
+        {filters.map((status) => (
+          <option key={status} value={status}>
+            {status === 'all' ? 'Все статусы' : labels[status]} ({count(status)})
+          </option>
+        ))}
+      </select>
+      <div
+        className="hidden flex-wrap items-center gap-1 @xl/list:flex"
+        role="group"
+        aria-label="Статус клиента"
+      >
+        {filters.map((status) => (
+          <button
+            key={status}
+            type="button"
+            aria-pressed={search.status === status}
+            onClick={() => onSearch({ status })}
+            className={cn(
+              'inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm font-medium',
+              search.status === status
+                ? 'bg-accent text-accent-foreground'
+                : 'text-muted-foreground hover:bg-muted',
+            )}
+          >
+            {labels[status]}
+            <span className="rounded bg-card/70 px-1.5 py-0.5 text-xs tabular-nums">
+              {count(status)}
+            </span>
+          </button>
+        ))}
       </div>
     </div>
   );

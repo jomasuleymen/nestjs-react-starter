@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { useLayoutEffect } from 'react';
+import { Toaster } from 'sonner';
 import { ErrorBoundary } from 'react-error-boundary';
 
 import { PublicStatusPage } from '@shared/components/PublicStatusPage';
@@ -27,6 +28,13 @@ export function App() {
     >
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
+        <Toaster
+          hotkey={[]}
+          theme={colorScheme}
+          duration={3500}
+          position="bottom-right"
+          containerAriaLabel="Уведомления"
+        />
       </QueryClientProvider>
     </ErrorBoundary>
   );

@@ -32,14 +32,14 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
         else void submit(event);
       }}
     >
-      <fieldset className="grid gap-4" disabled={busy}>
+      <fieldset className="grid min-w-0 gap-4" disabled={busy}>
         <FormField id="customer-name" label="Имя и фамилия" required error={errors.name?.message}>
           {(props) => (
             <Input
               {...props}
               {...register('name')}
               autoComplete="name"
-              placeholder="Алия Садыкова"
+              placeholder="Как обращаться к клиенту"
               maxLength={customerLimits.name}
             />
           )}
@@ -56,7 +56,7 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
               {...register('email')}
               type="email"
               autoComplete="email"
-              placeholder="aliya@example.com"
+              placeholder="name@example.com"
               maxLength={customerLimits.email}
             />
           )}
@@ -87,11 +87,7 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
         </div>
         <FormField id="customer-status" label="Статус" required error={errors.status?.message}>
           {(props) => (
-            <select
-              {...props}
-              {...register('status')}
-              className="h-12 rounded-lg border border-input bg-background px-3 text-sm"
-            >
+            <select {...props} {...register('status')} className="field">
               {statuses.map((status) => (
                 <option key={status} value={status}>
                   {statusLabels[status]}
@@ -105,7 +101,7 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
             <textarea
               {...props}
               {...register('notes')}
-              className="min-h-20 resize-y rounded-lg border border-input p-3 text-sm"
+              className="field min-h-24 resize-y py-2.5"
               maxLength={customerLimits.notes}
               rows={3}
               placeholder={`До ${customerLimits.notes} символов`}
@@ -113,12 +109,12 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
           )}
         </FormField>
         {errors.root && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
             {errors.root.message}
           </p>
         )}
-        <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
-          <Button type="button" variant="ghost" onClick={onCancel}>
+        <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:justify-end">
+          <Button type="button" variant="outline" onClick={onCancel}>
             Отмена
           </Button>
           <Button type="submit" disabled={editing && !isDirty}>

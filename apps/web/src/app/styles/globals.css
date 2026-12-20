@@ -1,62 +1,6 @@
 @import 'tailwindcss' source('../../');
+@import 'tw-animate-css';
 @import './theme.css';
-
-@layer components {
-  /* Keep the initial loader visible until React renders the first screen. */
-  #root:not(:empty) + .app-loader {
-    display: none;
-  }
-
-  .app-loader {
-    @apply relative isolate grid min-h-dvh place-content-center justify-items-center gap-4 text-3xl font-semibold tracking-tight;
-    background: radial-gradient(circle, var(--accent), transparent 22rem);
-  }
-
-  .app-loader::before {
-    content: '';
-    @apply absolute inset-0 -z-10;
-    background:
-      linear-gradient(27deg, transparent 49%, var(--primary) 50%, transparent 51%),
-      linear-gradient(-27deg, transparent 49%, var(--primary) 50%, transparent 51%);
-    background-size: 88px 45px;
-    background-position: center;
-    mask-image: radial-gradient(circle, transparent 4rem, black 9rem, transparent 21rem);
-    opacity: 0.07;
-  }
-
-  .app-loader > svg {
-    @apply size-18 rounded-3xl bg-primary p-4 text-primary-foreground shadow-xl shadow-primary/20;
-  }
-
-  .loader-label {
-    @apply text-sm font-normal tracking-normal text-muted-foreground motion-safe:sr-only;
-  }
-
-  .loader-track {
-    @apply mt-2 h-1 w-40 overflow-hidden rounded-full bg-primary/15 motion-reduce:hidden;
-  }
-
-  .loader-track::before {
-    content: '';
-    @apply block h-full w-2/5 rounded-full bg-primary;
-    transform: translateX(75%);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .loader-track::before {
-      animation: loading 1.35s ease-in-out infinite alternate;
-    }
-  }
-
-  @keyframes loading {
-    from {
-      transform: translateX(0);
-    }
-    to {
-      transform: translateX(150%);
-    }
-  }
-}
 
 @layer base {
   * {
@@ -65,10 +9,95 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
-  html:has(dialog:modal) {
-    overflow: hidden;
+  #root {
+    isolation: isolate;
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
+  }
+  svg.lucide {
+    stroke-width: 1.8;
+  }
+  a:active,
+  button:enabled:active {
+    opacity: 0.8;
+  }
+  h1,
+  h2,
+  p {
+    overflow-wrap: anywhere;
+  }
+  select {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* The notification region mounts before the first route resolves. */
+  #root:has(main, .app-loader) + .app-loader {
+    display: none;
+  }
+  .app-loader {
+    @apply min-h-dvh lg:border-l-[15.5rem] lg:border-sidebar;
+  }
+  .app-loader::before {
+    content: '';
+    @apply block h-15 border-b bg-card;
+  }
+  .app-loader > div {
+    @apply mx-auto grid max-w-6xl gap-4 px-3 py-5 sm:px-8 sm:py-8 xl:px-10;
+  }
+  .app-loader span {
+    @apply h-24 rounded-lg bg-muted;
+  }
+  .app-loader span:first-child {
+    @apply mb-3 h-9 w-2/3 max-w-xs;
+  }
+  .login-loader {
+    @apply grid place-items-center border-0 px-4 py-16;
+  }
+  .login-loader::before {
+    @apply hidden;
+  }
+  .login-loader > div {
+    @apply m-0 w-full max-w-md gap-7 rounded-xl border bg-card p-6 sm:p-9;
+  }
+  .login-loader span {
+    @apply h-12;
+  }
+  .login-loader span:first-child {
+    @apply mb-3 h-24;
+  }
+  .field {
+    @apply h-11 w-full min-w-0 rounded-md border border-input bg-card px-3 text-base text-foreground placeholder:text-muted-foreground hover:border-foreground focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive md:text-sm;
+  }
+  .panel {
+    @apply rounded-xl border bg-card;
+  }
+}
+
+[data-sonner-toaster][data-sonner-theme] {
+  --normal-bg: var(--card);
+  --normal-text: var(--foreground);
+  --normal-border: var(--border);
+  --border-radius: var(--radius);
+}
+[data-sonner-toaster][data-sonner-theme],
+[data-sonner-toaster][data-sonner-theme] [data-sonner-toast],
+[data-sonner-toaster][data-sonner-theme] [data-sonner-toast] > * {
+  transition-property: transform, opacity;
+  transition-duration: 180ms;
+  transition-timing-function: ease-out;
+}
+[data-sonner-toaster][data-sonner-theme] [data-sonner-toast] {
+  box-shadow: var(--shadow-panel);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }

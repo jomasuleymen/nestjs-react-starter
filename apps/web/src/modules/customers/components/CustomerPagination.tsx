@@ -21,7 +21,7 @@ export function CustomerPagination({ pending, table, onSearch }: CustomerPaginat
   const offset = pageIndex * pageSize;
 
   return (
-    <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-sm text-muted-foreground sm:px-5">
+    <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-3 text-xs text-muted-foreground sm:px-5 sm:text-sm">
       <span role="status" className="tabular-nums">
         {offset + 1}–{offset + table.getRowModel().rows.length} из {table.getRowCount()}
       </span>
@@ -30,7 +30,7 @@ export function CustomerPagination({ pending, table, onSearch }: CustomerPaginat
           <span className="hidden sm:inline">На странице</span>
           <select
             aria-label="Клиентов на странице"
-            className="h-10 rounded-lg border bg-background px-2 text-foreground"
+            className="field w-auto px-2 sm:h-10"
             aria-disabled={pending}
             value={pageSize}
             onChange={(event) => {
@@ -49,7 +49,7 @@ export function CustomerPagination({ pending, table, onSearch }: CustomerPaginat
             variant="ghost"
             aria-label="Предыдущая страница"
             aria-disabled={previousDisabled}
-            className="aria-disabled:cursor-default aria-disabled:opacity-50"
+            className="border"
             onClick={() => !previousDisabled && onSearch({ page: page - 1 })}
           >
             <ChevronLeft />
@@ -62,7 +62,7 @@ export function CustomerPagination({ pending, table, onSearch }: CustomerPaginat
             variant="ghost"
             aria-label="Следующая страница"
             aria-disabled={nextDisabled}
-            className="aria-disabled:cursor-default aria-disabled:opacity-50"
+            className="border"
             onClick={() => !nextDisabled && onSearch({ page: page + 1 })}
           >
             <ChevronRight />

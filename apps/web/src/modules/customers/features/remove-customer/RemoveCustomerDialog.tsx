@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { useMutation } from '@tanstack/react-query';
 
 import { normalizeApiError } from '@api/http';
@@ -29,7 +30,14 @@ export function RemoveCustomerDialog({
       onDismiss={onDismiss}
       busy={remove.isPending}
       error={remove.error ? normalizeApiError(remove.error).message : undefined}
-      onConfirm={() => remove.mutate(customer.id, { onSuccess: onRemoved })}
+      onConfirm={() =>
+        remove.mutate(customer.id, {
+          onSuccess: () => {
+            toast.success('Клиент удалён');
+            onRemoved();
+          },
+        })
+      }
     >
       Карточка «{customer.name}» и заметка будут удалены. Отменить это действие нельзя.
     </ConfirmDialog>

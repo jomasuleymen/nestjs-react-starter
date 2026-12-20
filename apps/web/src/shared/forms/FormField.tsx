@@ -16,8 +16,8 @@ interface FormFieldProps {
 export function FormField({ id, label, required = false, error, children }: FormFieldProps) {
   const errorId = error ? id + '-error' : undefined;
   return (
-    <div className="grid min-w-0 gap-2">
-      <label className="text-sm font-medium" htmlFor={id}>
+    <div className="grid min-w-0 gap-1.5">
+      <label className="text-sm font-semibold" htmlFor={id}>
         {label}
         {required && (
           <span aria-hidden="true" className="text-destructive">

@@ -1,10 +1,8 @@
-import { Link } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 interface PageLayoutProps {
   title: string;
-  description: string;
+  description?: string;
   actions?: ReactNode;
   children: ReactNode;
 }
@@ -12,20 +10,15 @@ interface PageLayoutProps {
 export function PageLayout({ title, description, actions, children }: PageLayoutProps) {
   return (
     <>
-      <Link
-        to="/workspace"
-        className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        Workspace
-      </Link>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-          <p className="mt-2 max-w-2xl text-muted-foreground">{description}</p>
+      <header className="mb-5 sm:mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+          {actions}
         </div>
-        {actions}
-      </div>
+        {description && (
+          <p className="mt-1.5 max-w-2xl text-sm leading-5 text-muted-foreground">{description}</p>
+        )}
+      </header>
       {children}
     </>
   );

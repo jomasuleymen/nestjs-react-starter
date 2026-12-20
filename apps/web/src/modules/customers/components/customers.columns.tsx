@@ -16,11 +16,11 @@ import { CustomerAvatar } from './CustomerAvatar';
 import { StatusBadge } from './StatusBadge';
 
 export const columnWidths: Record<string, string> = {
-  select: 'w-11 text-center sm:w-14',
-  company: 'hidden w-[19%] md:table-cell',
-  status: 'hidden w-44 sm:table-cell',
-  createdAt: 'hidden w-40 lg:table-cell',
-  edit: 'w-14 sm:w-16',
+  select: 'w-13 text-center @xl/list:w-14',
+  company: 'hidden w-[19%] @2xl/list:table-cell',
+  status: 'hidden w-40 @xl/list:table-cell',
+  createdAt: 'hidden w-36 @4xl/list:table-cell',
+  edit: 'w-13 @xl/list:w-16',
 };
 
 export const sortLabels = { name: 'Клиент', company: 'Компания', createdAt: 'Добавлен' };
@@ -38,25 +38,29 @@ export function customerColumns(
     {
       id: 'select',
       header: ({ table }) => (
-        <input
-          type="checkbox"
-          aria-label="Выбрать всех на странице"
-          className="size-4 cursor-pointer accent-primary"
-          ref={(node) => {
-            if (node) node.indeterminate = table.getIsSomeRowsSelected();
-          }}
-          checked={table.getIsAllRowsSelected()}
-          onChange={table.getToggleAllRowsSelectedHandler()}
-        />
+        <label className="inline-grid size-11 cursor-pointer place-items-center align-middle">
+          <input
+            type="checkbox"
+            aria-label="Выбрать всех на странице"
+            className="size-4.5 cursor-pointer rounded accent-primary"
+            ref={(node) => {
+              if (node) node.indeterminate = table.getIsSomeRowsSelected();
+            }}
+            checked={table.getIsAllRowsSelected()}
+            onChange={table.getToggleAllRowsSelectedHandler()}
+          />
+        </label>
       ),
       cell: ({ row }) => (
-        <input
-          type="checkbox"
-          className="size-4 cursor-pointer accent-primary"
-          aria-label={'Выбрать ' + row.original.name}
-          checked={row.getIsSelected()}
-          onChange={row.getToggleSelectedHandler()}
-        />
+        <label className="inline-grid size-11 cursor-pointer place-items-center align-middle">
+          <input
+            type="checkbox"
+            className="size-4.5 cursor-pointer rounded accent-primary"
+            aria-label={'Выбрать ' + row.original.name}
+            checked={row.getIsSelected()}
+            onChange={row.getToggleSelectedHandler()}
+          />
+        </label>
       ),
     },
     {
@@ -68,22 +72,30 @@ export function customerColumns(
           to="/customers/$customerId"
           params={{ customerId: customer.id }}
           search={true}
-          className="group flex items-center gap-3 rounded-md"
+          className="group flex min-h-11 items-center gap-3 rounded-md"
         >
-          <div className="hidden min-[400px]:block">
+          <div className="hidden @sm/list:block">
             <CustomerAvatar name={customer.name} />
           </div>
           <div className="min-w-0">
-            <div className="truncate font-medium group-hover:text-primary group-hover:underline">
+            <div
+              title={customer.name}
+              className="truncate font-semibold group-hover:text-primary group-hover:underline"
+            >
               {customer.name}
             </div>
-            <div className="mt-0.5 truncate text-sm text-muted-foreground">{customer.email}</div>
+            <div title={customer.email} className="mt-0.5 truncate text-xs text-muted-foreground">
+              {customer.email}
+            </div>
             {customer.company && (
-              <div className="mt-1 truncate text-xs text-muted-foreground md:hidden">
+              <div
+                title={customer.company}
+                className="mt-1 truncate text-xs text-muted-foreground @2xl/list:hidden"
+              >
                 {customer.company}
               </div>
             )}
-            <div className="mt-2 sm:hidden">
+            <div className="mt-1.5 @xl/list:hidden">
               <StatusBadge status={customer.status} />
             </div>
           </div>
@@ -93,7 +105,11 @@ export function customerColumns(
     {
       accessorKey: 'company',
       header: sortLabels.company,
-      cell: ({ row }) => <div className="truncate">{row.original.company || '—'}</div>,
+      cell: ({ row }) => (
+        <div className="truncate" title={row.original.company}>
+          {row.original.company || '—'}
+        </div>
+      ),
     },
     {
       accessorKey: 'status',
@@ -105,7 +121,10 @@ export function customerColumns(
       accessorKey: 'createdAt',
       header: sortLabels.createdAt,
       cell: ({ row }) => (
-        <time className="text-muted-foreground" dateTime={row.original.createdAt}>
+        <time
+          className="text-xs text-muted-foreground tabular-nums"
+          dateTime={row.original.createdAt}
+        >
           {formatDate(row.original.createdAt)}
         </time>
       ),
@@ -118,7 +137,6 @@ export function customerColumns(
           size="icon"
           variant="ghost"
           className="text-muted-foreground"
-          title="Изменить клиента"
           aria-label={'Изменить ' + row.original.name}
           onClick={() => onEdit(row.original)}
         >

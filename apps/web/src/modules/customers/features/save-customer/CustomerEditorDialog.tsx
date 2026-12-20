@@ -1,7 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useBlocker } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { useBoolean } from 'usehooks-ts';
 import { useForm } from 'react-hook-form';
 
 import { ConfirmDialog } from '@shared/components/ConfirmDialog';
@@ -17,6 +18,7 @@ import { CustomerForm } from './CustomerForm';
 interface CustomerEditorDialogProps {
   service: CustomerService;
   customer?: Customer;
+  focusNotes?: boolean;
   onSaved: (customer: Customer) => void;
   onDismiss: () => void;
 }
@@ -33,11 +35,12 @@ const empty: CustomerInput = {
 export default function CustomerEditorDialog({
   service,
   customer,
+  focusNotes,
   onSaved,
   onDismiss,
 }: CustomerEditorDialogProps) {
   const save = useMutation(saveCustomerOptions(service, customer?.id));
-  const [discard, setDiscard] = useState(false);
+  const discard = useBoolean();
   const form = useForm<CustomerInput>({
     resolver: zodResolver(customerInput),
     defaultValues: customer
@@ -54,13 +57,8 @@ export default function CustomerEditorDialog({
 
   const {
     setError,
-    setFocus,
     formState: { isDirty },
   } = form;
-
-  useEffect(() => {
-    setFocus('name');
-  }, [setFocus]);
 
   // A successful create pushes the detail route. Session redirects must always win.
   const blocker = useBlocker({
@@ -74,11 +72,12 @@ export default function CustomerEditorDialog({
 
   useApiFormErrors(save.error, setError, ['name', 'email', 'phone', 'company', 'status', 'notes']);
 
-  const dismiss = () => (isDirty ? setDiscard(true) : onDismiss());
+  const dismiss = isDirty ? discard.setTrue : onDismiss;
 
   return (
     <Dialog
       title={customer ? 'Изменить клиента' : 'Новый клиент'}
+      initialFocus={() => document.getElementById(focusNotes ? 'customer-notes' : 'customer-name')}
       busy={save.isPending}
       onDismiss={dismiss}
     >
@@ -86,17 +85,25 @@ export default function CustomerEditorDialog({
         form={form}
         editing={!!customer}
         busy={save.isPending}
-        onSubmit={(input) => save.mutate(input, { onSuccess: onSaved })}
+        onSubmit={(input) =>
+          save.mutate(input, {
+            onSuccess: (saved) => {
+              toast.success(customer ? 'Изменения сохранены' : 'Клиент добавлен');
+              onSaved(saved);
+            },
+          })
+        }
         onCancel={dismiss}
       />
-      {(discard || blocker.status === 'blocked') && (
+      {(discard.value || blocker.status === 'blocked') && (
         <ConfirmDialog
           title="Отменить изменения?"
+          destructive
           confirmLabel="Не сохранять"
           cancelLabel="Продолжить ввод"
           onDismiss={() => {
             blocker.reset?.();
-            setDiscard(false);
+            discard.setFalse();
           }}
           onConfirm={() => {
             blocker.proceed?.();

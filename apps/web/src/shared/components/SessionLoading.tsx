@@ -1,12 +1,15 @@
-import { Layers } from 'lucide-react';
+import { cn } from '@shared/lib/css.utils';
 
 export function SessionLoading() {
+  const login = location.pathname === '/' || location.pathname === '/login';
   return (
-    <div role="status" className="app-loader">
-      <Layers aria-hidden="true" />
-      Starter
-      <span className="loader-track" aria-hidden="true" />
-      <span className="loader-label">Загрузка…</span>
+    <div className={cn('app-loader', login && 'login-loader')} role="status" aria-label="Загрузка">
+      <div>
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
     </div>
   );
 }

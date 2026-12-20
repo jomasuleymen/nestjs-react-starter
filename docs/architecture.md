@@ -109,3 +109,56 @@ themes and reduced motion.
 Every domain defines its keys and registers their types in
 `api/<domain>.keys.ts`, even for one key with one consumer. Files now follows
 this rule. Its mutation key values and behavior are unchanged.
+
+## 2026-12-20 — Web interface rewrite
+
+The protected shell and Workspace share the permission-filtered template list.
+The sidebar example controls the application sidebar. On narrow screens, the
+same links open in a modal drawer.
+
+Shared primitives use Base UI, React 19 props and semantic Tailwind tokens. The
+initial HTML and session fallback use skeletons in place of the earlier logo and
+progress bar. Sonner reports completed writes. Field errors, lost upload
+confirmations and stale data keep recovery actions beside the affected content.
+Confirm permanent deletion before submitting it.
+
+Isolated Chrome checks covered both roles, keyboard navigation, mobile layouts,
+customer edits, theme switching and upload confirmation recovery. A simulated
+failed confirmation repeated completion without a second upload. Live
+authentication and storage remain unverified.
+
+## 2026-12-20 — SaaS interface audit
+
+The sign-in page and Workspace no longer render the landscape. Workspace reuses
+the default customer list query after checking the customer access rule. Only
+aggregate counts appear on the overview. Each status links to its filtered list.
+The profile keeps the existing `/sidebar` URL and menu controls.
+
+Customer controls adapt to the table container. Resetting filters preserves
+sorting and page size. The bulk action bar stays visible during scrolling. After
+confirmation, the header checkbox receives focus once the dialog has finished
+restoring focus. The note shortcut focuses the note field. The files page keeps
+the existing queue lifetime and confirmation retry behavior.
+
+Web lint, type checking and the production build passed. Vite reported an entry
+chunk above 500 kB. Isolated Chrome checks covered both roles, a simulated
+missing permission, overview retry and refresh after edits, narrow layouts,
+keyboard focus, both themes and file confirmation recovery. Real authentication,
+storage and user task completion times remain unverified.
+
+## 2026-12-20 — Navigation and theme cleanup
+
+The sidebar and Workspace links provide page navigation. Removed the command
+palette and disabled the notification shortcut. Standard keyboard interaction in
+links, forms and dialogs remains available. Both themes use blue for primary
+actions and focus. The existing usehooks-ts package handles breakpoint changes,
+boolean controls and download cancellation on unmount.
+
+The overview, list and details share the same policy for keeping cached data
+after temporary failures. Query retries still respect the attempt limit and
+server retry delay.
+
+The workspace check passed. Isolated Chrome checks covered navigation,
+breakpoint changes, contrast, editing and uploads. A simulated 503 kept the rows
+visible after two retries. A subsequent 403 hid the rows immediately. Manual
+retry restored the list. Live services remain unverified.

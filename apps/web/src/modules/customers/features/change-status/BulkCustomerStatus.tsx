@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { X } from 'lucide-react';
 import { useState } from 'react';
 
@@ -28,15 +29,30 @@ export function BulkCustomerStatus({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2 bg-accent px-4 py-2 text-sm text-accent-foreground">
+    <div className="sticky top-0 z-10 flex items-center gap-2 border-b bg-accent px-3 py-2 text-sm text-accent-foreground">
       <span className="mr-2 font-medium" role="status">
         Выбрано {ids.length}
       </span>
+      <select
+        aria-label="Изменить статус выбранных клиентов"
+        className="field flex-1 @2xl/list:hidden"
+        value=""
+        onChange={(event) => setStatus(statuses.find((value) => value === event.target.value))}
+      >
+        <option value="" disabled>
+          Статус
+        </option>
+        {statuses.map((value) => (
+          <option key={value} value={value}>
+            {statusLabels[value]}
+          </option>
+        ))}
+      </select>
       {statuses.map((value) => (
         <Button
           key={value}
-          variant="ghost"
-          className="h-10 bg-background px-3"
+          variant="outline"
+          className="hidden px-3 @2xl/list:inline-flex"
           onClick={() => setStatus(value)}
         >
           {statusLabels[value]}
@@ -58,7 +74,17 @@ export function BulkCustomerStatus({
           onDismiss={dismiss}
           busy={mutation.isPending}
           error={mutation.error ? normalizeApiError(mutation.error).message : undefined}
-          onConfirm={() => mutation.mutate({ ids, status }, { onSuccess: clear })}
+          onConfirm={() =>
+            mutation.mutate(
+              { ids, status },
+              {
+                onSuccess: () => {
+                  toast.success('Статус обновлён');
+                  clear();
+                },
+              },
+            )
+          }
         >
           Выбранные клиенты ({ids.length}) получат статус «{statusLabels[status]}».
         </ConfirmDialog>

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 
 import { Button } from '@shared/ui/button';
 import { Dialog } from '@shared/ui/dialog';
@@ -26,24 +26,25 @@ export function ConfirmDialog({
   onConfirm,
   onDismiss,
 }: ConfirmDialogProps) {
+  const cancel = useRef<HTMLButtonElement>(null);
   return (
-    <Dialog title={title} busy={busy} onDismiss={onDismiss}>
-      <p className="text-sm leading-6 wrap-anywhere">{children}</p>
+    <Dialog className="w-md" initialFocus={cancel} title={title} busy={busy} onDismiss={onDismiss}>
+      <p className="text-sm leading-6 text-muted-foreground wrap-anywhere">{children}</p>
       {error && (
         <p className="mt-3 text-sm text-destructive wrap-anywhere" role="alert">
           {error}
         </p>
       )}
       <div className="mt-6 flex flex-wrap justify-end gap-2">
-        <Button variant="ghost" disabled={busy} onClick={onDismiss}>
+        <Button ref={cancel} variant="outline" disabled={busy} onClick={onDismiss}>
           {cancelLabel}
         </Button>
         <Button
           disabled={busy}
-          className={destructive ? 'bg-destructive hover:bg-destructive/90' : undefined}
+          variant={destructive ? 'destructive' : 'default'}
           onClick={onConfirm}
         >
-          {busy ? 'Подождите…' : confirmLabel}
+          {busy ? 'Подождите…' : error ? 'Повторить' : confirmLabel}
         </Button>
       </div>
     </Dialog>
