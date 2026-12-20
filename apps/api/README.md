@@ -125,10 +125,9 @@ environment and excludes generated code.
 
 After applying migrations to the intended database, set `SEED_ADMIN_LOGIN` (3–50
 characters), `SEED_ADMIN_EMAIL`, `SEED_ADMIN_FIRST_NAME`, `SEED_ADMIN_LAST_NAME`
-and `SEED_ADMIN_PASSWORD` (at least 12 characters in production, nonblank in
-development, and at most 72 UTF-8 bytes for bcrypt) in the process environment.
-Run `pnpm db:seed` from the repository root. Remove the credentials from the
-environment afterwards.
+and `SEED_ADMIN_PASSWORD` (15 to 128 characters, hashed with Argon2id) in the
+process environment. Run `pnpm db:seed` from the repository root. Remove the
+credentials from the environment afterwards.
 
 The [seed](seed.ts) normalizes the login, hashes the password and inserts one
 admin. If the login exists, the existing account, password and role stay

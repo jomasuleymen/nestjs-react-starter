@@ -192,3 +192,11 @@ unverified.
 The new PostgreSQL 18 baseline targets empty databases. Bootstrap creates a
 protected administrator and a manager role with scoped defaults. A collision
 never promotes an existing account. Keep generated artifacts out of Git.
+
+## Account and session lifecycle
+
+Sign-in verifies the current hash and account status again in the transaction
+that creates the session. Password reset and suspending access revoke sessions.
+Foreground input renews idle time. Background profile reads and token refresh
+leave activity and the absolute deadline unchanged. One-use links carry their
+secret in the fragment and only a purpose-bound digest is persisted.

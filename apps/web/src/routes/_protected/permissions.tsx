@@ -6,5 +6,10 @@ import { guardPage } from './-access';
 
 export const Route = createFileRoute('/_protected/permissions')({
   beforeLoad: guardPage('/permissions'),
-  component: PermissionsPage,
+  component: PermissionsRoute,
 });
+
+function PermissionsRoute() {
+  const { sessionScope } = Route.useRouteContext();
+  return <PermissionsPage scope={sessionScope.key} />;
+}

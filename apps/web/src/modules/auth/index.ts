@@ -9,3 +9,4 @@ export {
   type Permission,
 } from './model/auth.permissions';
 export type { AuthUserDto as AuthUser } from '@starter/api-client';
+export { forgetCredential } from './model/credential';

@@ -1,3 +1,6 @@
+import { RequestAudit } from '@common/http/request-audit';
+import { AuditModule } from '@modules/audit/audit.module';
+import { AuditService } from '@modules/audit/audit.service';
 import { ApiExceptionFilter } from '@app/api/errors/api-exception.filter';
 import { InfrastructureModule } from '@infra/infrastructure.module';
 import { AuthModule } from '@modules/auth/auth.module';
@@ -16,10 +19,12 @@ import ms from 'ms';
         limit: 360,
       },
     ]),
+    AuditModule,
     AuthModule,
     FilesModule,
   ],
   providers: [
+    { provide: RequestAudit, useExisting: AuditService },
     {
       provide: APP_FILTER,
       useClass: ApiExceptionFilter,

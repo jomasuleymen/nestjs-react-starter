@@ -1,6 +1,24 @@
+import { Throttle } from '@nestjs/throttler';
+import { AuthSessionService } from './auth-session.service';
+import { CredentialService } from './credential.service';
+import { credentialSchema, type CredentialDto } from './dto/credential.dto';
+import { SessionDto } from './dto/session.dto';
 import { AUTH_COOKIE } from '@common/http/auth-cookie';
 import { EnvConfigService } from '@infra/config/config.service';
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  Param,
+  ParseUUIDPipe,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Request, Response } from 'express';
 import { AuthService } from './auth.service';
@@ -15,10 +33,13 @@ import { loginSchema, type LoginDto } from './dto/login.dto';
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
+    private readonly sessionsService: AuthSessionService,
+    private readonly credentials: CredentialService,
     private readonly config: EnvConfigService,
   ) {}
 
   @Public()
+  @Throttle({ default: { limit: 15, ttl: 60000 } })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(
@@ -40,10 +61,7 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<RefreshResponseDto> {
     const refreshToken = this.getRefreshTokenFromCookie(request);
-    const tokenPair = await this.authService.refresh(
-      refreshToken,
-      this.getSessionMetadata(request),
-    );
+    const tokenPair = await this.authService.refresh(refreshToken);
     this.setRefreshCookie(response, tokenPair.refreshToken);
 
     return RefreshResponseDto.from(tokenPair);
@@ -63,7 +81,46 @@ export class AuthController {
     );
   }
 
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('activate')
+  @HttpCode(204)
+  activate(@Body({ schema: credentialSchema }) dto: CredentialDto): Promise<void> {
+    return this.credentials.consume('ACTIVATION', dto);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('reset-password')
+  @HttpCode(204)
+  resetPassword(@Body({ schema: credentialSchema }) dto: CredentialDto): Promise<void> {
+    return this.credentials.consume('PASSWORD_RESET', dto);
+  }
+
+  @Get('sessions')
+  @Header('Cache-Control', 'no-store')
+  sessions(@CurrentUser() user: AuthenticatedUser): Promise<SessionDto[]> {
+    return this.sessionsService.list(user.id, user.sessionId);
+  }
+
+  @Delete('sessions/:id')
+  @HttpCode(204)
+  revokeSession(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.sessionsService.revokeSession(id, user.id, user.id);
+  }
+
+  @Post('activity')
+  @HttpCode(204)
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  activity(@CurrentUser() user: AuthenticatedUser): Promise<void> {
+    return this.sessionsService.activity(user);
+  }
+
   @Get('me')
+  @Header('Cache-Control', 'no-store')
   async getMe(@CurrentUser() user: AuthenticatedUser): Promise<AuthUserDto> {
     return AuthUserDto.from(user);
   }

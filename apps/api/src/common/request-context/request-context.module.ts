@@ -12,6 +12,7 @@ function setupRequestContext(cls: ClsService<RequestContext>, request: Request):
   request.id = requestId;
   cls.set('requestId', requestId);
   cls.set('clientIp', request.ip);
+  cls.set('userAgent', request.header('user-agent')?.slice(0, 512));
   cls.set('method', request.method);
   cls.set('path', getRequestPath(request.originalUrl));
 }

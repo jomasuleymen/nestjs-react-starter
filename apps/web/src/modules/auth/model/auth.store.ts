@@ -1,4 +1,5 @@
 import {
+  authActivity,
   authGetMe,
   authLogin,
   authLogout,
@@ -23,7 +24,12 @@ import { authUserSchema, loginResponseSchema } from './auth.schemas';
 export type AuthState =
   | { status: 'bootstrapping'; user: null }
   | { status: 'anonymous'; user: null }
-  | { status: 'authenticated'; user: AuthUserDto; scope: { id: string }; profileError?: string };
+  | {
+      status: 'authenticated';
+      user: AuthUserDto;
+      scope: { id: string; key: string };
+      profileError?: string;
+    };
 
 export type SessionInvalidationReason = 'expired' | 'external' | 'logout';
 
@@ -34,6 +40,7 @@ const store = createStore<AuthState>()(() => ({
 
 let sessionBootstrap: Promise<AuthState> | null = null;
 let bootstrapGeneration = 0;
+let loginSequence = 0;
 let profileCheckedAt = 0;
 let profileChanged = (): void => undefined;
 let invalidatedHandler: (reason: SessionInvalidationReason) => void = () => undefined;
@@ -86,7 +93,11 @@ const loadSession = async (generation: number): Promise<AuthState> => {
       if (changed) profileChanged();
       return state;
     }
-    return setState({ status: 'authenticated', user, scope: { id: user.id } });
+    return setState({
+      status: 'authenticated',
+      user,
+      scope: { id: user.id, key: String(++loginSequence) },
+    });
   } catch (error: unknown) {
     if (!isCurrent()) {
       return store.getState();
@@ -147,7 +158,11 @@ const login = async (credentials: LoginDto): Promise<void> => {
       tokenStorage.set(accessToken);
       cancelSessionBootstrap();
       profileCheckedAt = Date.now();
-      setState({ status: 'authenticated', user, scope: { id: user.id } });
+      setState({
+        status: 'authenticated',
+        user,
+        scope: { id: user.id, key: String(++loginSequence) },
+      });
     });
   } catch (error: unknown) {
     throw normalizeApiError(error);
@@ -182,6 +197,10 @@ export const authSession = {
   setProfileChangedHandler(handler: () => void) {
     profileChanged = handler;
   },
+  revoked(key: string) {
+    const current = store.getState();
+    if (current.status === 'authenticated' && current.scope.key === key) clearSession('logout');
+  },
   expire: () => clearSession('expired'),
   login,
   logout,
@@ -193,9 +212,31 @@ export const authSession = {
     function onVisible() {
       if (!document.hidden && Date.now() - profileCheckedAt >= 60_000) revalidateProfile();
     }
+    let recentScope: string | undefined;
+    let nextActivity = 0;
+    function onActivity(event: Event) {
+      const current = store.getState();
+      if (!event.isTrusted || document.hidden || current.status !== 'authenticated') return;
+      const now = Date.now();
+      if (recentScope === current.scope.key && now < nextActivity) return;
+      recentScope = current.scope.key;
+      nextActivity = now + 30_000;
+      // Only another foreground input may retry. Authentication failures go through apiClient.
+      void authActivity({ client: apiClient, throwOnError: true }).catch((cause: unknown) => {
+        const error = normalizeApiError(cause);
+        if (recentScope !== current.scope.key) return;
+        if (error.retryAfterSeconds) nextActivity = Date.now() + error.retryAfterSeconds * 1000;
+        if (error.kind !== 'aborted' && error.status !== 401)
+          console.warn('Session activity failed', error.toJSON());
+      });
+    }
+    const inputs = ['pointerdown', 'keydown', 'wheel', 'touchmove'];
+    for (const name of inputs)
+      document.addEventListener(name, onActivity, { passive: true, capture: true });
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       unsubscribe();
+      for (const name of inputs) document.removeEventListener(name, onActivity, true);
       document.removeEventListener('visibilitychange', onVisible);
     };
   },

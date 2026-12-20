@@ -7,10 +7,7 @@ import {
   DatabaseEnvironment,
   getDatabaseUrl,
 } from './src/infrastructure/config/sections/database.config';
-import {
-  isProductionEnvironment,
-  loadEnvironment,
-} from './src/infrastructure/config/environment.loader';
+import { loadEnvironment } from './src/infrastructure/config/environment.loader';
 import { PasswordService, passwordSchema } from './src/modules/auth/password.service';
 
 const seedEnvironment = DatabaseEnvironment.extend({
@@ -18,9 +15,7 @@ const seedEnvironment = DatabaseEnvironment.extend({
   SEED_ADMIN_EMAIL: z.string().trim().toLowerCase().pipe(z.email().max(254)),
   SEED_ADMIN_FIRST_NAME: z.string().trim().min(1).max(100),
   SEED_ADMIN_LAST_NAME: z.string().trim().min(1).max(100),
-  SEED_ADMIN_PASSWORD: passwordSchema.refine(
-    (value) => !isProductionEnvironment() || value.length >= 12,
-  ),
+  SEED_ADMIN_PASSWORD: passwordSchema,
 });
 
 async function seed() {

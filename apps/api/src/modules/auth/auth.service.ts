@@ -1,7 +1,7 @@
 import { UserStatus } from '@generated/prisma/client';
 import { PrismaService } from '@infra/database/prisma.service';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { pick } from 'es-toolkit/object';
+import { AuditService } from '@modules/audit/audit.service';
 import { AuthSessionService } from './auth-session.service';
 import { AuthTokenService } from './auth-token.service';
 import { AuthenticatedUser, AuthSessionResult, SessionMetadata, TokenPair } from './auth.types';
@@ -11,6 +11,7 @@ import { PasswordService } from './password.service';
 @Injectable()
 export class AuthService {
   constructor(
+    private readonly audit: AuditService,
     private readonly prisma: PrismaService,
     private readonly passwordService: PasswordService,
     private readonly authSessionService: AuthSessionService,
@@ -42,35 +43,41 @@ export class AuthService {
       throw new UnauthorizedException('Неверный логин или пароль');
     }
 
-    const authUser = pick(user, ['id', 'login', 'role']);
-    const session = await this.authSessionService.createSession({
-      userId: authUser.id,
-      metadata: sessionMetadata,
+    const { id, login, role, passwordHash } = user;
+    const upgrade = passwordHash.startsWith('$2')
+      ? await this.passwordService.upgradePassword(dto.password)
+      : undefined;
+    const authUser = await this.prisma.$transaction(async (tx) => {
+      const now = new Date();
+      const matched = await tx.user.updateMany({
+        where: { id, login, status: 'ACTIVE', passwordHash },
+        data: { lastLoginAt: now, passwordHash: upgrade },
+      });
+      if (!matched.count) throw new UnauthorizedException('Неверный логин или пароль');
+      const session = await this.authSessionService.createSession(tx, id, sessionMetadata, now);
+      await this.audit.record(tx, {
+        actorId: id,
+        category: 'SECURITY',
+        action: 'auth.login',
+        entityType: 'User',
+        entityId: id,
+      });
+      return { id, login, role, sessionId: session.id };
     });
     const [accessToken, refreshToken] = await Promise.all([
-      this.authTokenService.signAccessToken(authUser, session.id),
-      this.authTokenService.signRefreshToken(authUser.id, session.id),
+      this.authTokenService.signAccessToken(authUser, authUser.sessionId),
+      this.authTokenService.signRefreshToken(authUser.id, authUser.sessionId),
     ]);
-
-    return {
-      accessToken,
-      refreshToken,
-      user: authUser,
-    };
+    return { accessToken, refreshToken, user: authUser };
   }
 
-  async refresh(
-    refreshToken: string | undefined,
-    sessionMetadata: SessionMetadata,
-  ): Promise<TokenPair> {
+  async refresh(refreshToken: string | undefined): Promise<TokenPair> {
     const refreshPayload = await this.authTokenService.verify(refreshToken, 'refresh');
     if (!refreshPayload) throw new UnauthorizedException();
-    const user = await this.authSessionService.refreshSession({
-      sessionId: refreshPayload.sid,
-      userId: refreshPayload.sub,
-      metadata: sessionMetadata,
-    });
-
+    const user = await this.authSessionService.findActiveUser(
+      refreshPayload.sid,
+      refreshPayload.sub,
+    );
     if (!user) {
       throw new UnauthorizedException('Недействительный токен');
     }
@@ -91,7 +98,8 @@ export class AuthService {
     const session =
       (await this.authTokenService.verify(refreshToken, 'refresh')) ??
       (await this.authTokenService.verify(accessToken, 'access'));
-    if (session) await this.authSessionService.revokeSession(session.sid, session.sub);
+    if (session)
+      await this.authSessionService.revokeSession(session.sid, session.sub, session.sub, true);
   }
 
   async validateAccessToken(token: string): Promise<AuthenticatedUser> {

@@ -1,3 +1,4 @@
+import { Sessions } from '../features/sessions/Sessions';
 import { Check, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { PageLayout } from '@shared/components/PageLayout';
 import { PermissionGuard } from '../components/PermissionGuard';
@@ -16,7 +17,7 @@ const labels = {
   [PERMISSIONS.FILES_VIEW]: 'Работа с файлами',
 } satisfies Record<Permission, string>;
 
-export function PermissionsPage() {
+export function PermissionsPage({ scope }: { scope: string }) {
   const user = useCurrentUser();
   if (!user) return null;
   return (
@@ -61,6 +62,7 @@ export function PermissionsPage() {
           </section>
         </div>
       </section>
+      <Sessions scope={scope} />
     </PageLayout>
   );
 }

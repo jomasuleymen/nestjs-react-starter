@@ -1,3 +1,5 @@
+import { AuditModule } from '@modules/audit/audit.module';
+import { CredentialService } from './credential.service';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
@@ -10,10 +12,11 @@ import { RolesGuard } from './guards/roles.guard';
 import { PasswordService } from './password.service';
 
 @Module({
-  imports: [JwtModule.register({})],
+  imports: [AuditModule, JwtModule.register({})],
   controllers: [AuthController],
   providers: [
     AuthService,
+    CredentialService,
     AuthSessionService,
     AuthTokenService,
     PasswordService,
@@ -26,6 +29,6 @@ import { PasswordService } from './password.service';
       useClass: RolesGuard,
     },
   ],
-  exports: [PasswordService],
+  exports: [AuthSessionService, CredentialService],
 })
 export class AuthModule {}

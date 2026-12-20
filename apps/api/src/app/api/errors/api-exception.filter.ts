@@ -1,3 +1,4 @@
+import { RequestAudit } from '@common/http/request-audit';
 import { ERROR_CODE, ErrorCode } from '@common/http/api-error-codes';
 import {
   ExceptionResponseDto,
@@ -35,15 +36,32 @@ const HTTP_STATUS_ERROR_CODE: Partial<Record<HttpStatus, ErrorCode>> = {
 
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
-  constructor(private readonly logger: Logger) {}
+  constructor(
+    private readonly logger: Logger,
+    private readonly audit: RequestAudit,
+  ) {}
 
-  catch(exception: unknown, host: ArgumentsHost): void {
+  async catch(exception: unknown, host: ArgumentsHost): Promise<void> {
     const http = host.switchToHttp();
     const request = http.getRequest<Request>();
     const response = http.getResponse<Response>();
     const normalized = this.normalizeException(exception);
 
     this.logException(exception, normalized, request);
+    const route: unknown = request.route?.path;
+    if (
+      typeof route === 'string' &&
+      (request.method !== 'GET' || [401, 403, 404, 429].includes(normalized.statusCode))
+    ) {
+      try {
+        await this.audit.failure(request.method + ' ' + route, normalized.statusCode);
+      } catch {
+        this.logger.error(
+          { requestId: getRequestId(request) },
+          'Could not persist request failure',
+        );
+      }
+    }
 
     const exceptionResponse: ExceptionResponseDto = {
       statusCode: normalized.statusCode,
@@ -51,7 +69,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
       message: normalized.message,
       error: normalized.error,
       timestamp: new Date().toISOString(),
-      path: request.originalUrl,
+      path: getRequestPath(request.originalUrl),
       method: request.method,
       requestId: getRequestId(request),
       validationErrors: normalized.validationErrors,
@@ -107,7 +125,32 @@ export class ApiExceptionFilter implements ExceptionFilter {
   private normalizePrismaException(
     exception: Prisma.PrismaClientKnownRequestError,
   ): NormalizedException {
+    if (exception.code === 'P2034') {
+      return {
+        statusCode: 409,
+        errorCode: ERROR_CODE.CONFLICT,
+        error: 'Conflict',
+        message: 'Данные изменились. Повторите операцию.',
+      };
+    }
     if (exception.code === 'P2002') {
+      const target = JSON.stringify(exception.meta ?? {});
+      const field = ['login', 'email', 'employee_number', 'employeeNumber', 'key', 'name'].find(
+        (key) => target.includes('"' + key + '"') || target.includes('_' + key + '_key'),
+      );
+      if (field)
+        return {
+          statusCode: 400,
+          errorCode: ERROR_CODE.VALIDATION_FAILED,
+          error: 'Bad Request',
+          message: 'Validation failed',
+          validationErrors: [
+            {
+              field: field === 'employee_number' ? 'employeeNumber' : field,
+              message: 'Значение уже используется',
+            },
+          ],
+        };
       return {
         statusCode: HttpStatus.CONFLICT,
         errorCode: ERROR_CODE.RESOURCE_ALREADY_EXISTS,
@@ -168,7 +211,14 @@ export class ApiExceptionFilter implements ExceptionFilter {
     request: Request,
   ): void {
     const payload = {
-      err: exception,
+      exception: exception instanceof Error ? exception.name : 'Unknown',
+      stack:
+        exception instanceof Error && normalized.statusCode >= 500
+          ? exception.stack
+              ?.split('\n')
+              .filter((line) => line.trimStart().startsWith('at '))
+              .join('\n')
+          : undefined,
       statusCode: normalized.statusCode,
       errorCode: normalized.errorCode,
       method: request.method,

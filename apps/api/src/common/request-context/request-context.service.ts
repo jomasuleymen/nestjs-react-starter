@@ -22,7 +22,7 @@ export class RequestContextService {
     return this.cls.get('user');
   }
 
-  setUser({ id, login, role }: RequestUser): void {
-    this.cls.set('user', Object.freeze({ id, login, role }));
+  setUser(user: RequestUser): void {
+    this.cls.set('user', Object.freeze(user));
   }
 }

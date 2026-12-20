@@ -25,21 +25,6 @@ export interface TokenPair {
   refreshToken: string;
 }
 
-export interface AuthSessionRecord {
-  id: string;
-}
-
-export interface CreateSessionInput {
-  userId: string;
-  metadata: SessionMetadata;
-}
-
-export interface RefreshSessionInput {
-  sessionId: string;
-  userId: string;
-  metadata: SessionMetadata;
-}
-
 export interface AuthSessionResult {
   accessToken: string;
   refreshToken: string;
