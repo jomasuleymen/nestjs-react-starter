@@ -8,7 +8,7 @@ import { canKeepQueryData, type Access } from '@api/http';
 import { DirectoryFilters } from '@shared/components/DirectoryFilters';
 import { DirectorySearch } from '@shared/components/DirectorySearch';
 import { PageLayout } from '@shared/components/PageLayout';
-import { Pagination } from '@shared/components/Pagination';
+import { PageSizeSelect, Pagination } from '@shared/components/Pagination';
 import { QueryFeedback } from '@shared/components/QueryFeedback';
 import { usePageBounds } from '@shared/hooks/usePageBounds';
 import { Button } from '@shared/ui/button';
@@ -175,22 +175,12 @@ export function UsersPage({ access, search, roleFilter, onSearch, onCreated }: U
               size={search.size}
               total={data.total}
               pageSizeControl={
-                <select
-                  className="field w-auto px-2 sm:h-10"
-                  aria-label="Сотрудников на странице"
-                  value={search.size}
-                  aria-disabled={pending}
-                  onChange={(event) =>
-                    !pending &&
-                    onSearch({ size: userSearch.shape.size.parse(Number(event.target.value)) })
-                  }
-                >
-                  {[10, 20, 50].map((size) => (
-                    <option key={size} value={size}>
-                      {size} на странице
-                    </option>
-                  ))}
-                </select>
+                <PageSizeSelect
+                  label="Сотрудников на странице"
+                  size={search.size}
+                  pending={pending}
+                  onChange={(size) => onSearch({ size })}
+                />
               }
               pending={pending}
               onPage={(page) => onSearch({ page })}

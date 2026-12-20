@@ -1,9 +1,9 @@
 import type { ReactTable } from '@tanstack/react-table';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
+import { PageSizeSelect } from '@shared/components/Pagination';
 import { Button } from '@shared/ui/button';
 
-import { pageSizes } from '../model/customers.constants';
 import type { ChangeSearch, Customer } from '../model/customers.types';
 import type { customerTableFeatures } from './customers.columns';
 
@@ -26,22 +26,16 @@ export function CustomerPagination({ pending, table, onSearch }: CustomerPaginat
         {offset + 1}–{offset + table.getRowModel().rows.length} из {table.getRowCount()}
       </span>
       <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-1">
+        <label htmlFor="customer-page-size" className="flex items-center gap-1">
           <span className="hidden sm:inline">На странице</span>
-          <select
-            aria-label="Клиентов на странице"
-            className="field w-auto px-2 sm:h-10"
-            aria-disabled={pending}
-            value={pageSize}
-            onChange={(event) => {
-              const next = pageSizes.find((value) => value === Number(event.target.value));
-              if (!pending && next) onSearch({ size: next });
-            }}
-          >
-            {pageSizes.map((value) => (
-              <option key={value}>{value}</option>
-            ))}
-          </select>
+          <PageSizeSelect
+            id="customer-page-size"
+            label="Клиентов на странице"
+            size={pageSize}
+            pending={pending}
+            compact
+            onChange={(size) => onSearch({ size })}
+          />
         </label>
         <div className="flex items-center gap-1">
           <Button

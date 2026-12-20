@@ -1,5 +1,6 @@
 import { AuditCategory, AuditOutcome } from '@starter/api-client';
 import { z } from 'zod';
+import { paginationFields } from '@shared/lib/pagination';
 
 export const auditSearch = z
   .object({
@@ -14,8 +15,7 @@ export const auditSearch = z
     entityId: z.uuid().optional().catch(undefined),
     createdFrom: z.iso.datetime().optional().catch(undefined),
     createdBefore: z.iso.datetime().optional().catch(undefined),
-    page: z.int().min(1).max(1000000).catch(1),
-    size: z.literal([10, 20, 50]).catch(20),
+    ...paginationFields(20),
   })
   .transform((search) =>
     search.createdFrom &&

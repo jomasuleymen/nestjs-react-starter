@@ -1,5 +1,45 @@
 import type { ReactNode } from 'react';
+import { pageCount, pageSizes, type PageSize } from '@shared/lib/pagination';
 import { Button } from '@shared/ui/button';
+
+interface PageSizeSelectProps {
+  id?: string;
+  label: string;
+  size: number;
+  pending?: boolean;
+  compact?: boolean;
+  onChange: (size: PageSize) => void;
+}
+
+export function PageSizeSelect({
+  id,
+  label,
+  size,
+  pending,
+  compact,
+  onChange,
+}: PageSizeSelectProps) {
+  return (
+    <select
+      id={id}
+      className="field w-auto px-2 sm:h-10"
+      aria-label={label}
+      value={size}
+      aria-disabled={pending}
+      onChange={(event) => {
+        const next = pageSizes.find((value) => value === Number(event.target.value));
+        if (!pending && next && next !== size) onChange(next);
+      }}
+    >
+      {pageSizes.map((value) => (
+        <option key={value} value={value}>
+          {value}
+          {!compact && ' на странице'}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 interface PaginationProps {
   page: number;
@@ -18,7 +58,7 @@ export function Pagination({
   pageSizeControl,
   onPage,
 }: PaginationProps) {
-  const pages = Math.max(1, Math.ceil(total / size));
+  const pages = pageCount(total, size);
   if (!pending && total === 0 && page === 1 && !pageSizeControl) return null;
   return (
     <footer className="flex flex-wrap items-center justify-between gap-3 border-t p-4 text-sm">

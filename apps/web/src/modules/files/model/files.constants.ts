@@ -5,7 +5,6 @@ const { sizeBytes, originalName, contentType } = CreateUploadDtoSchema.propertie
 export const MAX_FILE_SIZE_BYTES = sizeBytes.maximum;
 export const maxNameLength = originalName.maxLength;
 export const maxContentTypeLength = contentType.maxLength;
-export const pageSizes = [10, 20, 50] as const;
 export const formatFileSize = (bytes: number) =>
   filesize(bytes, {
     standard: 'iec',

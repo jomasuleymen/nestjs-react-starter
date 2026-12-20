@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, FileText } from 'lucide-react';
 import { useRef } from 'react';
 
 import { canKeepQueryData, type Access } from '@api/http';
+import { PageSizeSelect } from '@shared/components/Pagination';
 import { PageLayout } from '@shared/components/PageLayout';
 import { usePageBounds } from '@shared/hooks/usePageBounds';
 import { Button } from '@shared/ui/button';
@@ -10,7 +11,7 @@ import { Button } from '@shared/ui/button';
 import { fileQueries } from '../api/files.queries';
 import { FileActions } from '../features/FileActions';
 import { FileUploadList } from '../features/upload/FileUploadList';
-import { pageSizes, formatFileSize } from '../model/files.constants';
+import { formatFileSize } from '../model/files.constants';
 import type { FileSearch } from '../model/files.schemas';
 
 interface FilesPageProps {
@@ -98,20 +99,13 @@ function ReadyFiles({
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-5 py-3 text-sm text-muted-foreground">
             <span role="status">Всего файлов — {visible.total}</span>
             <div className="flex items-center gap-3">
-              <select
-                className="field w-auto px-2"
-                aria-label="Файлов на странице"
-                value={size}
-                aria-disabled={isPlaceholderData}
-                onChange={(event) => {
-                  const next = pageSizes.find((value) => value === Number(event.target.value));
-                  if (!isPlaceholderData && next) onSearch({ page: 1, size: next });
-                }}
-              >
-                {pageSizes.map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </select>
+              <PageSizeSelect
+                label="Файлов на странице"
+                size={size}
+                pending={isPlaceholderData}
+                compact
+                onChange={(size) => onSearch({ page: 1, size })}
+              />
               <Button
                 variant="outline"
                 size="icon"

@@ -1,12 +1,7 @@
 import { z } from 'zod';
+import { paginationFields } from '@shared/lib/pagination';
 
-import {
-  customerSearchLimit,
-  defaultSearch,
-  pageSizes,
-  sortFields,
-  statuses,
-} from './customers.constants';
+import { customerSearchLimit, defaultSearch, sortFields, statuses } from './customers.constants';
 
 export const customerSearch = z
   .object({
@@ -17,8 +12,7 @@ export const customerSearch = z
     assigneeId: z.uuid().optional().catch(undefined),
     createdFrom: z.iso.datetime().optional().catch(undefined),
     createdBefore: z.iso.datetime().optional().catch(undefined),
-    page: z.int().positive().max(1_000_000).catch(defaultSearch.page),
-    size: z.literal(pageSizes).catch(defaultSearch.size),
+    ...paginationFields(defaultSearch.size),
   })
   .transform((search) => {
     const { createdFrom, createdBefore } = search;

@@ -6,7 +6,7 @@ import {
   type UploadUrlResponseDto,
 } from '@starter/api-client';
 import { z } from 'zod';
-import { pageSizes } from './files.constants';
+import { paginationFields } from '@shared/lib/pagination';
 
 const signedUrl = z.url({ protocol: /^https?$/ });
 const timestamp = z.iso.datetime({ offset: true });
@@ -18,10 +18,7 @@ export const uploadUrlSchema = z.object({
   expiresAt: timestamp,
 }) satisfies z.ZodType<UploadUrlResponseDto>;
 
-export const fileSearch = z.object({
-  page: z.int().positive().max(1_000_000).catch(1),
-  size: z.literal(pageSizes).catch(20),
-});
+export const fileSearch = z.object(paginationFields(20));
 export type FileSearch = z.infer<typeof fileSearch>;
 
 const readyFile = z.object({

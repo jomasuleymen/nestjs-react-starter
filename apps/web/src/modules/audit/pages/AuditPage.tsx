@@ -9,7 +9,7 @@ import { canKeepQueryData, type Access } from '@api/http';
 import { usePageBounds } from '@shared/hooks/usePageBounds';
 import { DateRangeFilter } from '@shared/components/DateRangeFilter';
 import { PageLayout } from '@shared/components/PageLayout';
-import { Pagination } from '@shared/components/Pagination';
+import { PageSizeSelect, Pagination } from '@shared/components/Pagination';
 import { QueryFeedback } from '@shared/components/QueryFeedback';
 import { eventLabel, eventLabels, changeSummary } from '@shared/lib/event.labels';
 import { Button } from '@shared/ui/button';
@@ -276,6 +276,13 @@ export function AuditPage({ access, search, onSearch }: Props) {
               page={search.page}
               size={search.size}
               total={data.total}
+              pageSizeControl={
+                <PageSizeSelect
+                  label="Событий на странице"
+                  size={search.size}
+                  onChange={(size) => change({ size })}
+                />
+              }
               onPage={(page) => change({ page })}
             />
           </>

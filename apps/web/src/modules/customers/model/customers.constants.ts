@@ -9,7 +9,6 @@ export const statusLabels = {
   archived: 'В архиве',
 } satisfies Record<(typeof statuses)[number], string>;
 
-export const pageSizes = [10, 20, 50] as const;
 export const sortFields = ['createdAt', 'name', 'company'] as const;
 
 export const defaultSearch = {
