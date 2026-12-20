@@ -27,8 +27,9 @@ export const customerKeys = {
 
 export function clearCustomerReferences(client: QueryClient, scope: string, id: string) {
   client.removeQueries({ queryKey: customerKeys.timeline(scope, id) });
-  client.removeQueries({ queryKey: customerKeys.lists(scope), type: 'inactive' });
-  client.removeQueries({ queryKey: customerKeys.assignees(scope), type: 'inactive' });
+  // A denied detail prefetch can arrive while the directory is still visible.
+  void client.resetQueries({ queryKey: customerKeys.lists(scope) });
+  void client.resetQueries({ queryKey: customerKeys.assignees(scope) });
 }
 
 export const customerQueries = {
