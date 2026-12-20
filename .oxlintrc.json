@@ -46,6 +46,7 @@
       "files": [
         "packages/access/src/**",
         "packages/audit-events/src/**",
+        "packages/file-policy/src/**",
         "packages/api-client/src/**"
       ],
       "plugins": ["typescript", "import"],

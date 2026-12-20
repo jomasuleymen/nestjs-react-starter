@@ -13,6 +13,7 @@
     },
     "packages/access": { "project": ["src/**/*.ts"] },
     "packages/audit-events": { "project": ["src/**/*.ts"] },
+    "packages/file-policy": { "project": ["src/**/*.ts"] },
     "packages/api-client": {
       "project": ["src/**/*.ts", "*.ts", "!src/generated/**"]
     }

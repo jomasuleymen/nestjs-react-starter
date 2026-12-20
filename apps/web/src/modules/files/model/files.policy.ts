@@ -1,3 +1,4 @@
+import { isSupportedFileType } from '@starter/file-policy';
 import { ApiError } from '@api/http';
 
 import {
@@ -38,6 +39,9 @@ export const validateFile = (file: File, contentType?: string): string => {
   const type = resolveFileContentType(file, contentType);
   if (type.length > maxContentTypeLength) {
     throw validationError(`MIME-тип должен содержать не более ${maxContentTypeLength} символов`);
+  }
+  if (!isSupportedFileType(type)) {
+    throw validationError('Этот формат файла не поддерживается');
   }
   return type;
 };

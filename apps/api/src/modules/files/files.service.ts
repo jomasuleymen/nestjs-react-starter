@@ -9,8 +9,9 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { isSupportedFileType } from '@starter/file-policy';
 import { FileCleanupService } from './cleanup/file-cleanup.service';
-import { ALLOWED_FILE_CONTENT_TYPES, FILE_LIMITS, FILE_UPLOAD_HEADERS } from './files.constants';
+import { FILE_LIMITS, FILE_UPLOAD_HEADERS } from './files.constants';
 import { CreateUploadInput, FileRecord, PresignedDownload, PresignedUpload } from './files.types';
 import { createAttachmentDisposition, createObjectKey, hexChecksumToBase64 } from './files.utils';
 import { ObjectNotFoundError, ObjectStorageError } from './object-storage/object-storage.errors';
@@ -240,7 +241,7 @@ export class FilesService {
   }
 
   private validateUpload(input: CreateUploadInput): void {
-    if (!ALLOWED_FILE_CONTENT_TYPES.includes(input.contentType)) {
+    if (!isSupportedFileType(input.contentType)) {
       throw new BadRequestException('Тип файла не разрешен');
     }
     if (input.sizeBytes > FILE_LIMITS.MAX_UPLOAD_SIZE_BYTES) {

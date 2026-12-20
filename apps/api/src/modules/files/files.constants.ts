@@ -12,17 +12,6 @@ export const FILE_CLEANUP = {
   REPEAT_EVERY_MS: ms('15m'),
 } as const;
 
-export const ALLOWED_FILE_CONTENT_TYPES: readonly string[] = [
-  'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.ms-excel',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-];
-
 export const FILE_UPLOAD_HEADERS = {
   CONTENT_TYPE: 'Content-Type',
   CHECKSUM_SHA256: 'x-amz-checksum-sha256',

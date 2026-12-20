@@ -272,6 +272,9 @@ importers:
       '@starter/audit-events':
         specifier: workspace:*
         version: link:../../packages/audit-events
+      '@starter/file-policy':
+        specifier: workspace:*
+        version: link:../../packages/file-policy
       argon2:
         specifier: 0.45.3
         version: 0.45.3
@@ -399,6 +402,9 @@ importers:
       '@starter/audit-events':
         specifier: workspace:*
         version: link:../../packages/audit-events
+      '@starter/file-policy':
+        specifier: workspace:*
+        version: link:../../packages/file-policy
       '@tanstack/react-query':
         specifier: 5.108.7
         version: 5.108.7(@types/react@19.3.4)(react@19.3.1)
@@ -523,6 +529,12 @@ importers:
         version: 6.0.3
 
   packages/audit-events:
+    devDependencies:
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
+  packages/file-policy:
     devDependencies:
       typescript:
         specifier: 'catalog:'

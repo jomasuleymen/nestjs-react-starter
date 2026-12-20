@@ -1,3 +1,4 @@
+import { FILE_ACCEPT, FILE_EXTENSIONS } from '@starter/file-policy';
 import { CloudUpload } from 'lucide-react';
 import { useImperativeHandle, useRef, type Ref } from 'react';
 import { useBoolean } from 'usehooks-ts';
@@ -7,6 +8,8 @@ import { cn } from '@shared/lib/css.utils';
 import { fileSizeLimitLabel } from '../../model/files.constants';
 import { FileUploadRow } from './FileUploadRow';
 import { useFileUploadQueue } from './useFileUploadQueue';
+
+const formats = FILE_EXTENSIONS.map((extension) => extension.slice(1).toUpperCase()).join(', ');
 
 interface FileUploadListProps {
   access: Access;
@@ -49,7 +52,7 @@ export function FileUploadList({ access, dismissFileRef }: FileUploadListProps) 
           type="file"
           multiple
           ref={input}
-          accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp"
+          accept={FILE_ACCEPT}
           onChange={(event) => {
             add(event.currentTarget.files);
             event.currentTarget.value = '';
@@ -67,7 +70,7 @@ export function FileUploadList({ access, dismissFileRef }: FileUploadListProps) 
             )}
           </h2>
           <p className="mt-1 text-sm leading-5 text-muted-foreground">
-            PDF, Word, Excel, JPEG, PNG и WebP · до {fileSizeLimitLabel} на файл
+            {formats} · до {fileSizeLimitLabel} на файл
           </p>
         </div>
         <Button ref={trigger} className="max-sm:w-full" onClick={() => input.current?.click()}>

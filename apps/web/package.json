@@ -20,6 +20,7 @@
     "@starter/access": "workspace:*",
     "@starter/api-client": "workspace:*",
     "@starter/audit-events": "workspace:*",
+    "@starter/file-policy": "workspace:*",
     "@tanstack/react-query": "5.108.7",
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-table": "9.3.1",
