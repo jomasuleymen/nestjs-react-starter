@@ -29,7 +29,7 @@ export class AuthService {
       },
     });
 
-    if (!user || user.status !== UserStatus.ACTIVE) {
+    if (!user?.passwordHash || user.status !== UserStatus.ACTIVE) {
       throw new UnauthorizedException('Неверный логин или пароль');
     }
 

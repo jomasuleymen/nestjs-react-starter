@@ -29,6 +29,7 @@ export class AuthSessionService {
     return this.prisma.session.create({
       data: {
         userId: input.userId,
+        expiresAt: new Date(Date.now() + this.config.auth.refreshTtlSeconds * 1000),
         ...this.toSessionTrackingUpdate(input.metadata),
       },
       select: {

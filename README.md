@@ -228,3 +228,11 @@ checks and manage their own uploads through the SDK.
 The schema targets fresh projects. Existing databases and BullMQ 5 schedules
 need their own transition plan. See the [API guide](apps/api/README.md) before
 connecting existing infrastructure.
+
+## Local checks
+
+After generation, run `pnpm exec knip` to review unused code. Review findings
+against CSS imports, generated SDK imports and Nest entry points before removing
+anything. This report is advisory. To enable read-only formatting and lint
+checks on staged paths and type checking before push, review existing Git hooks
+and run `pnpm exec lefthook install`.

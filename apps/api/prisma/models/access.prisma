@@ -1,0 +1,94 @@
+enum GrantLevel {
+  ALLOW
+  OWN
+  ALL
+}
+
+enum OverrideEffect {
+  ALLOW
+  OWN
+  ALL
+  DENY
+}
+
+model Role {
+  id          String               @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  key         String               @unique
+  name        String               @unique
+  description String?
+  createdBy   String?              @map("created_by") @db.Uuid
+  creator     User?                @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime             @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  permissions RolePermission[]
+  users       UserRoleAssignment[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String             @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  key         String             @unique
+  name        String             @unique
+  description String?
+  createdBy   String?            @map("created_by") @db.Uuid
+  creator     User?              @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  roles       RolePermission[]
+  actions     PermissionAction[]
+
+  @@map("permissions")
+}
+
+model PermissionAction {
+  permissionId String     @map("permission_id") @db.Uuid
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Restrict)
+  actionKey    String     @map("action_key")
+  grantLevel   GrantLevel @map("grant_level")
+
+  @@id([permissionId, actionKey])
+  @@index([actionKey, permissionId])
+  @@map("permission_actions")
+}
+
+model RolePermission {
+  roleId       String     @map("role_id") @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  permissionId String     @map("permission_id") @db.Uuid
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Restrict)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId, roleId])
+  @@map("role_permissions")
+}
+
+model UserRoleAssignment {
+  userId     String    @map("user_id") @db.Uuid
+  user       User      @relation("RoleMember", fields: [userId], references: [id], onDelete: Restrict)
+  roleId     String    @map("role_id") @db.Uuid
+  role       Role      @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  assignedBy String?   @map("assigned_by") @db.Uuid
+  assigner   User?     @relation("RoleAssigner", fields: [assignedBy], references: [id], onDelete: Restrict)
+  assignedAt DateTime  @default(now()) @map("assigned_at") @db.Timestamptz(3)
+  expiresAt  DateTime? @map("expires_at") @db.Timestamptz(3)
+
+  @@id([userId, roleId])
+  @@index([roleId, userId])
+  @@map("user_roles")
+}
+
+model UserActionOverride {
+  userId    String         @map("user_id") @db.Uuid
+  user      User           @relation("OverrideOwner", fields: [userId], references: [id], onDelete: Restrict)
+  actionKey String         @map("action_key")
+  effect    OverrideEffect
+  expiresAt DateTime?      @map("expires_at") @db.Timestamptz(3)
+  updatedBy String         @map("updated_by") @db.Uuid
+  editor    User           @relation("OverrideEditor", fields: [updatedBy], references: [id], onDelete: Restrict)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([userId, actionKey])
+  @@map("user_action_overrides")
+}

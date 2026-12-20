@@ -1,6 +1,7 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { z } from 'zod';
 
+import { MANAGER_GRANTS } from './src/modules/access/actions';
 import { PrismaClient, UserRole } from './src/generated/prisma/client';
 import {
   DatabaseEnvironment,
@@ -14,6 +15,9 @@ import { PasswordService, passwordSchema } from './src/modules/auth/password.ser
 
 const seedEnvironment = DatabaseEnvironment.extend({
   SEED_ADMIN_LOGIN: z.string().trim().toLowerCase().min(3).max(50),
+  SEED_ADMIN_EMAIL: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+  SEED_ADMIN_FIRST_NAME: z.string().trim().min(1).max(100),
+  SEED_ADMIN_LAST_NAME: z.string().trim().min(1).max(100),
   SEED_ADMIN_PASSWORD: passwordSchema.refine(
     (value) => !isProductionEnvironment() || value.length >= 12,
   ),
@@ -34,17 +38,91 @@ async function seed() {
   });
   try {
     const passwordHash = await new PasswordService().hashPassword(result.data.SEED_ADMIN_PASSWORD);
-    const { count } = await prisma.user.createMany({
-      data: [{ login: result.data.SEED_ADMIN_LOGIN, passwordHash, role: UserRole.ADMIN }],
-      skipDuplicates: true,
-    });
-    console.info(count ? 'Administrator created.' : 'Login already exists. Account unchanged.');
+    const env = result.data;
+    const created = await prisma.$transaction(
+      async (tx) => {
+        const admin = await tx.role.upsert({
+          where: { key: 'admin' },
+          create: { key: 'admin', name: 'Администратор' },
+          update: {},
+          select: { id: true },
+        });
+        await tx.role.upsert({
+          where: { key: 'manager' },
+          create: {
+            key: 'manager',
+            name: 'Менеджер',
+            permissions: {
+              create: {
+                permission: {
+                  create: {
+                    key: 'manager-defaults',
+                    name: 'Базовые права менеджера',
+                    actions: {
+                      create: Object.entries(MANAGER_GRANTS).map(([actionKey, grantLevel]) => ({
+                        actionKey,
+                        grantLevel,
+                      })),
+                    },
+                  },
+                },
+              },
+            },
+          },
+          update: {},
+        });
+        const now = new Date();
+        const [user] = await tx.user.createManyAndReturn({
+          data: [
+            {
+              login: env.SEED_ADMIN_LOGIN,
+              email: env.SEED_ADMIN_EMAIL,
+              firstName: env.SEED_ADMIN_FIRST_NAME,
+              lastName: env.SEED_ADMIN_LAST_NAME,
+              passwordHash,
+              role: UserRole.ADMIN,
+              status: 'ACTIVE',
+              activatedAt: now,
+              passwordChangedAt: now,
+            },
+          ],
+          skipDuplicates: true,
+          select: { id: true },
+        });
+        if (user) {
+          await tx.userRoleAssignment.create({ data: { userId: user.id, roleId: admin.id } });
+          await tx.auditLog.create({
+            data: {
+              category: 'ADMINISTRATION',
+              action: 'user.bootstrap',
+              outcome: 'SUCCESS',
+              entityType: 'User',
+              entityId: user.id,
+              changes: { role: 'admin' },
+            },
+          });
+        }
+        const active = await tx.user.count({
+          where: {
+            status: 'ACTIVE',
+            passwordHash: { not: null },
+            roles: { some: { roleId: admin.id, expiresAt: null } },
+          },
+        });
+        if (!active) throw new Error('No active administrator');
+        return Boolean(user);
+      },
+      { isolationLevel: 'Serializable' },
+    );
+    console.info(created ? 'Administrator created.' : 'Login or email exists. Account unchanged.');
   } finally {
     await prisma.$disconnect();
   }
 }
 
 seed().catch(() => {
-  console.error('Administrator seed failed. Check the database connection and applied migrations.');
+  console.error(
+    'Administrator seed failed. Check database, profile conflicts and active admin membership.',
+  );
   process.exitCode = 1;
 });

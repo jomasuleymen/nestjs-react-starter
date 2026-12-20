@@ -186,3 +186,9 @@ counts, pagination, field errors, retries and a save that completed after
 logout. File checks covered cancellation, download retry and repeating
 confirmation without a second transfer. Live authentication and storage remain
 unverified.
+
+## CRM foundation
+
+The new PostgreSQL 18 baseline targets empty databases. Bootstrap creates a
+protected administrator and a manager role with scoped defaults. A collision
+never promotes an existing account. Keep generated artifacts out of Git.

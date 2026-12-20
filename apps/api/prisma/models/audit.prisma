@@ -1,0 +1,35 @@
+enum AuditCategory {
+  SECURITY
+  ADMINISTRATION
+  BUSINESS
+}
+
+enum AuditOutcome {
+  SUCCESS
+  FAILURE
+  DENIED
+}
+
+model AuditLog {
+  id         String        @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  category   AuditCategory
+  action     String
+  outcome    AuditOutcome
+  actorId    String?       @map("actor_id") @db.Uuid
+  actor      User?         @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  entityType String?       @map("entity_type")
+  entityId   String?       @map("entity_id") @db.Uuid
+  requestId  String?       @map("request_id")
+  reason     String?
+  changes    Json?         @db.JsonB
+  metadata   Json?         @db.JsonB
+  ipAddress  String?       @map("ip_address") @db.Inet
+  userAgent  String?       @map("user_agent")
+
+  @@index([createdAt, id])
+  @@index([category, createdAt, id])
+  @@index([actorId, createdAt, id])
+  @@index([entityType, entityId, createdAt, id])
+  @@map("audit_logs")
+}

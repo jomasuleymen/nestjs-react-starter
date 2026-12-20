@@ -21,6 +21,8 @@
     "infra:down": "docker compose --env-file apps/api/.env down"
   },
   "devDependencies": {
+    "knip": "6.57.0",
+    "lefthook": "2.3.3",
     "oxlint": "1.98.0",
     "oxlint-tsgolint": "7.0.2009",
     "prettier": "3.10.3",

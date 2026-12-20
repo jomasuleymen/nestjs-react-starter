@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "workspaces": {
+    ".": {},
+    "apps/api": {
+      "entry": ["src/{main,background,generate-openapi}.ts", "seed.ts", "prisma*.config.ts"],
+      "project": ["src/**/*.ts", "*.ts", "!src/generated/**"]
+    },
+    "apps/web": {
+      "entry": ["src/main.tsx", "src/routes/**/*.{ts,tsx}", "oxlint/*.mjs"],
+      "project": ["src/**/*.{ts,tsx}", "*.config.ts", "!src/routeTree.gen.ts"]
+    },
+    "packages/api-client": {
+      "entry": ["src/index.ts", "openapi-ts.config.ts"],
+      "project": ["src/**/*.ts", "*.ts", "!src/generated/**"]
+    }
+  }
+}

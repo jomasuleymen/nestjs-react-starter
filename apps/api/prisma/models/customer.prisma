@@ -1,0 +1,31 @@
+enum CustomerStatus {
+  LEAD
+  ACTIVE
+  ARCHIVED
+}
+
+model Customer {
+  id         String         @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  name       String
+  email      String         @unique
+  company    String?
+  phone      String?
+  notes      String?
+  status     CustomerStatus @default(LEAD)
+  assigneeId String         @map("assignee_id") @db.Uuid
+  assignee   User           @relation("CustomerAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  assignedBy String         @map("assigned_by") @db.Uuid
+  assigner   User           @relation("CustomerAssigner", fields: [assignedBy], references: [id], onDelete: Restrict)
+  assignedAt DateTime       @default(now()) @map("assigned_at") @db.Timestamptz(3)
+  createdBy  String         @map("created_by") @db.Uuid
+  creator    User           @relation("CustomerCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  updatedBy  String         @map("updated_by") @db.Uuid
+  editor     User           @relation("CustomerEditor", fields: [updatedBy], references: [id], onDelete: Restrict)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([createdAt, id])
+  @@index([assigneeId, createdAt, id])
+  @@index([name, id])
+  @@map("customers")
+}

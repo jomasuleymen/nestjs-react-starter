@@ -1,0 +1,10 @@
+pre-commit:
+  jobs:
+    - name: format
+      run: pnpm exec prettier --check --ignore-unknown {staged_files}
+    - name: lint
+      glob: '*.{ts,tsx,mjs,js}'
+      run: pnpm exec oxlint --type-aware --deny-warnings {staged_files}
+pre-push:
+  jobs:
+    - run: pnpm typecheck

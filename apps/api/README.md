@@ -21,9 +21,10 @@ schema path. Database commands use `prisma.config.ts`. Installation does not
 generate the client. If you use a direct `start:*` command before running a
 Turbo task, run `pnpm --filter ./apps/api run db:generate` first.
 
-The Prisma schema contains only `User`, `Session`, and `File`, with `USER` and
-`ADMIN` roles. It is a fresh-project schema, not a migration for an existing
-source database. No database changes are applied automatically.
+The PostgreSQL 18 baseline includes users, sessions, one-time tokens, roles,
+permissions, action grants, role permissions, user assignments, overrides,
+customers, personal files and audit events. Deploy it only into an empty
+database. It replaces the previous starter migration.
 
 ## Local infrastructure
 
@@ -123,10 +124,11 @@ environment and excludes generated code.
 ## Administrator seed
 
 After applying migrations to the intended database, set `SEED_ADMIN_LOGIN` (3–50
-characters) and `SEED_ADMIN_PASSWORD` (at least 12 characters in production,
-nonblank in development, and at most 72 UTF-8 bytes for bcrypt) in the process
-environment. Run `pnpm db:seed` from the repository root. Remove the credentials
-from the environment afterwards.
+characters), `SEED_ADMIN_EMAIL`, `SEED_ADMIN_FIRST_NAME`, `SEED_ADMIN_LAST_NAME`
+and `SEED_ADMIN_PASSWORD` (at least 12 characters in production, nonblank in
+development, and at most 72 UTF-8 bytes for bcrypt) in the process environment.
+Run `pnpm db:seed` from the repository root. Remove the credentials from the
+environment afterwards.
 
 The [seed](seed.ts) normalizes the login, hashes the password and inserts one
 admin. If the login exists, the existing account, password and role stay

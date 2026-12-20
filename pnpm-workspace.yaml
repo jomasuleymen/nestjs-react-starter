@@ -7,6 +7,7 @@ saveExact: true
 verifyDepsBeforeRun: error
 
 catalog:
+  '@casl/ability': 7.1.4
   '@types/node': 24.19.5
   axios: 1.22.0
   typescript: 6.0.3
@@ -18,3 +19,6 @@ allowBuilds:
   bcrypt: true
   msgpackr-extract: true
   prisma: true
+minimumReleaseAgeExclude:
+  - globster@1.0.2
+  - knip@6.57.0
