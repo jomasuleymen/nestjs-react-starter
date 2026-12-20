@@ -34,16 +34,19 @@ apps/
   api/         # NestJS API
   web/         # React frontend
 packages/
-  access/      # Shared action catalog and CASL rules
-  api-client/  # OpenAPI SDK for bundled frontend apps
+  access/        # Action catalog, CASL rules and customer status permissions
+  api-client/    # Generated OpenAPI SDK and form schemas
+  audit-events/  # Event keys, categories and entity types
+  file-policy/   # Supported MIME types and file extensions
 ```
 
 The NestJS API owns the OpenAPI contract. Frontends consume generated types and
-operations through `@starter/api-client`. Both apps use `@starter/access`. Turbo
-compiles this package before either app starts. After editing the catalog, run
-`pnpm generate` and restart running servers to pick up the new rules and SDK.
-Deploy the API with its workspace dependencies, including
-`packages/access/dist`.
+operations and form constraints through `@starter/api-client`. Turbo compiles
+the shared rule packages before either app starts. After editing a catalog, run
+`pnpm generate` and restart running servers to pick up the changes. Deploy the
+API and background processes with their workspace dependencies, including the
+compiled `dist` directories of `@starter/access`, `@starter/audit-events` and
+`@starter/file-policy`.
 
 Package-manager and task configuration may need small compatibility adjustments.
 Record each adjustment separately from application logic changes.

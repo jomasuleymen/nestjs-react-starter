@@ -361,9 +361,10 @@ requested ID with READY status. A download URL must refer to that same file.
 For an awaited submit call `applyApiFormErrors` with an ordered list of allowed
 fields. For mutation errors use `useApiFormErrors` after the disabled fieldset
 becomes available. Authentication failures stay at form level. Keep a single
-source of field lengths, such as `customerLimits` or generated login metadata.
-Use only `ApiError.toJSON()` for diagnostics. Keep transport exceptions,
-credentials, signed links and arbitrary response bodies out of logs.
+source of field lengths through the generated DTO schemas exported by
+`@starter/api-client`. Use only `ApiError.toJSON()` for diagnostics. Keep
+transport exceptions, credentials, signed links and arbitrary response bodies
+out of logs.
 
 A successful read resolves to the actual value. A failed operation rejects with
 a meaningful error. Verify SDK result mode and error behavior, particularly with

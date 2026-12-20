@@ -67,9 +67,9 @@ Resetting empty filters targets the search input.
 
 ### 6. Forms and naming
 
-Keep customer input lengths in customerLimits and share them between Zod and
-native input attributes. Use login.schema.ts for the login schema and
-customers.search.ts for URL parsing. Share the field-error mapper between
+Read customer field lengths from the generated create and update schemas for
+both Zod and native input attributes. Use login.schema.ts for the login schema
+and customers.schema.ts for URL parsing. Share the field-error mapper between
 awaited submissions and mutation failures. Keep authentication failures at form
 level. Web lint, type checking and build passed.
 
@@ -241,10 +241,26 @@ could be affected, including those who retain another matching grant.
 
 Customers and Workspace share server-side query options. View and operation
 scopes intersect in Prisma. Status counts precede status filtering and stay
-inside the statistics scope. Bulk updates are atomic. The shadcn Date Picker
-converts an inclusive local range to a half-open interval of UTC instants.
+inside the statistics scope. For bulk status changes, `customerStatusAction` in
+`@starter/access` maps public statuses to archive, restore or update rights. The
+browser checks every changed row. The API applies the same rule inside an atomic
+transaction and maps database statuses to their public values. The shadcn Date
+Picker converts an inclusive local range to a half-open interval of UTC
+instants.
 
 ## Audit, files and maintenance
+
+Define each successful event in
+[`@starter/audit-events`](../packages/audit-events/src/index.ts). The API uses
+its category and entity type when writing the event. TypeScript checks that the
+web app has a label for every event key. HTTP failures keep their method and
+route, and historical codes without a label remain readable.
+
+Define supported MIME types and extensions in
+[`@starter/file-policy`](../packages/file-policy/src/index.ts). The browser
+derives the picker filter from this catalog and rejects unsupported types before
+hashing. The API checks the type independently. Size limits come from the upload
+schema. Signed URLs and stored object verification stay in the API.
 
 Global audit and export are independent of per-record timelines. Exports contain
 one filtered page and record their own issuance. The personal file list contains

@@ -127,7 +127,7 @@ shared helper after its subject. Add files as needed.
 | ----------------------------------- | ----------------------------------------------------------------------- |
 | API adapter                         | `customers.api.ts`                                                      |
 | Query and mutation keys and options | `customers.queries.ts`, `files.mutations.ts`                            |
-| Schemas, types, constants           | `customers.search.ts`, `customers.types.ts`, `files.constants.ts`       |
+| Schemas, types, constants           | `customers.schema.ts`, `customers.types.ts`, `files.constants.ts`       |
 | Store, access and domain rules      | `auth.store.ts`, `auth.permissions.ts`, `files.policy.ts`               |
 | UI and page components              | `CustomerTable.tsx`, `CustomerDetailsPage.tsx`                          |
 | Table column configuration with JSX | `customers.columns.tsx`                                                 |
@@ -180,7 +180,7 @@ src/
     │   ├── customers.mutations.ts  # mutation keys, writes and cache updates
     ├── model/
     │   ├── customers.constants.ts   # permitted values and search defaults
-    │   ├── customers.search.ts      # URL validation
+    │   ├── customers.schema.ts      # URL validation
     │   ├── customer-input.schema.ts # lazy editor validation
     │   └── customers.types.ts       # inferred types and list response
     ├── components/                 # table, columns, filters and badges
@@ -197,16 +197,23 @@ src/
   `DirectoryFilters`. Search commits on Enter or after 300 ms. Reset also clears
   the pending draft and focuses search. Narrow layouts show the number of active
   secondary filters on the disclosure button.
+- Use `paginationFields` from [pagination.ts](src/shared/lib/pagination.ts) for
+  directory URL validation. Users and Customers start at 10 rows. Files and
+  Audit start at 20. Use `PageSizeSelect` to change the size, reset to the first
+  page and keep filters. `usePageBounds` corrects stale page links after the
+  current query succeeds.
 - Keep list selectors in the validated URL and query key. The API filters, sorts
   and paginates before returning rows. TanStack Table handles rendering and
   selection by ID. A change of selectors clears selection and preserves keyboard
   focus on mounted controls. Detail links preserve search parameters for the
   return trip.
 - Keep form values and dirty state in React Hook Form. Use the Zod resolver for
-  local checks. Share field lengths through `customerLimits`. Match server field
-  names against the known form fields. Unknown errors belong at form level. The
-  login form also uses React Hook Form with `zodResolver` and shares
-  `shared/forms/FormField.tsx` with the customer form.
+  local checks. Read field lengths and initial status options from the SDK's
+  `CreateCustomerDtoSchema`, `UpdateCustomerDtoSchema` and
+  `UserProfileDtoSchema`. Match server field names against the known form
+  fields. Unknown errors belong at form level. The login form also uses React
+  Hook Form with `zodResolver` and shares `shared/forms/FormField.tsx` with the
+  customer form.
 - Update the detail cache after a successful write and invalidate all list
   variants in the same scope. Remove the deleted detail from the cache. A new
   login gets a new scope even for the same account.
