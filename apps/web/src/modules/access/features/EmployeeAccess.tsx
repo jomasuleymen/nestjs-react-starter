@@ -1,127 +1,133 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import type { AccessDto, RoleDto } from '@starter/api-client';
-import { useMutation, useQuery, type QueryKey } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
-import { toast } from 'sonner';
-import { z } from 'zod';
+import type { ActionDto } from '@starter/api-client';
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { canKeepQueryData } from '@api/http';
 import { QueryFeedback } from '@shared/components/QueryFeedback';
-import { FormField } from '@shared/forms/FormField';
-import { useApiFormErrors } from '@shared/forms/useApiFormErrors';
+import { actionLabels, levelLabels } from '@shared/lib/action.labels';
 import { Button } from '@shared/ui/button';
+
 import { accessQueries } from '../api/access.queries';
-import { accessMutations } from '../api/access.mutations';
+import { ActionChanges } from '../components/ActionChanges';
+import type { AccessEditorProps } from '../model/access.types';
+import { RoleAssignments } from './RoleAssignments';
+import { OverrideEditor } from './OverrideEditor';
 
-interface EmployeeProps {
-  scope: string;
-  id: string;
-  users: QueryKey;
-  onChanged: () => void;
-}
-
-export function EmployeeAccess(props: EmployeeProps) {
-  const roles = useQuery(accessQueries.roles(props.scope));
-  const employee = useQuery(accessQueries.employee(props.scope, props.id));
-  return (
-    <>
-      <QueryFeedback query={roles} />
-      <QueryFeedback query={employee} />
-      {roles.data &&
-        employee.data &&
-        canKeepQueryData(roles.error) &&
-        canKeepQueryData(employee.error) && (
-          <RoleAssignments {...props} roles={roles.data} employee={employee.data} />
-        )}
-    </>
+export function EmployeeAccess(props: AccessEditorProps & { id: string }) {
+  const { scope, id } = props;
+  const roles = useQuery(accessQueries.roles(scope));
+  const permissions = useQuery(accessQueries.permissions(scope));
+  const actions = useQuery(accessQueries.actions(scope));
+  const query = useQuery(accessQueries.employee(scope, id));
+  const [edit, setEdit] = useState<'roles' | ActionDto>();
+  const employee = query.data;
+  const unavailable = [roles, permissions, actions, query].find(
+    (item) => !item.data || !canKeepQueryData(item.error),
   );
-}
+  if (unavailable || !employee || !roles.data || !permissions.data || !actions.data)
+    return <QueryFeedback query={unavailable ?? query} />;
+  const admin = roles.data.find((role) => role.key === 'admin');
+  const isAdmin = employee.assignments.some((item) => item.roleId === admin?.id);
+  const roleName = (roleId: string) => roles.data?.find((role) => role.id === roleId)?.name;
+  const permissionName = (permissionId: string) =>
+    permissions.data?.find((item) => item.id === permissionId)?.name;
 
-function RoleAssignments({
-  scope,
-  id,
-  users,
-  roles,
-  employee,
-  onChanged,
-}: EmployeeProps & { roles: RoleDto[]; employee: AccessDto }) {
-  const save = useMutation(accessMutations.setRoles(scope, id, users));
-  const admin = roles.find((role) => role.key === 'admin');
-  const current = employee.assignments.map((item) => item.roleId);
-  const schema = z
-    .object({ selected: z.array(z.string()), reason: z.string().trim().max(1000) })
-    .refine(
-      ({ selected, reason }) =>
-        !admin || current.includes(admin.id) === selected.includes(admin.id) || !!reason,
-      { path: ['reason'], message: 'Укажите причину изменения прав администратора' },
-    );
-  const {
-    register,
-    handleSubmit,
-    setError,
-    formState: { errors, isDirty },
-  } = useForm({
-    resolver: zodResolver(schema),
-    defaultValues: { selected: current, reason: '' },
-  });
-  useApiFormErrors(save.error, setError, ['reason']);
-  const submit = handleSubmit(({ selected, reason }) => {
-    const assignments = selected.map((roleId) => ({
-      roleId,
-      expiresAt: employee.assignments.find((item) => item.roleId === roleId)?.expiresAt ?? null,
-    }));
-    save.mutate(
-      { roles: assignments, reason: reason || undefined },
-      {
-        onSuccess: () => {
-          onChanged();
-          toast.success('Роли сохранены');
-        },
-      },
-    );
-  });
   return (
-    <form
-      className="panel p-5"
-      noValidate
-      onSubmit={(event) => {
-        if (save.isPending) event.preventDefault();
-        else void submit(event);
-      }}
-    >
-      <fieldset className="grid min-w-0 gap-4" disabled={save.isPending}>
-        <legend className="mb-4 text-lg font-semibold">Роли сотрудника</legend>
-        {roles.map((role) => (
-          <label key={role.id} className="flex items-center gap-3 text-sm">
-            <input
-              type="checkbox"
-              className="size-4 accent-primary"
-              {...register('selected')}
-              value={role.id}
-            />
-            {role.name}
-          </label>
-        ))}
-        <FormField id="reason" label="Причина изменения" error={errors.reason?.message}>
-          {(attrs) => (
-            <textarea
-              {...attrs}
-              {...register('reason')}
-              className="field min-h-20 py-2"
-              maxLength={1000}
-              placeholder="Обязательна при назначении и снятии администратора"
-            />
+    <div className="grid gap-5">
+      <QueryFeedback query={query} />
+      <QueryFeedback query={roles} />
+      <QueryFeedback query={permissions} />
+      <QueryFeedback query={actions} />
+      <section className="panel p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">Роли сотрудника</h2>
+          <Button variant="outline" onClick={() => setEdit('roles')}>
+            Изменить роли
+          </Button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {!employee.assignments.length && (
+            <p className="text-sm text-muted-foreground">Роли не назначены.</p>
           )}
-        </FormField>
-        {errors.root && (
-          <p role="alert" className="text-sm text-destructive">
-            {errors.root.message}
+          {employee.assignments.map((item) => (
+            <span
+              key={item.roleId}
+              className="rounded-md bg-accent px-3 py-2 text-sm text-accent-foreground wrap-anywhere"
+            >
+              {roleName(item.roleId)}
+              {item.expiresAt && ' · до ' + new Date(item.expiresAt).toLocaleString('ru-RU')}
+            </span>
+          ))}
+        </div>
+      </section>
+      <ActionChanges result={employee} />
+      <section className="panel px-5">
+        <h2 className="py-4 text-lg font-semibold">Итоговые права</h2>
+        {isAdmin && (
+          <p className="pb-4 text-sm text-muted-foreground">
+            Администратору доступны все действия. Исключения отключены.
           </p>
         )}
-        <Button className="justify-self-start" type="submit" disabled={!isDirty}>
-          Сохранить роли
-        </Button>
-      </fieldset>
-    </form>
+        {actions.data.map((action) => {
+          const level = employee.effectiveActions[action.key];
+          const override = employee.overrides.find((item) => item.actionKey === action.key);
+          const sources = employee.sources.filter((item) => item.actionKey === action.key);
+          return (
+            <div
+              key={action.key}
+              className="grid items-center gap-2 border-t py-4 text-sm sm:grid-cols-[minmax(0,1fr)_9rem_auto]"
+            >
+              <div className="space-y-1 wrap-anywhere">
+                <h3 className="font-medium">{actionLabels[action.key]}</h3>
+                {sources.map((source) => (
+                  <p
+                    className="text-muted-foreground"
+                    key={source.roleId + '/' + source.permissionId}
+                  >
+                    {roleName(source.roleId)} · {permissionName(source.permissionId)} ·{' '}
+                    {levelLabels[source.grantLevel]}
+                  </p>
+                ))}
+                {override && (
+                  <p className="text-warning">
+                    Исключение · {levelLabels[override.effect]}
+                    {override.expiresAt &&
+                      ' до ' + new Date(override.expiresAt).toLocaleString('ru-RU')}
+                  </p>
+                )}
+              </div>
+              <span>{level ? levelLabels[level] : 'Нет доступа'}</span>
+              {!isAdmin && (
+                <Button
+                  variant="outline"
+                  aria-label={'Изменить доступ · ' + actionLabels[action.key]}
+                  onClick={() => setEdit(action)}
+                >
+                  Изменить
+                </Button>
+              )}
+            </div>
+          );
+        })}
+      </section>
+      {edit === 'roles' ? (
+        <RoleAssignments
+          {...props}
+          roles={roles.data}
+          employee={employee}
+          onDismiss={() => setEdit(undefined)}
+        />
+      ) : (
+        edit &&
+        !isAdmin && (
+          <OverrideEditor
+            {...props}
+            action={edit}
+            employee={employee}
+            onDismiss={() => setEdit(undefined)}
+          />
+        )
+      )}
+    </div>
   );
 }

@@ -220,3 +220,10 @@ available without Workspace. Development panels require VITE_DEVTOOLS=true.
 Administrators manage profiles independently of credentials, status and role
 assignments. Issued links are shown once outside the query cache. Reinstating a
 deactivated employee requires reviewing access before a new activation.
+
+## Configurable access
+
+Administrators group supported actions into permissions and attach them to
+roles. Personal overrides replace the inherited level. Previews show sources and
+future access at known deadlines. A shared edit counts linked employees who
+could be affected, including those who retain another matching grant.
