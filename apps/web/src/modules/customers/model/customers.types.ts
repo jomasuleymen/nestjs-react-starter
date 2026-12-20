@@ -1,10 +1,10 @@
 import type { CustomerDto, CustomerListDto } from '@starter/api-client';
 import type { z } from 'zod';
 
-import type { customerInput } from './customer-input.schema';
+import type { createCustomerInput } from './customer-input.schema';
 import type { customerSearch } from './customers.schema.ts';
 
-export type CustomerInput = z.infer<typeof customerInput>;
+export type CustomerInput = z.infer<typeof createCustomerInput>;
 export type Customer = CustomerDto;
 export type CustomerStatus = `${Customer['status']}`;
 export type CustomerList = CustomerListDto;

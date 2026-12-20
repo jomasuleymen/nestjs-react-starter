@@ -1,10 +1,11 @@
+import { CreateCustomerDtoSchema, UpdateCustomerDtoSchema } from '@starter/api-client';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { FormField } from '@shared/forms/FormField';
 import { Button } from '@shared/ui/button';
 import { Input } from '@shared/ui/input';
 
-import { customerLimits, statusLabels, initialStatuses } from '../../model/customers.constants';
+import { statusLabels, initialStatuses } from '../../model/customers.constants';
 import type { CustomerInput } from '../../model/customers.types';
 
 interface CustomerFormProps {
@@ -21,6 +22,7 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
     handleSubmit,
     formState: { errors, isDirty },
   } = form;
+  const fields = editing ? UpdateCustomerDtoSchema.properties : CreateCustomerDtoSchema.properties;
   const submit = handleSubmit(onSubmit);
 
   return (
@@ -40,7 +42,7 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
               {...register('name')}
               autoComplete="name"
               placeholder="Как обращаться к клиенту"
-              maxLength={customerLimits.name}
+              maxLength={fields.name.maxLength}
             />
           )}
         </FormField>
@@ -57,7 +59,7 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
               type="email"
               autoComplete="email"
               placeholder="name@example.com"
-              maxLength={customerLimits.email}
+              maxLength={fields.email.maxLength}
             />
           )}
         </FormField>
@@ -70,7 +72,7 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
                 type="tel"
                 autoComplete="tel"
                 placeholder="+7 700 123 45 67"
-                maxLength={customerLimits.phone}
+                maxLength={fields.phone.maxLength}
               />
             )}
           </FormField>
@@ -80,7 +82,7 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
                 {...props}
                 {...register('company')}
                 autoComplete="organization"
-                maxLength={customerLimits.company}
+                maxLength={fields.company.maxLength}
               />
             )}
           </FormField>
@@ -104,9 +106,9 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
               {...props}
               {...register('notes')}
               className="field min-h-24 resize-y py-2.5"
-              maxLength={customerLimits.notes}
+              maxLength={fields.notes.maxLength}
               rows={3}
-              placeholder={`До ${customerLimits.notes} символов`}
+              placeholder={`До ${fields.notes.maxLength} символов`}
             />
           )}
         </FormField>

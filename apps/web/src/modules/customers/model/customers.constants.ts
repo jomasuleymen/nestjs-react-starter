@@ -1,5 +1,7 @@
-export const initialStatuses = ['active', 'lead'] as const;
-export const statuses = [...initialStatuses, 'archived'] as const;
+import { CreateCustomerDtoSchema } from '@starter/api-client';
+
+export const initialStatuses = CreateCustomerDtoSchema.properties.status.enum;
+export const statuses = ['active', 'lead', 'archived'] as const;
 
 export const statusLabels = {
   active: 'Активный',
@@ -19,11 +21,4 @@ export const defaultSearch = {
   size: 10,
 } as const;
 
-export const customerLimits = {
-  name: 100,
-  email: 254,
-  phone: 30,
-  company: 100,
-  notes: 500,
-  search: 100,
-} as const;
+export const customerSearchLimit = 100;

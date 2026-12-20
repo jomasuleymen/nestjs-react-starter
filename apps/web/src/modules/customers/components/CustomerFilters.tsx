@@ -8,7 +8,7 @@ import { cn } from '@shared/lib/css.utils';
 import type { CustomerService } from '../api/customers.api';
 import { customerQueries } from '../api/customers.queries';
 import { DateRangeFilter } from '@shared/components/DateRangeFilter';
-import { customerLimits, statuses } from '../model/customers.constants';
+import { customerSearchLimit, statuses } from '../model/customers.constants';
 import type { ChangeSearch, CustomerList, CustomerSearch } from '../model/customers.types';
 
 const filters = ['all', ...statuses] as const;
@@ -43,7 +43,7 @@ export function CustomerFilters({
         resetRef={resetRef}
         label="Поиск клиентов"
         placeholder="Имя, почта, тел., компания"
-        maxLength={customerLimits.search}
+        maxLength={customerSearchLimit}
         value={search.q}
         onSearch={(q) => onSearch({ q }, true)}
       />

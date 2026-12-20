@@ -1,3 +1,4 @@
+import { CreateCustomerDtoSchema } from '@starter/api-client';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useBlocker } from '@tanstack/react-router';
@@ -12,7 +13,7 @@ import { Dialog } from '@shared/ui/dialog';
 
 import { customerMutations } from '../../api/customers.mutations';
 import type { CustomerService } from '../../api/customers.api';
-import { customerInput } from '../../model/customer-input.schema';
+import { createCustomerInput, updateCustomerInput } from '../../model/customer-input.schema';
 import type { Customer, CustomerInput } from '../../model/customers.types';
 import { CustomerForm } from './CustomerForm';
 
@@ -29,7 +30,7 @@ const empty: CustomerInput = {
   company: '',
   email: '',
   phone: '',
-  status: 'lead',
+  status: CreateCustomerDtoSchema.properties.status.default,
   notes: '',
 };
 
@@ -43,7 +44,7 @@ export default function CustomerEditorDialog({
   const save = useMutation(customerMutations.save(service, customer?.id));
   const discard = useBoolean();
   const form = useForm<CustomerInput>({
-    resolver: zodResolver(customerInput),
+    resolver: zodResolver(customer ? updateCustomerInput : createCustomerInput),
     defaultValues: customer
       ? {
           name: customer.name,

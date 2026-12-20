@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { UserDto } from '@starter/api-client';
+import { UserProfileDtoSchema, type UserDto } from '@starter/api-client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -16,16 +16,19 @@ import { Dialog } from '@shared/ui/dialog';
 import { createUser, refreshUsers, userMutations } from '../api/users.mutations';
 import { LinkDialog } from '../components/LinkDialog';
 
-const text = (max: number) => z.string().trim().max(max, `Максимум ${max} символов`);
-const name = text(100).min(1, 'Заполните поле');
+const profile = UserProfileDtoSchema.properties;
+const text = ({ maxLength }: { maxLength: number }) =>
+  z.string().trim().max(maxLength, `Максимум ${maxLength} символов`);
 const schema = z.object({
-  login: text(50).min(3, 'Минимум 3 символа').toLowerCase(),
-  email: text(254).pipe(z.email('Укажите рабочую почту')),
-  firstName: name,
-  lastName: name,
-  middleName: text(100),
-  phone: text(30),
-  employeeNumber: text(50),
+  login: text(profile.login)
+    .min(profile.login.minLength, `Минимум символов — ${profile.login.minLength}`)
+    .toLowerCase(),
+  email: text(profile.email).toLowerCase().pipe(z.email('Укажите рабочую почту')),
+  firstName: text(profile.firstName).min(profile.firstName.minLength, 'Заполните поле'),
+  lastName: text(profile.lastName).min(profile.lastName.minLength, 'Заполните поле'),
+  middleName: text(profile.middleName),
+  phone: text(profile.phone),
+  employeeNumber: text(profile.employeeNumber),
 });
 
 const fields = [

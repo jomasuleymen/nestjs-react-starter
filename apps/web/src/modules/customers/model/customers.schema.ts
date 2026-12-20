@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import {
-  customerLimits,
+  customerSearchLimit,
   defaultSearch,
   pageSizes,
   sortFields,
@@ -10,7 +10,7 @@ import {
 
 export const customerSearch = z
   .object({
-    q: z.string().trim().max(customerLimits.search).catch(defaultSearch.q),
+    q: z.string().trim().max(customerSearchLimit).catch(defaultSearch.q),
     status: z.enum(['all', ...statuses]).catch(defaultSearch.status),
     sort: z.enum(sortFields).catch(defaultSearch.sort),
     order: z.enum(['asc', 'desc']).catch(defaultSearch.order),

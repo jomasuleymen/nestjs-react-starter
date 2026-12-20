@@ -1,29 +1,30 @@
+import { CreateCustomerDtoSchema, UpdateCustomerDtoSchema } from '@starter/api-client';
 import { z } from 'zod';
 
-import { customerLimits, initialStatuses } from './customers.constants';
+import { initialStatuses } from './customers.constants';
 
-export const customerInput = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, 'Введите хотя бы два символа')
-    .max(customerLimits.name, `До ${customerLimits.name} символов`),
-  email: z
-    .string()
-    .trim()
-    .max(customerLimits.email, `До ${customerLimits.email} символов`)
-    .toLowerCase()
-    .pipe(z.email('Укажите корректную почту')),
-  company: z.string().trim().max(customerLimits.company, `До ${customerLimits.company} символов`),
-  phone: z
-    .string()
-    .trim()
-    .max(customerLimits.phone, `До ${customerLimits.phone} символов`)
-    .refine(
+const text = ({ maxLength }: { maxLength: number }) =>
+  z.string().trim().max(maxLength, `До ${maxLength} символов`);
+
+function customerInput(
+  fields: typeof UpdateCustomerDtoSchema.properties | typeof CreateCustomerDtoSchema.properties,
+) {
+  return z.object({
+    name: text(fields.name).min(
+      fields.name.minLength,
+      `Минимум символов — ${fields.name.minLength}`,
+    ),
+    email: text(fields.email).toLowerCase().pipe(z.email('Укажите корректную почту')),
+    company: text(fields.company),
+    phone: text(fields.phone).refine(
       (value) =>
         !value || (/^\+?[\d ()-]+$/.test(value) && /^\d{7,15}$/.test(value.replace(/\D/g, ''))),
       'Укажите от 7 до 15 цифр, например +7 700 123 45 67',
     ),
-  status: z.enum(initialStatuses).optional(),
-  notes: z.string().trim().max(customerLimits.notes, `До ${customerLimits.notes} символов`),
-});
+    status: z.enum(initialStatuses).optional(),
+    notes: text(fields.notes),
+  });
+}
+
+export const createCustomerInput = customerInput(CreateCustomerDtoSchema.properties);
+export const updateCustomerInput = customerInput(UpdateCustomerDtoSchema.properties);
