@@ -31,12 +31,12 @@ export function SidebarPage({ templates, login, roleLabel }: SidebarPageProps) {
           to="/permissions"
           className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:underline"
         >
-          Права доступа <ChevronRight className="size-4" />
+          Доступ и сеансы <ChevronRight className="size-4" />
         </Link>
       </section>
       <section className="panel mt-5 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-semibold">Боковое меню</h2>
+          <h2 className="font-semibold">Доступные разделы</h2>
           <Button variant="outline" onClick={sidebar?.toggle}>
             <PanelLeft />
             <span className="hidden lg:inline">

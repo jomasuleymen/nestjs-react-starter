@@ -72,7 +72,7 @@
     @apply h-11 w-full min-w-0 rounded-md border border-input bg-card px-3 text-base text-foreground placeholder:text-muted-foreground hover:border-foreground focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive md:text-sm;
   }
   .panel {
-    @apply rounded-xl border bg-card;
+    @apply rounded-xl border bg-card shadow-xs;
   }
 }
 

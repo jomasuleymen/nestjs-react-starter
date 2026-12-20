@@ -6,6 +6,7 @@ import { canKeepQueryData } from '@api/http';
 import { PageLayout } from '@shared/components/PageLayout';
 import { QueryFeedback } from '@shared/components/QueryFeedback';
 import { actionLabels, levelLabels } from '@shared/lib/action.labels';
+import { Input } from '@shared/ui/input';
 import { Button } from '@shared/ui/button';
 import { accessQueries } from '../api/access.queries';
 import { GroupEditor } from '../features/GroupEditor';
@@ -22,7 +23,27 @@ export function CatalogPage(props: AccessEditorProps & { kind: Catalog }) {
   const [edit, setEdit] = useState<Group | 'new'>();
   const [remove, setRemove] = useState<Group>();
   const canShow = canKeepQueryData(roles.error) && canKeepQueryData(permissions.error);
-  const groups = rolePage ? roles.data : permissions.data;
+  const [search, setSearch] = useState('');
+  const query = search.trim().toLowerCase();
+  const groups = (rolePage ? roles.data : permissions.data)
+    ?.map((item) => {
+      const grants =
+        'permissionIds' in item
+          ? item.permissionIds.map(
+              (id) =>
+                permissions.data?.find((permission) => permission.id === id)?.name ??
+                'Разрешение недоступно',
+            )
+          : item.grants.map(
+              (grant) => actionLabels[grant.actionKey] + ' · ' + levelLabels[grant.grantLevel],
+            );
+      return { item, grants };
+    })
+    .filter(({ item, grants }) =>
+      [item.name, item.key, item.description, ...grants].some((value) =>
+        value?.toLowerCase().includes(query),
+      ),
+    );
 
   return (
     <PageLayout
@@ -46,22 +67,34 @@ export function CatalogPage(props: AccessEditorProps & { kind: Catalog }) {
       <QueryFeedback query={permissions} />
       {canShow && groups && roles.data && permissions.data && (
         <section className="panel divide-y">
-          {!groups.length && <p className="p-5 text-sm text-muted-foreground">Пока нет записей.</p>}
-          {groups.map((item) => {
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+            <Input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="max-w-md placeholder:text-sm"
+              aria-label={rolePage ? 'Поиск ролей' : 'Поиск разрешений'}
+              placeholder={
+                rolePage ? 'Название, ключ или разрешение' : 'Название, ключ или действие'
+              }
+            />
+            <span role="status" className="text-sm text-muted-foreground">
+              Найдено · {groups.length}
+            </span>
+          </div>
+          {!groups.length && (
+            <p className="p-5 text-sm text-muted-foreground">
+              {query
+                ? 'Ничего не найдено. Измените запрос или очистите поиск.'
+                : 'Пока нет записей.'}
+            </p>
+          )}
+          {groups.map(({ item, grants }) => {
             const isAdmin = rolePage && item.key === 'admin';
-            const grants =
-              'permissionIds' in item
-                ? item.permissionIds.map(
-                    (id) => permissions.data?.find((permission) => permission.id === id)?.name,
-                  )
-                : item.grants.map(
-                    (grant) =>
-                      actionLabels[grant.actionKey] + ' · ' + levelLabels[grant.grantLevel],
-                  );
             return (
               <article
                 key={item.id}
-                className="grid items-start gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_auto]"
+                className="grid items-start gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-5"
               >
                 <div className="space-y-2 text-sm wrap-anywhere">
                   <h2 className="text-base font-semibold">
@@ -71,11 +104,19 @@ export function CatalogPage(props: AccessEditorProps & { kind: Catalog }) {
                     </span>
                   </h2>
                   {item.description && <p className="text-muted-foreground">{item.description}</p>}
-                  <p>
-                    {isAdmin
-                      ? 'Все действия · Защищённая роль'
-                      : grants.join(', ') || 'Нет назначений'}
-                  </p>
+                  {isAdmin ? (
+                    <p className="font-medium text-primary">Все действия · Защищённая роль</p>
+                  ) : grants.length ? (
+                    <ul className="flex flex-wrap gap-1.5">
+                      {grants.map((grant, index) => (
+                        <li key={index} className="rounded-md bg-muted px-2 py-1 text-xs">
+                          {grant}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>Нет назначений</p>
+                  )}
                   {!rolePage && (
                     <p className="text-muted-foreground">
                       Роли ·{' '}
@@ -88,12 +129,17 @@ export function CatalogPage(props: AccessEditorProps & { kind: Catalog }) {
                 </div>
                 {!isAdmin && (
                   <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" onClick={() => setEdit(item)}>
+                    <Button
+                      aria-label={'Изменить · ' + item.name}
+                      variant="outline"
+                      onClick={() => setEdit(item)}
+                    >
                       Изменить
                     </Button>
                     <Button
                       variant="ghost"
                       className="text-destructive"
+                      aria-label={'Удалить · ' + item.name}
                       onClick={() => setRemove(item)}
                     >
                       Удалить

@@ -14,6 +14,8 @@ export const auditQueries = {
   list: (key: string, search: AuditSearch) =>
     queryOptions({
       queryKey: listKey(key, search),
+      // Writes in any domain or another session can produce new events.
+      staleTime: 0,
       queryFn: async ({ signal }) =>
         (
           await auditList({

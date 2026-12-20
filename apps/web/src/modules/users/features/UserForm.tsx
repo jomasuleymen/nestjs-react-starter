@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import type { Access } from '@api/http';
+import { ConfirmDialog } from '@shared/components/ConfirmDialog';
 import { FormField } from '@shared/forms/FormField';
 import { applyApiFormErrors } from '@shared/forms/useApiFormErrors';
 import { Button } from '@shared/ui/button';
@@ -30,11 +31,11 @@ const schema = z.object({
 const fields = [
   ['lastName', 'Фамилия', true],
   ['firstName', 'Имя', true],
-  ['middleName', 'Отчество', false],
-  ['employeeNumber', 'Табельный номер', false],
-  ['email', 'Рабочая почта', true],
-  ['phone', 'Телефон', false],
   ['login', 'Логин', true],
+  ['email', 'Рабочая почта', true],
+  ['middleName', 'Отчество', false],
+  ['phone', 'Телефон', false],
+  ['employeeNumber', 'Табельный номер', false],
 ] as const;
 
 interface UserFormProps {
@@ -47,6 +48,7 @@ interface UserFormProps {
 export function UserForm({ access, user, onDismiss, onSaved }: UserFormProps) {
   const client = useQueryClient();
   const update = useMutation(userMutations.update(access, user?.id ?? ''));
+  const [discard, setDiscard] = useState(false);
   const [created, setCreated] = useState<{ id: string; link: string }>();
   const {
     register,
@@ -92,12 +94,14 @@ export function UserForm({ access, user, onDismiss, onSaved }: UserFormProps) {
       );
     }
   });
+  const dismiss = isDirty ? () => setDiscard(true) : onDismiss;
   if (created) return <LinkDialog link={created.link} onDismiss={() => onSaved(created.id)} />;
   return (
     <Dialog
       title={user ? 'Изменить профиль' : 'Новый сотрудник'}
       busy={isSubmitting}
-      onDismiss={onDismiss}
+      onDismiss={dismiss}
+      initialFocus={() => document.getElementById('lastName')}
       className="w-xl"
     >
       <form
@@ -134,8 +138,8 @@ export function UserForm({ access, user, onDismiss, onSaved }: UserFormProps) {
             {errors.root.message}
           </p>
         )}
-        <div className="mt-5 flex flex-wrap justify-end gap-2 border-t pt-4">
-          <Button variant="outline" disabled={isSubmitting} onClick={onDismiss}>
+        <div className="mt-5 flex flex-wrap justify-end gap-2 border-t pt-4 max-sm:flex-col-reverse">
+          <Button variant="outline" disabled={isSubmitting} onClick={dismiss}>
             Отмена
           </Button>
           <Button type="submit" disabled={isSubmitting || (!!user && !isDirty)}>
@@ -143,6 +147,18 @@ export function UserForm({ access, user, onDismiss, onSaved }: UserFormProps) {
           </Button>
         </div>
       </form>
+      {discard && (
+        <ConfirmDialog
+          title="Отменить изменения?"
+          destructive
+          confirmLabel="Не сохранять"
+          cancelLabel="Продолжить ввод"
+          onDismiss={() => setDiscard(false)}
+          onConfirm={onDismiss}
+        >
+          Введённые данные сотрудника будут потеряны.
+        </ConfirmDialog>
+      )}
     </Dialog>
   );
 }

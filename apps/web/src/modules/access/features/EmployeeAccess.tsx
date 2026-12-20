@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { canKeepQueryData } from '@api/http';
 import { QueryFeedback } from '@shared/components/QueryFeedback';
 import { actionLabels, levelLabels } from '@shared/lib/action.labels';
+import { Input } from '@shared/ui/input';
 import { Button } from '@shared/ui/button';
 
 import { accessQueries } from '../api/access.queries';
@@ -20,6 +21,7 @@ export function EmployeeAccess(props: AccessEditorProps & { id: string }) {
   const actions = useQuery(accessQueries.actions(scope));
   const query = useQuery(accessQueries.employee(scope, id));
   const [edit, setEdit] = useState<'roles' | ActionDto>();
+  const [search, setSearch] = useState('');
   const employee = query.data;
   const unavailable = [roles, permissions, actions, query].find(
     (item) => !item.data || !canKeepQueryData(item.error),
@@ -27,6 +29,10 @@ export function EmployeeAccess(props: AccessEditorProps & { id: string }) {
   if (unavailable || !employee || !roles.data || !permissions.data || !actions.data)
     return <QueryFeedback query={unavailable ?? query} />;
   const admin = roles.data.find((role) => role.key === 'admin');
+  const term = search.trim().toLowerCase();
+  const visibleActions = actions.data.filter(({ key }) =>
+    (actionLabels[key] ?? key).toLowerCase().includes(term),
+  );
   const isAdmin = employee.assignments.some((item) => item.roleId === admin?.id);
   const roleName = (roleId: string) => roles.data?.find((role) => role.id === roleId)?.name;
   const permissionName = (permissionId: string) =>
@@ -62,13 +68,28 @@ export function EmployeeAccess(props: AccessEditorProps & { id: string }) {
       </section>
       <ActionChanges result={employee} />
       <section className="panel px-5">
-        <h2 className="py-4 text-lg font-semibold">Итоговые права</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 py-4">
+          <h2 className="text-lg font-semibold">Итоговые права</h2>
+          <Input
+            type="search"
+            aria-label="Поиск действий"
+            placeholder="Найти действие"
+            className="max-w-xs"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+        {!visibleActions.length && (
+          <p className="pb-4 text-sm text-muted-foreground" role="status">
+            Действия не найдены.
+          </p>
+        )}
         {isAdmin && (
           <p className="pb-4 text-sm text-muted-foreground">
             Администратору доступны все действия. Исключения отключены.
           </p>
         )}
-        {actions.data.map((action) => {
+        {visibleActions.map((action) => {
           const level = employee.effectiveActions[action.key];
           const override = employee.overrides.find((item) => item.actionKey === action.key);
           const sources = employee.sources.filter((item) => item.actionKey === action.key);
@@ -96,7 +117,9 @@ export function EmployeeAccess(props: AccessEditorProps & { id: string }) {
                   </p>
                 )}
               </div>
-              <span>{level ? levelLabels[level] : 'Нет доступа'}</span>
+              <span className={level ? 'font-medium text-success' : 'text-muted-foreground'}>
+                {level ? levelLabels[level] : 'Нет доступа'}
+              </span>
               {!isAdmin && (
                 <Button
                   variant="outline"

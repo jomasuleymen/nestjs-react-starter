@@ -64,7 +64,7 @@ export function CustomerDetailsPage({ id, service, search, onReturn }: CustomerD
               </h1>
               <StatusBadge status={customer.status} />
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <BulkCustomerStatus customers={[customer]} service={service} />
               {canEdit && (
                 <Button onClick={() => setDialog('edit')}>
@@ -97,7 +97,11 @@ export function CustomerDetailsPage({ id, service, search, onReturn }: CustomerD
                       <span className="flex flex-wrap items-center gap-2">
                         {customer.assigneeName}
                         {canAssign && (
-                          <Button variant="outline" onClick={() => setDialog('assign')}>
+                          <Button
+                            variant="outline"
+                            aria-label="Сменить ответственного"
+                            onClick={() => setDialog('assign')}
+                          >
                             Сменить
                           </Button>
                         )}

@@ -23,7 +23,7 @@ function AuditRoute() {
       key={access.key}
       access={access}
       search={search}
-      onSearch={(next) => void navigate({ search: next })}
+      onSearch={(next, replace) => void navigate({ search: next, replace })}
     />
   );
 }

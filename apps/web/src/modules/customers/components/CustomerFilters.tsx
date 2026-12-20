@@ -1,12 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
-import { useEffect, useState, type Ref } from 'react';
-
+import type { Ref } from 'react';
+import { DirectoryFilters } from '@shared/components/DirectoryFilters';
+import { DirectorySearch } from '@shared/components/DirectorySearch';
 import { canKeepQueryData } from '@api/http';
 import { Button } from '@shared/ui/button';
 import { cn } from '@shared/lib/css.utils';
-import { Input } from '@shared/ui/input';
-
 import type { CustomerService } from '../api/customers.api';
 import { customerQueries } from '../api/customers.queries';
 import { DateRangeFilter } from '@shared/components/DateRangeFilter';
@@ -18,70 +16,65 @@ const labels = { all: 'Все', active: 'Активные', lead: 'Потенц�
 
 interface CustomerFiltersProps {
   service: CustomerService;
-  inputRef: Ref<HTMLInputElement>;
+  resetRef: Ref<() => void>;
   search: CustomerSearch;
   onSearch: ChangeSearch;
+  onReset?: () => void;
   counts?: CustomerList['counts'];
 }
 
 export function CustomerFilters({
   service,
-  inputRef,
+  resetRef,
   search,
   onSearch,
   counts,
+  onReset,
 }: CustomerFiltersProps) {
   const { data, error, refetch } = useQuery(customerQueries.assignees(service, 'filter'));
   const assignees = canKeepQueryData(error) ? data : undefined;
-  const [value, setValue] = useState(search.q);
-  useEffect(() => {
-    setValue(search.q);
-  }, [search.q]);
-  useEffect(() => {
-    const q = value.trim();
-    if (q === search.q) return;
-    const timer = window.setTimeout(() => onSearch({ q }, true), 300);
-    return () => clearTimeout(timer);
-  }, [value, search.q, onSearch]);
-
+  const secondaryCount = [search.assigneeId, search.createdFrom].filter(Boolean).length;
   const count = (status: CustomerSearch['status']) =>
     counts?.[status]?.toLocaleString('ru-RU') ?? '–';
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b p-3 @xl/list:p-4">
-      <div className="relative min-w-0 flex-1 basis-66 @3xl/list:max-w-80">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden="true"
-        />
-        <Input
-          ref={inputRef}
-          type="search"
-          aria-label="Поиск клиентов"
-          className="pl-9 text-ellipsis placeholder:text-sm @xl/list:h-10"
-          placeholder="Имя, почта, тел., компания"
-          maxLength={customerLimits.search}
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-        />
-      </div>
-      <select
-        className="field min-w-0 flex-1 basis-48 @xl/list:h-10"
-        aria-label="Ответственный сотрудник"
-        value={search.assigneeId ?? ''}
-        onChange={(event) => onSearch({ assigneeId: event.target.value || undefined })}
-      >
-        <option value="">Все ответственные</option>
-        {search.assigneeId && !assignees?.some((item) => item.id === search.assigneeId) && (
-          <option value={search.assigneeId}>Выбранный сотрудник</option>
-        )}
-        {assignees?.map((item) => (
-          <option key={item.id} value={item.id}>
-            {item.name}
-          </option>
-        ))}
-      </select>
-      <DateRangeFilter title="Дата добавления" search={search} onSearch={onSearch} />
+      <DirectorySearch
+        resetRef={resetRef}
+        label="Поиск клиентов"
+        placeholder="Имя, почта, тел., компания"
+        maxLength={customerLimits.search}
+        value={search.q}
+        onSearch={(q) => onSearch({ q }, true)}
+      />
+      <DirectoryFilters count={secondaryCount}>
+        <select
+          className="field min-w-0 flex-1 basis-48 @3xl/list:h-10"
+          aria-label="Ответственный сотрудник"
+          value={search.assigneeId ?? ''}
+          onChange={(event) => onSearch({ assigneeId: event.target.value || undefined })}
+        >
+          <option value="">Все ответственные</option>
+          {search.assigneeId && !assignees?.some((item) => item.id === search.assigneeId) && (
+            <option value={search.assigneeId}>
+              {search.assigneeId === service.access.user.id
+                ? 'Назначенные мне'
+                : 'Выбранный сотрудник'}
+            </option>
+          )}
+          {assignees?.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+        <DateRangeFilter title="Дата добавления" search={search} onSearch={onSearch} />
+      </DirectoryFilters>
+      {onReset && (
+        <Button variant="ghost" className="px-2 text-primary" onClick={onReset}>
+          Сбросить
+        </Button>
+      )}
       {error && (
         <p role="alert" className="basis-full text-sm text-destructive">
           Не удалось загрузить ответственных.{' '}
@@ -97,7 +90,7 @@ export function CustomerFilters({
       )}
       <select
         aria-label="Статус клиента"
-        className="field flex-1 basis-56 @xl/list:hidden"
+        className="field flex-1 basis-full @2xl/list:hidden"
         value={search.status}
         onChange={(event) => {
           const status = filters.find((key) => key === event.target.value);
@@ -112,7 +105,7 @@ export function CustomerFilters({
         ))}
       </select>
       <div
-        className="hidden basis-full flex-wrap items-center gap-1 @xl/list:flex"
+        className="hidden basis-full flex-wrap items-center gap-1 @2xl/list:flex"
         role="group"
         aria-label="Статус клиента"
       >

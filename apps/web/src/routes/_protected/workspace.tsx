@@ -18,7 +18,7 @@ export const Route = createFileRoute('/_protected/workspace')({
     return {
       summary: {
         options: customerQueries.list(service, defaultSearch),
-        ownStatistics: service.ownStatistics,
+        assigneeId: service.ownStatistics ? context.access.user.id : undefined,
       },
     };
   },

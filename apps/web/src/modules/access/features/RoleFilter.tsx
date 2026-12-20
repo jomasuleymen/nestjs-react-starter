@@ -15,11 +15,11 @@ export function RoleFilter({
   const query = useQuery(accessQueries.roles(scope));
   const roles = canKeepQueryData(query.error) ? query.data : undefined;
   return (
-    <div>
+    <div className="min-w-0 flex-1 basis-44">
       <QueryFeedback query={query} />
       <select
         aria-label="Роль"
-        className="field"
+        className="field @3xl/list:h-10"
         value={roleId ?? ''}
         onChange={(event) => onChange(event.target.value || undefined)}
       >

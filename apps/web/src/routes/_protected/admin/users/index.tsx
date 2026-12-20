@@ -28,7 +28,13 @@ function UsersRoute() {
           onChange={(roleId) => void navigate({ search: { ...search, roleId, page: 1 } })}
         />
       }
-      onSearch={(changes) => void navigate({ search: { ...search, page: 1, ...changes } })}
+      onSearch={(changes, replace) =>
+        void navigate({
+          search: { ...search, page: 1, ...changes },
+          replace,
+          resetScroll: changes.page !== undefined || changes.size !== undefined,
+        })
+      }
       onCreated={(userId) =>
         void navigate({
           to: '/admin/users/$userId',

@@ -22,6 +22,9 @@ export function LoginPage({ notice, onSuccess }: LoginPageProps) {
           </p>
         )}
         <LoginForm onSuccess={onSuccess} />
+        <p className="mt-5 text-sm leading-5 text-muted-foreground">
+          Забыли пароль? Запросите у администратора одноразовую ссылку для сброса.
+        </p>
       </section>
     </main>
   );

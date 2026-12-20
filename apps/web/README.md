@@ -65,13 +65,14 @@ Axios config and bodies. Use `ApiError.toJSON()` for diagnostic fields.
   The protected layout lives in `src/routes/_protected/-ApplicationLayout.tsx`.
 - Register a protected route and a matching entry in
   `src/routes/_protected/-templates.ts`. Workspace links and the application
-  sidebar share that list. When customers are available, Workspace shows a
-  summary using the default list query. Each status opens the corresponding
-  filtered list. `/sidebar` shows the profile and controls the same navigation.
-  Define the rule once in `src/routes/_protected/-access.ts` and use
-  `guardPage('/path')` in the route. The API remains responsible for
-  authorization. Show working interfaces only. Reuse the implementation directly
-  from the repository.
+  sidebar share that list. Workspace reuses the default list query when both
+  customer view and statistics are granted. Status links match the statistics
+  scope. Expanding recent customers shows up to four records from the visible
+  list. The account link opens the profile at `/sidebar` or personal access and
+  sessions at `/permissions` when Workspace is unavailable. Define the rule once
+  in `src/routes/_protected/-access.ts` and use `guardPage('/path')` in the
+  route. The API remains responsible for authorization. Show working interfaces
+  only. Reuse the implementation directly from the repository.
 - Import `FileUploadList` from `@modules/files` to reuse the uploader on
   `/files`. Pass the current `access` snapshot. Each list runs up to three
   uploads concurrently. The upload service in `api/upload.service.ts`
@@ -192,6 +193,10 @@ src/
     └── index.ts                    # exports for route loaders and guards
 ```
 
+- Customer and employee directories share `DirectorySearch` and
+  `DirectoryFilters`. Search commits on Enter or after 300 ms. Reset also clears
+  the pending draft and focuses search. Narrow layouts show the number of active
+  secondary filters on the disclosure button.
 - Keep list selectors in the validated URL and query key. The API filters, sorts
   and paginates before returning rows. TanStack Table handles rendering and
   selection by ID. A change of selectors clears selection and preserves keyboard

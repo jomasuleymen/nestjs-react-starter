@@ -39,11 +39,17 @@ function Toolbar({ title }: { title?: string }) {
         <Menu className="size-5" />
       </Button>
       <nav aria-label="Путь" className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
-        <Link to="/" className="hidden shrink-0 text-muted-foreground hover:text-primary md:block">
-          Starter
+        <Link
+          to="/"
+          className="flex min-h-11 shrink-0 items-center text-muted-foreground hover:text-primary"
+        >
+          <span className="flex items-center text-foreground md:hidden">
+            <Brand />
+          </span>
+          <span className="hidden md:inline">Starter</span>
         </Link>
         <ChevronRight className="hidden size-4 shrink-0 text-muted-foreground md:block" />
-        <span className="truncate">{title}</span>
+        <span className="hidden truncate md:block">{title}</span>
       </nav>
       <ColorSchemeSwitch />
     </header>
@@ -83,6 +89,7 @@ export function ApplicationLayout() {
   const pages = getVisibleTemplates(access);
   if (access.can('workspace.view'))
     pages.unshift({ to: '/workspace', title: 'Обзор', icon: LayoutGrid, description: '' });
+  const profile = pages.find(({ to }) => to === '/sidebar');
   const current = pages.find(({ to }) => path === to || path.startsWith(to + '/'));
 
   return (
@@ -105,35 +112,37 @@ export function ApplicationLayout() {
               <Brand compact={compact} />
             </Link>
             <nav aria-label="Разделы" className="space-y-1 lg:mt-4">
-              {pages.map(({ to, title, icon: Icon }) => {
-                const link = (
-                  <Link
-                    to={to}
-                    aria-label={title}
-                    onClick={close}
-                    className={cn(
-                      'flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-foreground/5 aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground',
-                      compact && 'justify-center',
-                    )}
-                  >
-                    <Icon className="size-4.5 shrink-0" />
-                    {!compact && title}
-                  </Link>
-                );
-                return (
-                  <div key={to}>
-                    {to === '/admin/users' && !compact && (
-                      <p className="px-3 pt-5 pb-1 text-xs font-semibold text-muted-foreground">
-                        Администрирование
-                      </p>
-                    )}
-                    {to === '/permissions' && pages.length > 1 && (
-                      <div className="mx-3 my-4 border-t" />
-                    )}
-                    {compact ? <Tooltip label={title}>{link}</Tooltip> : link}
-                  </div>
-                );
-              })}
+              {pages
+                .filter(({ to }) => to !== '/sidebar')
+                .map(({ to, title, icon: Icon }) => {
+                  const link = (
+                    <Link
+                      to={to}
+                      aria-label={title}
+                      onClick={close}
+                      className={cn(
+                        'flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-foreground/5 aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground',
+                        compact && 'justify-center',
+                      )}
+                    >
+                      <Icon className="size-4.5 shrink-0" />
+                      {!compact && title}
+                    </Link>
+                  );
+                  return (
+                    <div key={to}>
+                      {to === '/admin/users' && !compact && (
+                        <p className="px-3 pt-5 pb-1 text-xs font-semibold text-muted-foreground">
+                          Администрирование
+                        </p>
+                      )}
+                      {to === '/permissions' && pages.length > 1 && (
+                        <div className="mx-3 my-4 border-t" />
+                      )}
+                      {compact ? <Tooltip label={title}>{link}</Tooltip> : link}
+                    </div>
+                  );
+                })}
             </nav>
             <div className="mt-auto pt-8">
               <div
@@ -142,20 +151,30 @@ export function ApplicationLayout() {
                   compact ? 'flex-col' : 'pl-2',
                 )}
               >
-                <span
-                  aria-hidden="true"
-                  className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
+                <Link
+                  to={profile?.to ?? '/permissions'}
+                  onClick={close}
+                  aria-label={profile?.title ?? 'Доступ и сеансы'}
+                  className={cn(
+                    'flex min-w-0 items-center gap-2 rounded-lg p-1 hover:bg-muted aria-[current=page]:bg-accent',
+                    !compact && 'flex-1',
+                  )}
                 >
-                  {Array.from(user.login)[0]?.toUpperCase()}
-                </span>
-                {!compact && (
-                  <div className="min-w-0 flex-1 text-sm">
-                    <p className="truncate font-semibold" title={user.login}>
-                      {user.login}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">{roleLabels(user)}</p>
-                  </div>
-                )}
+                  <span
+                    aria-hidden="true"
+                    className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
+                  >
+                    {Array.from(user.login)[0]?.toUpperCase()}
+                  </span>
+                  {!compact && (
+                    <div className="min-w-0 flex-1 text-sm">
+                      <p className="truncate font-semibold" title={user.login}>
+                        {user.login}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">{roleLabels(user)}</p>
+                    </div>
+                  )}
+                </Link>
                 <Button
                   variant="ghost"
                   size="icon"

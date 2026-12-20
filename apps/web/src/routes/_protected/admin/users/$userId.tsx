@@ -1,5 +1,6 @@
 import { noop } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { customerKeys } from '@modules/customers';
 import { EmployeeAccess } from '@modules/access';
 import {
   tabSearch,
@@ -22,7 +23,7 @@ export const Route = createFileRoute('/_protected/admin/users/$userId')({
 });
 
 function UserDetailsRoute() {
-  const { access, auth } = Route.useRouteContext();
+  const { access, auth, queryClient } = Route.useRouteContext();
   const { userId } = Route.useParams();
   const search = Route.useSearch();
   const { tab } = search;
@@ -33,7 +34,11 @@ function UserDetailsRoute() {
       access={access}
       search={userSearch.parse(search)}
       tab={tab}
-      onChanged={auth.revalidateAfterChange}
+      onChanged={() => {
+        auth.revalidateAfterChange();
+        // Customer rows and assignment options contain employee names and availability.
+        void queryClient.resetQueries({ queryKey: customerKeys.root(access.key) });
+      }}
     >
       {tab === 'access' && (
         <EmployeeAccess

@@ -128,10 +128,12 @@ authentication and storage remain unverified.
 
 ## 2026-12-20 — SaaS interface audit
 
-The sign-in page and Workspace no longer render the landscape. Workspace reuses
-the default customer list query after checking the customer access rule. Only
-aggregate counts appear on the overview. Each status links to its filtered list.
-The profile keeps the existing `/sidebar` URL and menu controls.
+Workspace reuses the default customer list query after checking view and
+statistics access. The initial overview shows aggregates. The optional recent
+list uses the four newest visible customers without another request. When
+statistics cover only assigned customers and view covers all, the count links
+also filter by the signed-in user's ID. The profile keeps the existing
+`/sidebar` URL and menu controls. Personal sessions remain at `/permissions`.
 
 Customer controls adapt to the table container. Resetting filters preserves
 sorting and page size. The bulk action bar stays visible during scrolling. After

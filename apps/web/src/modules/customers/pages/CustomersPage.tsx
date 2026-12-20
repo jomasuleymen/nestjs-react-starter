@@ -1,7 +1,8 @@
 import { hashKey, keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Plus, SearchX } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
+import { usePageBounds } from '@shared/hooks/usePageBounds';
 import { PageLayout } from '@shared/components/PageLayout';
 import { canKeepQueryData } from '@api/http';
 import { Button } from '@shared/ui/button';
@@ -72,15 +73,16 @@ function CustomerDirectory({
 }: Omit<CustomersPageProps, 'onCreated'> & {
   setEditor: (customer: Customer | 'new') => void;
 }) {
-  const searchInput = useRef<HTMLInputElement>(null);
+  const resetSearch = useRef<() => void>(null);
   const options = customerQueries.list(service, search);
-  const { data, error, isFetching, isPlaceholderData, refetch } = useQuery({
+  const query = useQuery({
     ...options,
     placeholderData: keepPreviousData,
   });
+  const { data, error, isFetching, isPlaceholderData, refetch } = query;
   const canShowData = canKeepQueryData(error);
-  const lastPage = Math.max(1, Math.ceil((data?.total ?? 0) / search.size));
-  const waitingForPage = isPlaceholderData ? !data?.items.length : search.page > lastPage;
+  const { outOfBounds } = usePageBounds(search, query, (page) => onSearch({ page }, true));
+  const waitingForPage = isPlaceholderData ? !data?.items.length : outOfBounds;
   const filtered =
     !!search.q || search.status !== 'all' || !!search.createdFrom || !!search.assigneeId;
   const sameFilters =
@@ -89,9 +91,16 @@ function CustomerDirectory({
     data.search.createdFrom === search.createdFrom &&
     data.search.createdBefore === search.createdBefore;
 
-  useEffect(() => {
-    if (data && !isFetching && !error && search.page > lastPage) onSearch({ page: lastPage }, true);
-  }, [data, isFetching, error, search.page, lastPage, onSearch]);
+  function resetFilters() {
+    resetSearch.current?.();
+    onSearch({
+      q: '',
+      status: 'all',
+      assigneeId: undefined,
+      createdFrom: undefined,
+      createdBefore: undefined,
+    });
+  }
 
   function renderResults() {
     if (!data || !canShowData || waitingForPage) {
@@ -105,19 +114,7 @@ function CustomerDirectory({
             {filtered ? 'Клиенты не найдены' : 'Клиентов пока нет'}
           </h2>
           {filtered ? (
-            <Button
-              variant="outline"
-              onClick={() => {
-                searchInput.current?.focus();
-                onSearch({
-                  q: '',
-                  status: 'all',
-                  assigneeId: undefined,
-                  createdFrom: undefined,
-                  createdBefore: undefined,
-                });
-              }}
-            >
+            <Button variant="outline" onClick={resetFilters}>
               Сбросить фильтры
             </Button>
           ) : (
@@ -146,9 +143,10 @@ function CustomerDirectory({
     <section className="panel @container/list overflow-clip" aria-label="Список клиентов">
       <CustomerFilters
         service={service}
-        inputRef={searchInput}
+        resetRef={resetSearch}
         search={search}
         onSearch={onSearch}
+        onReset={filtered ? resetFilters : undefined}
         counts={canShowData && sameFilters ? data?.counts : undefined}
       />
       <div aria-busy={isFetching}>

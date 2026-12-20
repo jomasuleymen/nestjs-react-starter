@@ -4,7 +4,7 @@ import { statusLabels } from '../model/customers.constants';
 import type { CustomerStatus } from '../model/customers.types';
 
 const styles = {
-  active: 'bg-accent text-accent-foreground',
+  active: 'bg-success-surface text-success',
   lead: 'bg-warning-surface text-warning',
   archived: 'bg-muted text-muted-foreground',
 };

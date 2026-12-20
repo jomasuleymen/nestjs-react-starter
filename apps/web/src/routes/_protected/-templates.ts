@@ -51,7 +51,7 @@ const templates = [
   },
   {
     to: '/permissions',
-    title: 'Права доступа',
+    title: 'Доступ и сеансы',
     description: 'Ваши роли, действия и активные сеансы',
     icon: ShieldCheck,
   },

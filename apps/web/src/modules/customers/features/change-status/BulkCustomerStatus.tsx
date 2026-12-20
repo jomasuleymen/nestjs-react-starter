@@ -47,7 +47,7 @@ export function BulkCustomerStatus({
       )}
       {statuses.length ? (
         <select
-          aria-label="Изменить статус выбранных клиентов"
+          aria-label={clear ? 'Изменить статус выбранных клиентов' : 'Изменить статус клиента'}
           className="field min-w-0 flex-1 @2xl/list:hidden"
           value=""
           onChange={(event) => setStatus(statuses.find((value) => value === event.target.value))}

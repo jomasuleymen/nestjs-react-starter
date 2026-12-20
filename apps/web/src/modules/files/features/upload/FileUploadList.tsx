@@ -1,5 +1,5 @@
 import { CloudUpload } from 'lucide-react';
-import { useRef } from 'react';
+import { useImperativeHandle, useRef, type Ref } from 'react';
 import { useBoolean } from 'usehooks-ts';
 import type { Access } from '@api/http';
 import { Button } from '@shared/ui/button';
@@ -8,10 +8,19 @@ import { fileSizeLimitLabel } from '../../model/files.constants';
 import { FileUploadRow } from './FileUploadRow';
 import { useFileUploadQueue } from './useFileUploadQueue';
 
-export function FileUploadList({ access }: { access: Access }) {
+interface FileUploadListProps {
+  access: Access;
+  dismissFileRef?: Ref<(fileId: string) => void>;
+}
+
+export function FileUploadList({ access, dismissFileRef }: FileUploadListProps) {
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const { items, active, add, dismiss, markSettled } = useFileUploadQueue();
+  useImperativeHandle(dismissFileRef, () => (fileId) => {
+    const item = items.find((row) => 'fileId' in row && row.fileId === fileId);
+    if (item) dismiss(item.id);
+  });
   const { value: dragging, setTrue: startDrag, setFalse: endDrag } = useBoolean();
   return (
     <>
@@ -66,16 +75,18 @@ export function FileUploadList({ access }: { access: Access }) {
           Загрузить файлы
         </Button>
       </section>
-      <section className="panel mt-5">
-        <h2 className="flex items-center gap-2 border-b px-5 py-4 font-semibold">
-          Очередь загрузки
-          <span className="rounded-md bg-muted px-2 py-0.5 text-xs tabular-nums">
-            {items.length}
-          </span>
-        </h2>
-        {!items.length ? (
-          <p className="p-5 text-sm text-muted-foreground">Здесь будет виден ход загрузки.</p>
-        ) : (
+      {items.length > 0 && (
+        <section className="panel mt-5">
+          <h2 className="flex items-center gap-2 border-b px-5 py-4 font-semibold">
+            Очередь загрузки
+            <span className="rounded-md bg-muted px-2 py-0.5 text-xs tabular-nums">
+              {items.length}
+            </span>
+          </h2>
+          <p className="px-5 pt-3 text-sm text-muted-foreground">
+            При уходе со страницы очередь очистится, а незавершённые загрузки отменятся. Готовые
+            файлы сохранятся.
+          </p>
           <ul className="divide-y">
             {items.map((item) => (
               <FileUploadRow
@@ -91,8 +102,8 @@ export function FileUploadList({ access }: { access: Access }) {
               />
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
     </>
   );
 }

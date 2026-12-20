@@ -1,9 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, FileText } from 'lucide-react';
-import { useEffect } from 'react';
+import { useRef } from 'react';
 
 import { canKeepQueryData, type Access } from '@api/http';
 import { PageLayout } from '@shared/components/PageLayout';
+import { usePageBounds } from '@shared/hooks/usePageBounds';
 import { Button } from '@shared/ui/button';
 
 import { fileQueries } from '../api/files.queries';
@@ -20,36 +21,34 @@ interface FilesPageProps {
 
 export function FilesPage(props: FilesPageProps) {
   const { access } = props;
+  const dismissFile = useRef<(fileId: string) => void>(null);
   const canUpload = access.can('files.upload');
   return (
-    <PageLayout
-      title="Файлы"
-      description={
-        canUpload
-          ? 'При уходе со страницы очередь очистится. Незавершённые загрузки отменятся, готовые файлы останутся на сервере.'
-          : 'Здесь хранятся ваши загруженные файлы.'
-      }
-    >
-      {canUpload && <FileUploadList access={access} />}
-      {access.can('files.view') && <ReadyFiles {...props} />}
+    <PageLayout title="Файлы">
+      {canUpload && <FileUploadList access={access} dismissFileRef={dismissFile} />}
+      {access.can('files.view') && (
+        <ReadyFiles {...props} onRemoved={(id) => dismissFile.current?.(id)} />
+      )}
     </PageLayout>
   );
 }
 
-function ReadyFiles({ access, search, onSearch }: FilesPageProps) {
-  const { data, error, isFetching, isPlaceholderData, refetch } = useQuery({
+function ReadyFiles({
+  access,
+  search,
+  onSearch,
+  onRemoved,
+}: FilesPageProps & { onRemoved: (fileId: string) => void }) {
+  const query = useQuery({
     ...fileQueries.list(access, search),
     placeholderData: keepPreviousData,
   });
+  const { data, error, isFetching, isPlaceholderData, refetch } = query;
   const visible = canKeepQueryData(error) ? data : undefined;
   const { page, size } = visible?.search ?? search;
-  const lastPage = Math.max(1, Math.ceil((visible?.total ?? 0) / size));
-
-  useEffect(() => {
-    if (visible && !error && !isFetching && !isPlaceholderData && page > lastPage) {
-      onSearch({ page: lastPage, size }, true);
-    }
-  }, [visible, error, isFetching, isPlaceholderData, page, lastPage, size, onSearch]);
+  const { lastPage } = usePageBounds({ page, size }, query, (next) =>
+    onSearch({ page: next, size }, true),
+  );
 
   return (
     <section className="panel mt-5" aria-label="Мои файлы" aria-busy={isFetching}>
@@ -86,7 +85,12 @@ function ReadyFiles({ access, search, onSearch }: FilesPageProps) {
                   </div>
                 </div>
                 {!isPlaceholderData && (
-                  <FileActions access={access} fileId={file.id} name={file.originalName} />
+                  <FileActions
+                    access={access}
+                    fileId={file.id}
+                    name={file.originalName}
+                    onRemoved={() => onRemoved(file.id)}
+                  />
                 )}
               </li>
             ))}

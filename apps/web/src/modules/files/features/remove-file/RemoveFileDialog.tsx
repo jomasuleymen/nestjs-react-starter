@@ -24,7 +24,10 @@ export function RemoveFileDialog({
   const remove = useMutation({
     ...fileMutations.delete(access),
     onSuccess: () => {
-      if (access.isCurrent()) toast.success('Файл удалён');
+      if (!access.isCurrent()) return;
+      // Invalidation can unmount the row before a per-call callback runs.
+      onRemoved();
+      toast.success('Файл удалён');
     },
   });
   return (
@@ -35,16 +38,7 @@ export function RemoveFileDialog({
       busy={remove.isPending}
       error={remove.error?.message}
       onDismiss={onDismiss}
-      onConfirm={() =>
-        remove.mutate(
-          { fileId },
-          {
-            onSuccess: () => {
-              if (access.isCurrent()) onRemoved();
-            },
-          },
-        )
-      }
+      onConfirm={() => remove.mutate({ fileId })}
     >
       Файл «{name}» будет удалён с сервера.
     </ConfirmDialog>

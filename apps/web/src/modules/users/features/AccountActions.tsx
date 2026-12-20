@@ -16,7 +16,7 @@ import { LinkDialog } from '../components/LinkDialog';
 
 const actions = {
   activate: 'Выдать ссылку активации',
-  reset: 'Сбросить пароль',
+  reset: 'Выдать ссылку сброса пароля',
   PENDING: 'Вернуть к активации',
   ACTIVE: 'Разблокировать',
   BLOCKED: 'Заблокировать',
@@ -76,7 +76,7 @@ export function AccountActions({
       setSelected(undefined);
       if (result.link) setLink(result.link);
       else toast.success('Статус обновлён');
-      onChanged();
+      if (!issue) onChanged();
       void refreshUsers(client, access.key);
     } catch (error) {
       applyApiFormErrors(error, setError, ['reason']);
@@ -87,6 +87,9 @@ export function AccountActions({
       {transitions[user.status].map((action) => (
         <Button
           key={action}
+          className={
+            action === 'BLOCKED' || action === 'DEACTIVATED' ? 'text-destructive' : undefined
+          }
           variant="outline"
           onClick={() => {
             reset();
