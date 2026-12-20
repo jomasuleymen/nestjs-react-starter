@@ -1,12 +1,13 @@
-import { UserRole } from '@generated/prisma/enums';
+import type { ActionKey } from '@modules/access/actions';
 import { CustomDecorator, SetMetadata } from '@nestjs/common';
 
 export const ROLES_KEY = 'roles';
+export const ACTION_KEY = 'action';
 
-export function Roles(...roles: UserRole[]): CustomDecorator<string> {
-  if (roles.length === 0) {
-    throw new Error('Roles are required');
-  }
+export function Roles(role: 'admin'): CustomDecorator<string> {
+  return SetMetadata(ROLES_KEY, [role]);
+}
 
-  return SetMetadata(ROLES_KEY, [...roles]);
+export function RequireAction(action: ActionKey): CustomDecorator<string> {
+  return SetMetadata(ACTION_KEY, action);
 }

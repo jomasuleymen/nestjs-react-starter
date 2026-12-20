@@ -1,41 +1,27 @@
-import { UserRole } from '@generated/prisma/enums';
+import type { ActionKey } from '@modules/access/actions';
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthenticatedRequest } from '../auth.types';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
-import { ROLES_KEY } from '../decorators/roles.decorator';
+import { ACTION_KEY, ROLES_KEY } from '../decorators/roles.decorator';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
-
-    if (isPublic) {
+    const targets = [context.getHandler(), context.getClass()];
+    if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, targets)) {
       return true;
     }
 
-    const requiredRoles = this.reflector.getAllAndOverride<UserRole[]>(ROLES_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
-
-    if (!requiredRoles?.length) {
-      return true;
-    }
-
-    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const user = request.user;
-
-    if (!user) {
-      throw new ForbiddenException('Требуется авторизованный пользователь');
-    }
-
-    if (!requiredRoles.includes(user.role)) {
+    const roles = this.reflector.getAllAndOverride<string[]>(ROLES_KEY, targets);
+    const action = this.reflector.getAllAndOverride<ActionKey>(ACTION_KEY, targets);
+    const { user } = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    if (
+      (roles && !user?.roles.some(({ key }) => roles.includes(key))) ||
+      (action && !user?.effectiveActions[action])
+    ) {
       throw new ForbiddenException('Недостаточно прав');
     }
 

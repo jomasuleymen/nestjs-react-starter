@@ -1,3 +1,4 @@
+import { resolveAccess } from '@modules/access/policy';
 import type { RequestUser } from '@common/request-context';
 import StringUtils from '@common/utils/string.utils';
 import type { Prisma } from '@generated/prisma/client';
@@ -49,7 +50,9 @@ export class AuthSessionService {
       where: { id, ...this.active(userId, new Date()) },
       select: { user: { select: { id: true, login: true, role: true } } },
     });
-    return session ? { ...session.user, sessionId: id } : null;
+    return session
+      ? { ...session.user, sessionId: id, ...(await resolveAccess(this.prisma, userId)) }
+      : null;
   }
 
   async activity(user: RequestUser) {

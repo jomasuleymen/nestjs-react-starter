@@ -200,3 +200,10 @@ that creates the session. Password reset and suspending access revoke sessions.
 Foreground input renews idle time. Background profile reads and token refresh
 leave activity and the absolute deadline unchanged. One-use links carry their
 secret in the fragment and only a purpose-bound digest is persisted.
+
+## Effective access
+
+The API evaluates live grants and exact user exceptions from PostgreSQL. The
+protected admin role is permanent. CASL filters compose with business predicates
+in Prisma. Recheck administrative changes inside serializable transactions,
+retry conflicts and reject losing the last active administrator.

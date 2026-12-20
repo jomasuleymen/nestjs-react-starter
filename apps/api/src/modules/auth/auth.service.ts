@@ -1,3 +1,4 @@
+import { resolveAccess } from '@modules/access/policy';
 import { UserStatus } from '@generated/prisma/client';
 import { PrismaService } from '@infra/database/prisma.service';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
@@ -62,7 +63,7 @@ export class AuthService {
         entityType: 'User',
         entityId: id,
       });
-      return { id, login, role, sessionId: session.id };
+      return { id, login, role, sessionId: session.id, ...(await resolveAccess(tx, id, now)) };
     });
     const [accessToken, refreshToken] = await Promise.all([
       this.authTokenService.signAccessToken(authUser, authUser.sessionId),
