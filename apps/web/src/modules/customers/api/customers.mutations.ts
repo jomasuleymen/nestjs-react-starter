@@ -1,10 +1,11 @@
 import { hashKey, mutationOptions, type QueryClient } from '@tanstack/react-query';
 
+import { isApiError } from '@api/http';
 import type { Customer, CustomerInput, CustomerStatus } from '../model/customers.types';
 import type { CustomerService } from './customers.api';
 import { customerKeys, customerQueries } from './customers.queries';
 
-type CustomerAction = 'save' | 'status' | 'remove';
+type CustomerAction = 'save' | 'status' | 'assign' | 'remove';
 
 const customerMutationKey = (scope: string, action: CustomerAction) =>
   [...customerKeys.root(scope), action] as const;
@@ -20,12 +21,7 @@ async function updateDetails(client: QueryClient, service: CustomerService, cust
     queryKey: customerKeys.details(service.scope),
     predicate: ({ queryHash }) => hashes.has(queryHash),
   });
-  // Clearing the client on logout must also discard late mutation results.
-  const scopeHasQueries = client.getQueryCache().find({
-    queryKey: customerKeys.root(service.scope),
-    exact: false,
-  });
-  if (!scopeHasQueries) return;
+  if (!service.access.isCurrent()) return;
 
   for (const { queryKey, customer } of updates) {
     client.setQueryData(queryKey, customer);
@@ -36,8 +32,32 @@ function writeOptions(scope: string, action: CustomerAction) {
   return {
     mutationKey: customerMutationKey(scope, action),
     networkMode: 'always',
-    meta: { invalidates: [customerKeys.lists(scope)] },
+    onError: async (
+      error: Error,
+      _input: unknown,
+      _result: unknown,
+      { client }: { client: QueryClient },
+    ) => {
+      if (isApiError(error) && (error.status === 403 || error.status === 404)) {
+        await client.resetQueries({ queryKey: customerKeys.root(scope) });
+      }
+    },
+    meta: {
+      invalidates: [
+        customerKeys.lists(scope),
+        customerKeys.histories(scope),
+        customerKeys.assignees(scope),
+      ],
+    },
   } as const;
+}
+
+function evictCustomer(client: QueryClient, service: CustomerService, id: string) {
+  client.removeQueries({ queryKey: customerQueries.detail(service, id).queryKey, exact: true });
+  client.removeQueries({ queryKey: customerKeys.timeline(service.scope, id) });
+  // Do not show an inaccessible row from a previous list while navigation refetches.
+  client.removeQueries({ queryKey: customerKeys.lists(service.scope), type: 'inactive' });
+  client.removeQueries({ queryKey: customerKeys.assignees(service.scope), type: 'inactive' });
 }
 
 export const customerMutations = {
@@ -46,7 +66,7 @@ export const customerMutations = {
       ...writeOptions(service.scope, 'save'),
       mutationFn: (input: CustomerInput) => service.save(input, id),
       onSuccess: (customer, _variables, _result, { client }) =>
-        updateDetails(client, service, [customer]),
+        customer ? updateDetails(client, service, [customer]) : undefined,
     }),
 
   changeStatus: (service: CustomerService) =>
@@ -58,15 +78,17 @@ export const customerMutations = {
         updateDetails(client, service, customers),
     }),
 
+  assign: (service: CustomerService, id: string) =>
+    mutationOptions({
+      ...writeOptions(service.scope, 'assign'),
+      mutationFn: (assigneeId: string) => service.assign(id, assigneeId),
+      onSuccess: (_, _assigneeId, _result, { client }) => evictCustomer(client, service, id),
+    }),
+
   remove: (service: CustomerService) =>
     mutationOptions({
       ...writeOptions(service.scope, 'remove'),
       mutationFn: (id: string) => service.remove(id),
-      onSuccess: (_, id, _result, { client }) => {
-        client.removeQueries({
-          queryKey: customerQueries.detail(service, id).queryKey,
-          exact: true,
-        });
-      },
+      onSuccess: (_, id, _result, { client }) => evictCustomer(client, service, id),
     }),
 };

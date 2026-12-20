@@ -13,17 +13,24 @@ const groups = [
   ['archived', 'В архиве', 'bg-muted-foreground/60'],
 ] as const;
 
-export function CustomerSummary({ options }: { options: ReturnType<typeof customerQueries.list> }) {
+export function CustomerSummary({
+  options,
+  ownStatistics,
+}: {
+  ownStatistics: boolean;
+  options: ReturnType<typeof customerQueries.list>;
+}) {
   const { data, error, refetch } = useQuery(options);
   const counts = canKeepQueryData(error) ? data?.counts : undefined;
+  if (data?.counts === null && !error) return null;
   return (
     <section className="panel p-4 sm:p-6" aria-label="Клиенты">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
           Клиенты
-          <span className="rounded bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
-            Демо
-          </span>
+          {ownStatistics && (
+            <span className="text-xs font-normal text-muted-foreground">Назначенные мне</span>
+          )}
         </h2>
         <Link
           to="/customers"

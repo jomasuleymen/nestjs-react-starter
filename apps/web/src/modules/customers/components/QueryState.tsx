@@ -77,7 +77,7 @@ export function QueryState({
         {isApiError(error) ? error.message : 'Не удалось загрузить данные'}
       </Heading>
       {missing ? (
-        <p className="text-sm text-muted-foreground">Запись удалена или демоданные сброшены.</p>
+        <p className="text-sm text-muted-foreground">Запись удалена или больше недоступна.</p>
       ) : (
         <Button variant="outline" onClick={retry}>
           Повторить

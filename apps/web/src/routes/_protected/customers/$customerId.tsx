@@ -1,10 +1,13 @@
 import { noop } from '@tanstack/react-query';
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
 import { customerQueries } from '@modules/customers';
 import { CustomerDetailsPage } from '@modules/customers/pages/CustomerDetailsPage';
 
 export const Route = createFileRoute('/_protected/customers/$customerId')({
+  beforeLoad: ({ context }) => {
+    if (!context.access.can('customers.view')) throw redirect({ to: '/no-access', replace: true });
+  },
   loader: ({ context, params }) => {
     void context.queryClient
       .query(customerQueries.detail(context.customers, params.customerId))
@@ -24,7 +27,7 @@ function ProfileRoute() {
       service={customers}
       id={customerId}
       search={search}
-      onRemoved={() => void navigate({ to: '/customers', search, replace: true })}
+      onReturn={() => void navigate({ to: '/customers', search, replace: true })}
     />
   );
 }

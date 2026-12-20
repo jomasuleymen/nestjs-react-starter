@@ -1,3 +1,4 @@
+import { CustomersModule } from '@modules/customers/customers.module';
 import { UsersModule } from '@modules/users/users.module';
 import { AccessModule } from '@modules/access/access.module';
 import { RequestAudit } from '@common/http/request-audit';
@@ -25,6 +26,7 @@ import ms from 'ms';
     AuthModule,
     FilesModule,
     UsersModule,
+    CustomersModule,
     AccessModule,
   ],
   providers: [

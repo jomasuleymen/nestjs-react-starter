@@ -7,9 +7,9 @@ import { guardPage } from '../-access';
 const guard = guardPage('/customers');
 
 export const Route = createFileRoute('/_protected/customers')({
-  beforeLoad: async ({ context }) => {
+  beforeLoad: ({ context }) => {
     guard({ context });
-    return { customers: await customerService(context.sessionScope) };
+    return { customers: customerService(context.sessionScope, context.access) };
   },
   validateSearch: customerSearch,
   search: { middlewares: [stripSearchParams(defaultSearch)] },

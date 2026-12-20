@@ -19,7 +19,7 @@ export function LazyCustomerEditor(props: ComponentProps<typeof Editor>) {
           onDismiss={onDismiss}
           onConfirm={() => window.location.reload()}
         >
-          При обновлении страницы демоданные сбросятся.
+          Проверьте подключение и повторите попытку.
         </ConfirmDialog>
       }
     >

@@ -227,3 +227,10 @@ Administrators group supported actions into permissions and attach them to
 roles. Personal overrides replace the inherited level. Previews show sources and
 future access at known deadlines. A shared edit counts linked employees who
 could be affected, including those who retain another matching grant.
+
+## Customer records
+
+Customers and Workspace share server-side query options. View and operation
+scopes intersect in Prisma. Status counts precede status filtering and stay
+inside the statistics scope. Bulk updates are atomic. The shadcn Date Picker
+converts an inclusive local range to a half-open interval of UTC instants.

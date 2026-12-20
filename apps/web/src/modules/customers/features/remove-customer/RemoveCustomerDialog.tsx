@@ -33,6 +33,7 @@ export function RemoveCustomerDialog({
       onConfirm={() =>
         remove.mutate(customer.id, {
           onSuccess: () => {
+            if (!service.access.isCurrent()) return;
             toast.success('Клиент удалён');
             onRemoved();
           },

@@ -9,15 +9,20 @@ import {
   Pencil,
   Phone,
   Trash2,
+  UserRound,
 } from 'lucide-react';
 import { useState } from 'react';
 import { canKeepQueryData } from '@api/http';
+import { History } from '@shared/components/History';
+import { QueryFeedback } from '@shared/components/QueryFeedback';
 import { Button } from '@shared/ui/button';
 import { customerQueries } from '../api/customers.queries';
 import type { CustomerService } from '../api/customers.api';
 import { CustomerAvatar } from '../components/CustomerAvatar';
 import { QueryState, RefreshWarning } from '../components/QueryState';
 import { StatusBadge } from '../components/StatusBadge';
+import { AssignCustomerDialog } from '../features/assign-customer/AssignCustomerDialog';
+import { BulkCustomerStatus } from '../features/change-status/BulkCustomerStatus';
 import { LazyCustomerEditor } from '../features/save-customer/LazyCustomerEditor';
 import { RemoveCustomerDialog } from '../features/remove-customer/RemoveCustomerDialog';
 import { formatDate } from '../lib/date.utils';
@@ -27,12 +32,15 @@ interface CustomerDetailsPageProps {
   id: string;
   service: CustomerService;
   search: CustomerSearch;
-  onRemoved: () => void;
+  onReturn: () => void;
 }
 
-export function CustomerDetailsPage({ id, service, search, onRemoved }: CustomerDetailsPageProps) {
+export function CustomerDetailsPage({ id, service, search, onReturn }: CustomerDetailsPageProps) {
   const { data: customer, error, refetch } = useQuery(customerQueries.detail(service, id));
-  const [dialog, setDialog] = useState<'edit' | 'notes' | 'remove'>();
+  const [dialog, setDialog] = useState<'edit' | 'notes' | 'remove' | 'assign'>();
+  const canEdit = customer && service.access.can('customers.update', customer.assigneeId);
+  const canDelete = customer && service.access.can('customers.delete', customer.assigneeId);
+  const canAssign = customer && service.access.can('customers.assign', customer.assigneeId);
   const dismiss = () => setDialog(undefined);
   return (
     <>
@@ -56,20 +64,25 @@ export function CustomerDetailsPage({ id, service, search, onRemoved }: Customer
               </h1>
               <StatusBadge status={customer.status} />
             </div>
-            <div className="flex gap-2">
-              <Button onClick={() => setDialog('edit')}>
-                <Pencil />
-                Изменить
-              </Button>
-              <Button
-                variant="outline"
-                size="icon"
-                className="text-destructive"
-                aria-label="Удалить клиента"
-                onClick={() => setDialog('remove')}
-              >
-                <Trash2 />
-              </Button>
+            <div className="flex flex-wrap gap-2">
+              <BulkCustomerStatus customers={[customer]} service={service} />
+              {canEdit && (
+                <Button onClick={() => setDialog('edit')}>
+                  <Pencil />
+                  Изменить
+                </Button>
+              )}
+              {canDelete && (
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="text-destructive"
+                  aria-label="Удалить клиента"
+                  onClick={() => setDialog('remove')}
+                >
+                  <Trash2 />
+                </Button>
+              )}
             </div>
           </header>
           <div className="grid gap-7 p-5 sm:p-7 md:grid-cols-2">
@@ -78,6 +91,18 @@ export function CustomerDetailsPage({ id, service, search, onRemoved }: Customer
               <dl className="divide-y text-sm wrap-anywhere">
                 {(
                   [
+                    [
+                      UserRound,
+                      'Ответственный',
+                      <span className="flex flex-wrap items-center gap-2">
+                        {customer.assigneeName}
+                        {canAssign && (
+                          <Button variant="outline" onClick={() => setDialog('assign')}>
+                            Сменить
+                          </Button>
+                        )}
+                      </span>,
+                    ],
                     [Building2, 'Компания', customer.company || 'Не указана'],
                     [
                       Mail,
@@ -125,14 +150,17 @@ export function CustomerDetailsPage({ id, service, search, onRemoved }: Customer
               <p className="mt-4 text-sm leading-6 whitespace-pre-wrap text-muted-foreground">
                 {customer.notes || 'Заметок пока нет'}
               </p>
-              {!customer.notes && (
+              {canEdit && !customer.notes && (
                 <Button className="mt-4" variant="outline" onClick={() => setDialog('notes')}>
                   Добавить заметку
                 </Button>
               )}
             </section>
           </div>
-          {(dialog === 'edit' || dialog === 'notes') && (
+          {service.access.can('customers.history.view', customer.assigneeId) && (
+            <CustomerHistory service={service} id={customer.id} />
+          )}
+          {canEdit && (dialog === 'edit' || dialog === 'notes') && (
             <LazyCustomerEditor
               focusNotes={dialog === 'notes'}
               service={service}
@@ -141,16 +169,38 @@ export function CustomerDetailsPage({ id, service, search, onRemoved }: Customer
               onDismiss={dismiss}
             />
           )}
-          {dialog === 'remove' && (
+          {canAssign && dialog === 'assign' && (
+            <AssignCustomerDialog
+              service={service}
+              customer={customer}
+              onDismiss={dismiss}
+              onAssigned={onReturn}
+            />
+          )}
+          {canDelete && dialog === 'remove' && (
             <RemoveCustomerDialog
               customer={customer}
               service={service}
-              onRemoved={onRemoved}
+              onRemoved={onReturn}
               onDismiss={dismiss}
             />
           )}
         </article>
       )}
     </>
+  );
+}
+
+function CustomerHistory({ service, id }: Pick<CustomerDetailsPageProps, 'service' | 'id'>) {
+  const [page, setPage] = useState(1);
+  const history = useQuery(customerQueries.history(service, id, page));
+  return (
+    <section className="border-t">
+      <h2 className="p-5 font-semibold">История изменений</h2>
+      <QueryFeedback query={history} />
+      {history.data && canKeepQueryData(history.error) && (
+        <History data={history.data} page={page} size={10} onPage={setPage} />
+      )}
+    </section>
   );
 }

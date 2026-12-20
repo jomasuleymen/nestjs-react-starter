@@ -7,6 +7,7 @@ import { Button } from '@shared/ui/button';
 
 import type { CustomerService } from '../api/customers.api';
 import { BulkCustomerStatus } from '../features/change-status/BulkCustomerStatus';
+import { allowedStatuses } from '../model/customers.policy';
 import { sortFields } from '../model/customers.constants';
 import type {
   ChangeSearch,
@@ -37,11 +38,12 @@ export function CustomerTable({
   const { page, size, sort, order } = data.search;
   const header = useRef<HTMLTableSectionElement>(null);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const columns = useMemo(() => customerColumns(onEdit), [onEdit]);
+  const columns = useMemo(() => customerColumns(onEdit, service.access), [onEdit, service]);
   const table = useTable({
     features: customerTableFeatures,
     data: data.items,
     columns,
+    enableRowSelection: (row) => allowedStatuses(service.access, [row.original]).length > 0,
     getRowId: (row) => row.id,
     manualPagination: true,
     rowCount: data.total,
@@ -59,7 +61,7 @@ export function CustomerTable({
     setRowSelection({});
   }, [selectionKey]);
 
-  const selected = table.getSelectedRowModel().rows.map((row) => row.id);
+  const selected = table.getSelectedRowModel().rows.map((row) => row.original);
 
   function clearSelection() {
     setRowSelection({});
@@ -70,7 +72,7 @@ export function CustomerTable({
   return (
     <div>
       {!pending && selected.length > 0 && (
-        <BulkCustomerStatus service={service} ids={selected} clear={clearSelection} />
+        <BulkCustomerStatus service={service} customers={selected} clear={clearSelection} />
       )}
       <table
         className="w-full table-fixed text-left text-sm [&_:focus]:scroll-mt-17"

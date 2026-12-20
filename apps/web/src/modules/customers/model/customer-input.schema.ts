@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { customerLimits, statuses } from './customers.constants';
+import { customerLimits, initialStatuses } from './customers.constants';
 
 export const customerInput = z.object({
   name: z
@@ -24,6 +24,6 @@ export const customerInput = z.object({
         !value || (/^\+?[\d ()-]+$/.test(value) && /^\d{7,15}$/.test(value.replace(/\D/g, ''))),
       'Укажите от 7 до 15 цифр, например +7 700 123 45 67',
     ),
-  status: z.enum(statuses),
+  status: z.enum(initialStatuses).optional(),
   notes: z.string().trim().max(customerLimits.notes, `До ${customerLimits.notes} символов`),
 });

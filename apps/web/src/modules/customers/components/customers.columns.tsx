@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-table';
 import { Pencil } from 'lucide-react';
 
+import type { Access } from '@api/http';
 import { Button } from '@shared/ui/button';
 
 import { formatDate } from '../lib/date.utils';
@@ -33,35 +34,38 @@ export const customerTableFeatures = tableFeatures({
 
 export function customerColumns(
   onEdit: (customer: Customer) => void,
+  access: Access,
 ): ColumnDef<typeof customerTableFeatures, Customer>[] {
   return [
     {
       id: 'select',
-      header: ({ table }) => (
-        <label className="inline-grid size-11 cursor-pointer place-items-center align-middle">
-          <input
-            type="checkbox"
-            aria-label="Выбрать всех на странице"
-            className="size-4.5 cursor-pointer rounded accent-primary"
-            ref={(node) => {
-              if (node) node.indeterminate = table.getIsSomeRowsSelected();
-            }}
-            checked={table.getIsAllRowsSelected()}
-            onChange={table.getToggleAllRowsSelectedHandler()}
-          />
-        </label>
-      ),
-      cell: ({ row }) => (
-        <label className="inline-grid size-11 cursor-pointer place-items-center align-middle">
-          <input
-            type="checkbox"
-            className="size-4.5 cursor-pointer rounded accent-primary"
-            aria-label={'Выбрать ' + row.original.name}
-            checked={row.getIsSelected()}
-            onChange={row.getToggleSelectedHandler()}
-          />
-        </label>
-      ),
+      header: ({ table }) =>
+        table.getRowModel().rows.some((row) => row.getCanSelect()) && (
+          <label className="inline-grid size-11 cursor-pointer place-items-center align-middle">
+            <input
+              type="checkbox"
+              aria-label="Выбрать всех на странице"
+              className="size-4.5 cursor-pointer rounded accent-primary"
+              ref={(node) => {
+                if (node) node.indeterminate = table.getIsSomeRowsSelected();
+              }}
+              checked={table.getIsAllRowsSelected()}
+              onChange={table.getToggleAllRowsSelectedHandler()}
+            />
+          </label>
+        ),
+      cell: ({ row }) =>
+        row.getCanSelect() && (
+          <label className="inline-grid size-11 cursor-pointer place-items-center align-middle">
+            <input
+              type="checkbox"
+              className="size-4.5 cursor-pointer rounded accent-primary"
+              aria-label={'Выбрать ' + row.original.name}
+              checked={row.getIsSelected()}
+              onChange={row.getToggleSelectedHandler()}
+            />
+          </label>
+        ),
     },
     {
       accessorKey: 'name',
@@ -87,6 +91,12 @@ export function customerColumns(
             <div title={customer.email} className="mt-0.5 truncate text-xs text-muted-foreground">
               {customer.email}
             </div>
+            <div
+              className="mt-0.5 truncate text-xs text-muted-foreground"
+              title={customer.assigneeName}
+            >
+              Ответственный · {customer.assigneeName}
+            </div>
             {customer.company && (
               <div
                 title={customer.company}
@@ -106,7 +116,7 @@ export function customerColumns(
       accessorKey: 'company',
       header: sortLabels.company,
       cell: ({ row }) => (
-        <div className="truncate" title={row.original.company}>
+        <div className="truncate" title={row.original.company ?? undefined}>
           {row.original.company || '—'}
         </div>
       ),
@@ -132,17 +142,18 @@ export function customerColumns(
     {
       id: 'edit',
       header: () => <span className="sr-only">Действия</span>,
-      cell: ({ row }) => (
-        <Button
-          size="icon"
-          variant="ghost"
-          className="text-muted-foreground"
-          aria-label={'Изменить ' + row.original.name}
-          onClick={() => onEdit(row.original)}
-        >
-          <Pencil />
-        </Button>
-      ),
+      cell: ({ row }) =>
+        access.can('customers.update', row.original.assigneeId) && (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="text-muted-foreground"
+            aria-label={'Изменить ' + row.original.name}
+            onClick={() => onEdit(row.original)}
+          >
+            <Pencil />
+          </Button>
+        ),
     },
   ];
 }

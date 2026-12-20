@@ -10,12 +10,17 @@ import { getVisibleTemplates } from './-templates';
 const guard = guardPage('/workspace');
 
 export const Route = createFileRoute('/_protected/workspace')({
-  beforeLoad: async ({ context }) => {
+  beforeLoad: ({ context }) => {
     guard({ context });
     if (!context.access.can('customers.view') || !context.access.can('customers.statistics'))
       return { summary: null };
-    const service = await customerService(context.sessionScope);
-    return { summary: customerQueries.list(service, defaultSearch) };
+    const service = customerService(context.sessionScope, context.access);
+    return {
+      summary: {
+        options: customerQueries.list(service, defaultSearch),
+        ownStatistics: service.ownStatistics,
+      },
+    };
   },
   component: WorkspaceRoute,
 });
@@ -27,7 +32,7 @@ function WorkspaceRoute() {
     <WorkspacePage
       templates={!summary ? templates : templates.filter(({ to }) => to !== '/customers')}
     >
-      {summary && <CustomerSummary options={summary} />}
+      {summary && <CustomerSummary {...summary} />}
     </WorkspacePage>
   );
 }

@@ -41,10 +41,10 @@ later login waits for the outgoing request to settle. A failed logout still
 requires server-side expiry or revocation.
 
 The app rechecks `/api/auth/me` after refresh, a protected 403 and when
-returning to a visible tab with a profile at least 60 seconds old. A changed
-role or login invalidates routing and cached private data. Session scope
-survives a profile update. Logout and a new login create a new scope. The API
-enforces access on every protected request.
+returning to a visible tab. A change in effective access, roles or login
+invalidates routing and cached private data. Session scope survives a profile
+update. Logout and a new login create a new scope. The API enforces access on
+every protected request.
 
 Use `parseResponse` with Zod schemas at critical response boundaries. Check
 schema outputs against DTOs from `@starter/api-client`. Keep errors free of raw
@@ -158,10 +158,10 @@ dependency on the auth store.
 
 ## Customers as a reference module
 
-Open **Workspace → Клиенты** after sign-in. Both roles can use the example. The
-directory starts with 24 fixtures. Only authentication uses the API on this
-screen. Customer changes live in memory until reload or sign-out. Use fictional
-data. Search text is part of the URL.
+Open **Клиенты** with a manager grant. PostgreSQL stores the records. The server
+applies ownership, filters, sorting, counts and paging. The creation date range
+uses a shadcn calendar with inclusive local days. Keep personal data out of
+shareable search URLs.
 
 ```text
 src/
@@ -171,12 +171,9 @@ src/
 │   └── $customerId.tsx           # detail loader and return path
 └── modules/customers/
     ├── api/
-    │   ├── customers.api.ts        # data contract and adapter selection
+    │   ├── customers.api.ts        # session-scoped SDK adapter
     │   ├── customers.queries.ts    # keys and options shared with loaders
     │   ├── customers.mutations.ts  # mutation keys, writes and cache updates
-    │   └── mock/
-    │       ├── customers.mock.ts
-    │       └── customers.fixtures.ts
     ├── model/
     │   ├── customers.constants.ts   # permitted values and search defaults
     │   ├── customers.search.ts      # URL validation
@@ -192,32 +189,23 @@ src/
     └── index.ts                    # exports for route loaders and guards
 ```
 
-- Keep list selectors in the validated URL and query key. The adapter filters,
-  sorts and paginates before returning rows. TanStack Table handles rendering
-  and selection by ID. A change of selectors clears selection and preserves
-  keyboard focus on mounted controls. Detail links preserve search parameters
-  for the return trip.
+- Keep list selectors in the validated URL and query key. The API filters, sorts
+  and paginates before returning rows. TanStack Table handles rendering and
+  selection by ID. A change of selectors clears selection and preserves keyboard
+  focus on mounted controls. Detail links preserve search parameters for the
+  return trip.
 - Keep form values and dirty state in React Hook Form. Use the Zod resolver for
-  local checks. Share field lengths through `customerLimits`. Try
-  `aliya@example.com` on a new customer to see the duplicate error. Match server
-  field names against the known form fields. Unknown errors belong at form
-  level. The login form also uses React Hook Form with `zodResolver` and shares
+  local checks. Share field lengths through `customerLimits`. Match server field
+  names against the known form fields. Unknown errors belong at form level. The
+  login form also uses React Hook Form with `zodResolver` and shares
   `shared/forms/FormField.tsx` with the customer form.
 - Update the detail cache after a successful write and invalidate all list
   variants in the same scope. Remove the deleted detail from the cache. A new
   login gets a new scope even for the same account.
-- To use a real API, implement `CustomerService` with the generated operations
-  and `apiClient` in this module. Forward query abort signals, map DTOs at the
-  boundary and replace the mock factory. Review `networkMode` when switching
-  from the in-memory adapter to remote data. Include the organization in the
-  cache scope for tenant data and enforce access in the API. Decide whether
-  searches can contain personal data before persisting them in URLs.
-- To remove the example, remove its module, route directory, template entry and
-  customer entry in `-access.ts`, the Workspace summary and customer permission
-  references. Keep the shared field and dialog used by login and files. Keep
-  React Hook Form for login and the shared API error mapper. Remove form and
-  table dependencies only if no consumers remain. Regenerate the route tree
-  through the root scripts.
+- Access changes rebuild the per-session service. The SDK forwards abort
+  signals. The UI handles a create-only acknowledgement without caching customer
+  details. The API requires separate actions for editing, assignment, archive
+  and deletion.
 
 ## Query and mutation keys
 

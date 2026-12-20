@@ -1,4 +1,5 @@
-export const statuses = ['active', 'lead', 'archived'] as const;
+export const initialStatuses = ['active', 'lead'] as const;
+export const statuses = [...initialStatuses, 'archived'] as const;
 
 export const statusLabels = {
   active: 'Активный',

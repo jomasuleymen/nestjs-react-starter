@@ -33,7 +33,7 @@ Documents backend, tenant model, offline queue or SSR runtime in this starter.
 | Naming            | Use PascalCase for components, `useSomething.ts` for hooks and kebab-case for feature folders. Repeat the domain in shared role files such as `customers.queries.ts`. A local subject can own `customer-input.schema.ts` or `login.schema.ts`. Preserve registry, framework and generated names.                       |
 | Forms             | [Login](../apps/web/src/modules/auth/features/login/LoginForm.tsx) and [Customer editor](../apps/web/src/modules/customers/features/save-customer/CustomerEditorDialog.tsx) use React Hook Form, `zodResolver` and the full `zod` entry point. Use the same Zod import for URL, environment, storage and HTTP parsing. |
 | Session           | `auth.store.ts` coordinates session restoration. `shared/api/http` owns credentials, refresh and error normalization. `app/bootstrap.ts` clears Query state and redirects on invalidation.                                                                                                                             |
-| List and detail   | [Customer routes](../apps/web/src/routes/_protected/customers) share options with screens. The in-memory service lasts for one login. Use fictional data because search appears in URLs.                                                                                                                               |
+| List and detail   | [Customer routes](../apps/web/src/routes/_protected/customers) share options with screens. The SDK service follows the session and current access. Use fictional data because search appears in URLs.                                                                                                                  |
 | Writes            | [Customer mutations](../apps/web/src/modules/customers/api/customers.mutations.ts) update exact details. [Query client](../apps/web/src/app/query.client.ts) cancels and invalidates prefixes declared in mutation metadata after success.                                                                             |
 | Files             | [Upload service](../apps/web/src/modules/files/api/upload.service.ts) owns hashing, initialization, transfer and confirmation. [FileUploadList](../apps/web/src/modules/files/features/upload/FileUploadList.tsx) owns the queue for one visit.                                                                        |
 
@@ -352,7 +352,8 @@ In Starter the generated SDK provides compile-time DTOs. At runtime,
 [`parseResponse`](../apps/web/src/shared/api/http/response.schema.ts) rejects
 malformed results before the store, browser or upload queue acts on them.
 [`auth.schemas.ts`](../apps/web/src/modules/auth/model/auth.schemas.ts) checks
-the user ID, login and role. Login and refresh require a nonempty access token.
+the user ID, login, roles and effective actions. Login and refresh require a
+nonempty access token.
 [`files.schemas.ts`](../apps/web/src/modules/files/model/files.schemas.ts)
 checks HTTP(S) URLs, headers and timestamps. Completion must return the
 requested ID with READY status. A download URL must refer to that same file.
@@ -980,13 +981,13 @@ coordinates one tab. Keep the HTTP timeout bounded. The client cannot guarantee
 server revocation when logout fails.
 
 Refresh, token rotation in another tab and a protected 403 prompt a profile
-check. Returning to a visible tab also rechecks profiles at least 60 seconds
-old. Coalesce simultaneous checks. Ignore late results from an old generation. A
-network failure keeps the last profile with a retry action. A rejected profile
-request (401/403) or mismatched user ID ends the session. A role or login change
+check. Returning to a visible tab also rechecks the profile. Coalesce
+simultaneous checks. Ignore late results from an old generation. A network
+failure keeps the last profile with a retry action. A rejected profile request
+(401/403) or mismatched user ID ends the session. An access or login change
 clears cached data and re-evaluates route guards. Use the stable per-login
-`sessionScope` for the mock service, since the profile object can change without
-a new session.
+`sessionScope` for the customer service, since the profile object can change
+without a new session.
 
 Follow this sequence on logout or identity replacement.
 

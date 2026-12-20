@@ -4,7 +4,7 @@ import { FormField } from '@shared/forms/FormField';
 import { Button } from '@shared/ui/button';
 import { Input } from '@shared/ui/input';
 
-import { customerLimits, statusLabels, statuses } from '../../model/customers.constants';
+import { customerLimits, statusLabels, initialStatuses } from '../../model/customers.constants';
 import type { CustomerInput } from '../../model/customers.types';
 
 interface CustomerFormProps {
@@ -85,17 +85,19 @@ export function CustomerForm({ form, editing, busy, onSubmit, onCancel }: Custom
             )}
           </FormField>
         </div>
-        <FormField id="customer-status" label="Статус" required error={errors.status?.message}>
-          {(props) => (
-            <select {...props} {...register('status')} className="field">
-              {statuses.map((status) => (
-                <option key={status} value={status}>
-                  {statusLabels[status]}
-                </option>
-              ))}
-            </select>
-          )}
-        </FormField>
+        {!editing && (
+          <FormField id="customer-status" label="Статус" required error={errors.status?.message}>
+            {(props) => (
+              <select {...props} {...register('status')} className="field">
+                {initialStatuses.map((status) => (
+                  <option key={status} value={status}>
+                    {statusLabels[status]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </FormField>
+        )}
         <FormField id="customer-notes" label="Заметка" error={errors.notes?.message}>
           {(props) => (
             <textarea

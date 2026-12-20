@@ -19,7 +19,7 @@ interface CustomerEditorDialogProps {
   service: CustomerService;
   customer?: Customer;
   focusNotes?: boolean;
-  onSaved: (customer: Customer) => void;
+  onSaved: (customer?: Customer) => void;
   onDismiss: () => void;
 }
 
@@ -47,10 +47,9 @@ export default function CustomerEditorDialog({
       ? {
           name: customer.name,
           email: customer.email,
-          phone: customer.phone,
-          company: customer.company,
-          status: customer.status,
-          notes: customer.notes,
+          phone: customer.phone ?? '',
+          company: customer.company ?? '',
+          notes: customer.notes ?? '',
         }
       : empty,
   });
@@ -88,6 +87,7 @@ export default function CustomerEditorDialog({
         onSubmit={(input) =>
           save.mutate(input, {
             onSuccess: (saved) => {
+              if (!service.access.isCurrent()) return;
               toast.success(customer ? 'Изменения сохранены' : 'Клиент добавлен');
               onSaved(saved);
             },
