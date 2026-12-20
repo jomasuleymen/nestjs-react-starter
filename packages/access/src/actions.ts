@@ -1,4 +1,5 @@
-import type { GrantLevel } from '@generated/prisma/enums';
+export const ADMIN_ROLE = 'admin';
+export type GrantLevel = 'ALLOW' | 'OWN' | 'ALL';
 
 const scoped = [
   'customers.view',
@@ -33,17 +34,3 @@ export function isActionKey(key: string): key is ActionKey {
 export function levelsFor(action: ActionKey): GrantLevel[] {
   return scoped.some((key) => key === action) ? ['OWN', 'ALL'] : ['ALLOW'];
 }
-
-export const MANAGER_GRANTS = {
-  'workspace.view': 'ALLOW',
-  'files.view': 'ALLOW',
-  'files.upload': 'ALLOW',
-  'files.download': 'ALLOW',
-  'files.delete': 'ALLOW',
-  'customers.create': 'ALLOW',
-  'customers.view': 'OWN',
-  'customers.update': 'OWN',
-  'customers.archive': 'OWN',
-  'customers.restore': 'OWN',
-  'customers.statistics': 'OWN',
-} satisfies EffectiveActions;

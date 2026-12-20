@@ -1,5 +1,5 @@
 import { ActionDto } from '@modules/access/dto/action.dto';
-import type { EffectiveActions } from '@modules/access/actions';
+import type { EffectiveActions } from '@starter/access';
 import { ApiExtraModels, ApiProperty } from '@nestjs/swagger';
 import type { AuthenticatedUser, AuthSessionResult, TokenPair } from '../auth.types';
 

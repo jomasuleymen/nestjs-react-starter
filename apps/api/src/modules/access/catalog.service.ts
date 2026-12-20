@@ -4,7 +4,7 @@ import type { Prisma } from '@generated/prisma/client';
 import { PrismaService, serializable } from '@infra/database/prisma.service';
 import { AuditService } from '@modules/audit/audit.service';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { isActionKey, levelsFor } from './actions';
+import { ADMIN_ROLE, isActionKey, levelsFor } from '@starter/access';
 import type {
   CreatePermissionDto,
   CreateRoleDto,
@@ -40,7 +40,8 @@ function toPermission({
 }
 
 export function editable(key: string) {
-  if (key === 'admin') throw new ConflictException('Системную роль администратора нельзя изменить');
+  if (key === ADMIN_ROLE)
+    throw new ConflictException('Системную роль администратора нельзя изменить');
 }
 
 export async function permissionsById(tx: Prisma.TransactionClient, ids: string[]) {

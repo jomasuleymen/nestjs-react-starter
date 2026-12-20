@@ -14,7 +14,7 @@ import {
 } from '@nestjs/common';
 import { ApiParam, ApiTags } from '@nestjs/swagger';
 import { AccessService } from './access.service';
-import { ACTION_KEYS, levelsFor } from './actions';
+import { ACTION_KEYS, ADMIN_ROLE, levelsFor } from '@starter/access';
 import { CatalogService } from './catalog.service';
 import { AccessDto, RoleDto, setRolesSchema, type SetRolesDto } from './dto/access.dto';
 import { ActionDto } from './dto/action.dto';
@@ -37,7 +37,7 @@ import {
 } from './dto/catalog.dto';
 
 @ApiTags('access')
-@Roles('admin')
+@Roles(ADMIN_ROLE)
 @Controller()
 export class AccessController {
   constructor(

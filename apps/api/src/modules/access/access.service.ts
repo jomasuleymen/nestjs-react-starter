@@ -4,7 +4,7 @@ import type { Prisma } from '@generated/prisma/client';
 import { PrismaService, serializable } from '@infra/database/prisma.service';
 import { AuditService } from '@modules/audit/audit.service';
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { isActionKey, levelsFor } from './actions';
+import { ADMIN_ROLE, isActionKey, levelsFor } from '@starter/access';
 import { editable, permissionsById } from './catalog.service';
 import type { PreviewAccessDto, SetOverrideDto } from './dto/catalog.dto';
 import type { AccessDto, SetRolesDto } from './dto/access.dto';
@@ -28,7 +28,7 @@ async function assignments(tx: Prisma.TransactionClient, input: SetRolesDto['rol
   return input.map(({ roleId, expiresAt }) => {
     const role = byId.get(roleId);
     if (!role) throw fieldError('roles', 'Роль не найдена');
-    if (role.key === 'admin' && expiresAt)
+    if (role.key === ADMIN_ROLE && expiresAt)
       throw fieldError('roles', 'Назначение администратора должно быть бессрочным');
     return { role, expiresAt: deadline(expiresAt, now) };
   });
@@ -48,7 +48,7 @@ function overrideChange(
   { effect, expiresAt }: Omit<SetOverrideDto, 'reason'>,
   now: Date,
 ) {
-  if (policy.roles.some(({ role }) => role.key === 'admin'))
+  if (policy.roles.some(({ role }) => role.key === ADMIN_ROLE))
     throw new ConflictException('Назначения администратора нельзя переопределить');
   if (!isActionKey(actionKey)) throw fieldError('actionKey', 'Неизвестное действие');
   if (effect === 'INHERIT') {
@@ -93,7 +93,7 @@ async function previewGroup(
       status: { not: 'DEACTIVATED' },
       roles: {
         some: { role: filter, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
-        none: { role: { key: 'admin' }, expiresAt: null },
+        none: { role: { key: ADMIN_ROLE }, expiresAt: null },
       },
     },
   });
@@ -207,8 +207,8 @@ export class AccessService {
       const now = new Date();
       const { roles } = await loadPolicy(tx, userId, now);
       const next = await assignments(tx, input.roles, now);
-      const wasAdmin = roles.some(({ role }) => role.key === 'admin');
-      const isAdmin = next.some(({ role }) => role.key === 'admin');
+      const wasAdmin = roles.some(({ role }) => role.key === ADMIN_ROLE);
+      const isAdmin = next.some(({ role }) => role.key === ADMIN_ROLE);
       if (wasAdmin !== isAdmin && !input.reason)
         throw fieldError('reason', 'Укажите причину изменения прав администратора');
 

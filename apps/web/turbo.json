@@ -3,7 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "dev": {
-      "dependsOn": ["@starter/api-client#sdk:generate", "routes:generate"],
+      "dependsOn": ["^build", "@starter/api-client#sdk:generate", "routes:generate"],
       "passThroughEnv": ["VITE_*"]
     },
     "build": {
@@ -18,11 +18,11 @@
       ]
     },
     "typecheck": {
-      "dependsOn": ["@starter/api-client#sdk:generate", "routes:generate"],
+      "dependsOn": ["^build", "@starter/api-client#sdk:generate", "routes:generate"],
       "env": ["!VITE_*"]
     },
     "lint": {
-      "dependsOn": ["@starter/api-client#sdk:generate", "routes:generate"],
+      "dependsOn": ["^build", "@starter/api-client#sdk:generate", "routes:generate"],
       "env": ["!VITE_*"]
     },
     "routes:generate": {

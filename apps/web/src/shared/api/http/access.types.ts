@@ -1,6 +1,7 @@
-import type { ActionKey, AuthUserDto } from '@starter/api-client';
+import type { ActionKey } from '@starter/access';
+import type { AuthUserDto } from '@starter/api-client';
 
-export type Action = `${ActionKey}`;
+export type Action = ActionKey;
 
 export interface Access {
   readonly key: string;

@@ -11,11 +11,13 @@ import {
 } from '@nestjs/common';
 import {
   ACTION_KEYS,
+  ADMIN_ROLE,
+  ruleFor,
   type ActionKey,
   type EffectiveActions,
   isActionKey,
   levelsFor,
-} from './actions';
+} from '@starter/access';
 
 export const roleSelect = {
   id: true,
@@ -57,12 +59,12 @@ type Policy = Awaited<ReturnType<typeof loadPolicy>>;
 
 export function evaluate(policy: Policy, now: Date) {
   const assignments = policy.roles.filter(
-    ({ role, expiresAt }) => !expiresAt || (role.key !== 'admin' && expiresAt > now),
+    ({ role, expiresAt }) => !expiresAt || (role.key !== ADMIN_ROLE && expiresAt > now),
   );
   const roles = assignments.map(({ role: { key, name } }) => ({ key, name }));
   const effectiveActions: EffectiveActions = {};
 
-  if (roles.some(({ key }) => key === 'admin')) {
+  if (roles.some(({ key }) => key === ADMIN_ROLE)) {
     for (const key of ACTION_KEYS) {
       effectiveActions[key] = levelsFor(key).includes('ALL') ? 'ALL' : 'ALLOW';
     }
@@ -128,13 +130,13 @@ export async function recheckActor(
 
 export async function requireAdmin(db: Prisma.TransactionClient, actor: RequestUser) {
   const current = await recheckActor(db, actor);
-  if (!current.roles.some(({ key }) => key === 'admin'))
+  if (!current.roles.some(({ key }) => key === ADMIN_ROLE))
     throw new ForbiddenException('Недостаточно прав');
 }
 
 export async function ensureActiveAdmin(db: Prisma.TransactionClient) {
   const admin = await db.userRoleAssignment.findFirst({
-    where: { role: { key: 'admin' }, expiresAt: null, user: { status: 'ACTIVE' } },
+    where: { role: { key: ADMIN_ROLE }, expiresAt: null, user: { status: 'ACTIVE' } },
     select: { userId: true },
   });
   if (!admin) throw new ConflictException('Должен остаться хотя бы один активный администратор');
@@ -151,11 +153,9 @@ export function customerScope(
   actor: RequestUser,
   action: CustomerAction,
 ): Prisma.CustomerWhereInput {
-  const level = actor.effectiveActions[action];
-  if (!level || !levelsFor(action).includes(level))
-    throw new ForbiddenException('Недостаточно прав');
+  const rule = ruleFor(action, actor.effectiveActions[action], actor.id);
+  if (rule?.subject !== 'Customer') throw new ForbiddenException('Недостаточно прав');
   const { can, build } = new AbilityBuilder<CustomerAbility>(createPrismaAbility);
-  if (level === 'OWN') can(action, 'Customer', { assigneeId: actor.id });
-  else can(action, 'Customer');
+  can(action, rule.subject, rule.conditions);
   return accessibleBy(build(), action).ofType('Customer');
 }

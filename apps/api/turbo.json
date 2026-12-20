@@ -3,7 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "dev": {
-      "dependsOn": ["db:generate"],
+      "dependsOn": ["db:generate", "^build"],
       "passThroughEnv": [
         "NODE_ENV",
         "PORT",
@@ -22,7 +22,7 @@
       ]
     },
     "start:background:dev": {
-      "dependsOn": ["db:generate"],
+      "dependsOn": ["db:generate", "^build"],
       "cache": false,
       "persistent": true,
       "passThroughEnv": [
@@ -37,11 +37,11 @@
         "S3_*"
       ]
     },
-    "build": { "dependsOn": ["db:generate"] },
-    "typecheck": { "dependsOn": ["db:generate"] },
-    "lint": { "dependsOn": ["db:generate"] },
+    "build": { "dependsOn": ["db:generate", "^build"] },
+    "typecheck": { "dependsOn": ["db:generate", "^build"] },
+    "lint": { "dependsOn": ["db:generate", "^build"] },
     "db:seed": {
-      "dependsOn": ["db:generate"],
+      "dependsOn": ["db:generate", "^build"],
       "passThroughEnv": ["NODE_ENV", "DATABASE_*", "SEED_ADMIN_*"]
     },
     "db:generate": {
@@ -49,7 +49,7 @@
       "outputs": ["src/generated/prisma/**"]
     },
     "openapi:generate": {
-      "dependsOn": ["db:generate"],
+      "dependsOn": ["db:generate", "^build"],
       "outputs": [".generated/openapi.json"]
     }
   }

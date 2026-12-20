@@ -1,10 +1,10 @@
-import type { ActionKey } from '@modules/access/actions';
+import type { ActionKey, ADMIN_ROLE } from '@starter/access';
 import { CustomDecorator, SetMetadata } from '@nestjs/common';
 
 export const ROLES_KEY = 'roles';
 export const ACTION_KEY = 'action';
 
-export function Roles(role: 'admin'): CustomDecorator<string> {
+export function Roles(role: typeof ADMIN_ROLE): CustomDecorator<string> {
   return SetMetadata(ROLES_KEY, [role]);
 }
 

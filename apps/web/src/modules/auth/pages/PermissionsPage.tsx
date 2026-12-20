@@ -1,3 +1,4 @@
+import { ACTION_KEYS } from '@starter/access';
 import { Sessions } from '../features/sessions/Sessions';
 import { Check, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { PageLayout } from '@shared/components/PageLayout';
@@ -5,7 +6,6 @@ import { PermissionGuard } from '../components/PermissionGuard';
 import { useCurrentAccess } from '../model/auth.store';
 import { ACCESS_RULES, roleLabels } from '../model/auth.permissions';
 import { actionLabels, levelLabels } from '@shared/lib/action.labels';
-import { ActionKey } from '@starter/api-client';
 
 export function PermissionsPage({ scope }: { scope: string }) {
   const access = useCurrentAccess();
@@ -44,7 +44,7 @@ export function PermissionsPage({ scope }: { scope: string }) {
           <section>
             <h3 className="mb-3 font-semibold">Доступные действия</h3>
             <ul className="grid gap-x-8 sm:grid-cols-2">
-              {Object.values(ActionKey).map((action) => {
+              {ACTION_KEYS.map((action) => {
                 const level = user.effectiveActions[action];
                 return (
                   level && (

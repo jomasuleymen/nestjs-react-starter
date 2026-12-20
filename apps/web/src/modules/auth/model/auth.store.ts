@@ -1,5 +1,5 @@
+import { ACTION_KEYS } from '@starter/access';
 import {
-  ActionKey,
   authActivity,
   authGetMe,
   authLogin,
@@ -68,9 +68,7 @@ function sameProfile(previous: AuthUserDto, next: AuthUserDto) {
     previous.roles.every(({ key, name }) =>
       next.roles.some((role) => role.key === key && role.name === name),
     ) &&
-    Object.values(ActionKey).every(
-      (key) => previous.effectiveActions[key] === next.effectiveActions[key],
-    )
+    ACTION_KEYS.every((key) => previous.effectiveActions[key] === next.effectiveActions[key])
   );
 }
 

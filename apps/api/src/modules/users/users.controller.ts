@@ -1,3 +1,4 @@
+import { ADMIN_ROLE } from '@starter/access';
 import { paginationSchema } from '@common/http/pagination.dto';
 import { HistoryPageDto } from '@modules/audit/dto/history.dto';
 import { CurrentUser, Roles, type AuthenticatedUser } from '@modules/auth';
@@ -36,7 +37,7 @@ import { UsersService } from './users.service';
 
 @ApiTags('users')
 @Controller('users')
-@Roles('admin')
+@Roles(ADMIN_ROLE)
 export class UsersController {
   constructor(
     private readonly users: UsersService,

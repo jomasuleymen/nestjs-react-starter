@@ -1,7 +1,8 @@
+import { ADMIN_ROLE } from '@starter/access';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { z } from 'zod';
 
-import { MANAGER_GRANTS } from './src/modules/access/actions';
+import { MANAGER_GRANTS } from './src/modules/access/manager.grants';
 import { PrismaClient } from './src/generated/prisma/client';
 import {
   DatabaseEnvironment,
@@ -37,8 +38,8 @@ async function seed() {
     const created = await prisma.$transaction(
       async (tx) => {
         const admin = await tx.role.upsert({
-          where: { key: 'admin' },
-          create: { key: 'admin', name: 'Администратор' },
+          where: { key: ADMIN_ROLE },
+          create: { key: ADMIN_ROLE, name: 'Администратор' },
           update: {},
           select: { id: true },
         });
@@ -95,7 +96,7 @@ async function seed() {
               outcome: 'SUCCESS',
               entityType: 'User',
               entityId: user.id,
-              changes: { role: 'admin' },
+              changes: { role: ADMIN_ROLE },
             },
           });
         }

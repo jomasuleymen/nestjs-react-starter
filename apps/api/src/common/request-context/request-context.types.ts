@@ -1,4 +1,4 @@
-import type { EffectiveActions } from '@modules/access/actions';
+import type { EffectiveActions } from '@starter/access';
 import type { User } from '@generated/prisma/client';
 import type { ClsStore } from 'nestjs-cls';
 

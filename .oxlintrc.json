@@ -43,7 +43,7 @@
       }
     },
     {
-      "files": ["packages/api-client/src/**"],
+      "files": ["packages/access/src/**", "packages/api-client/src/**"],
       "plugins": ["typescript", "import"],
       "rules": {
         "no-restricted-imports": [
@@ -63,7 +63,7 @@
                   "react/**",
                   "@tanstack/react-*"
                 ],
-                "message": "Keep the SDK independent of application code and frameworks."
+                "message": "Keep shared packages independent of application code and frameworks."
               }
             ]
           }

@@ -1,24 +1,15 @@
 import { createMongoAbility, subject } from '@casl/ability';
 import { useAbility } from '@casl/react';
-import { ActionKey, type AuthUserDto } from '@starter/api-client';
+import { ACTION_KEYS, ADMIN_ROLE, ruleFor, subjectFor } from '@starter/access';
+import type { AuthUserDto } from '@starter/api-client';
 
 import type { Access, Action } from '@api/http';
 
-const subjectFor = (action: Action) =>
-  action.startsWith('customers.') ? 'Customer' : 'Application';
-
 function buildAbility(user: AuthUserDto) {
   return createMongoAbility(
-    Object.values(ActionKey).flatMap((action) => {
-      const level = user.effectiveActions[action];
-      if (!level) return [];
-      return [
-        {
-          action,
-          subject: subjectFor(action),
-          conditions: level === 'OWN' ? { assigneeId: user.id } : undefined,
-        },
-      ];
+    ACTION_KEYS.flatMap((action) => {
+      const rule = ruleFor(action, user.effectiveActions[action], user.id);
+      return rule ? [rule] : [];
     }),
   );
 }
@@ -40,7 +31,7 @@ export function createAccess(user: AuthUserDto, key: string, isCurrent: () => bo
     user,
     ability,
     can: can(ability),
-    isAdmin: user.roles.some((role) => role.key === 'admin'),
+    isAdmin: user.roles.some((role) => role.key === ADMIN_ROLE),
     isCurrent,
   };
 }

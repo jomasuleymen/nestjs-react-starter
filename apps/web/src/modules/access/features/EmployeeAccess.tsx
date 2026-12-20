@@ -1,3 +1,4 @@
+import { ADMIN_ROLE } from '@starter/access';
 import type { ActionDto } from '@starter/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -28,7 +29,7 @@ export function EmployeeAccess(props: AccessEditorProps & { id: string }) {
   );
   if (unavailable || !employee || !roles.data || !permissions.data || !actions.data)
     return <QueryFeedback query={unavailable ?? query} />;
-  const admin = roles.data.find((role) => role.key === 'admin');
+  const admin = roles.data.find((role) => role.key === ADMIN_ROLE);
   const term = search.trim().toLowerCase();
   const visibleActions = actions.data.filter(({ key }) =>
     (actionLabels[key] ?? key).toLowerCase().includes(term),

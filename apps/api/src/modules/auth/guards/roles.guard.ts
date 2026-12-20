@@ -1,4 +1,4 @@
-import type { ActionKey } from '@modules/access/actions';
+import type { ActionKey } from '@starter/access';
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthenticatedRequest } from '../auth.types';

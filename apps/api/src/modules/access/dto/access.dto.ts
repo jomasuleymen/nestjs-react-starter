@@ -1,7 +1,7 @@
 import { GrantLevel, OverrideEffect } from '@generated/prisma/enums';
 import { ApiProperty } from '@nestjs/swagger';
 import { z } from 'zod';
-import { ACTION_KEYS, type ActionKey, type EffectiveActions } from '../actions';
+import { ACTION_KEYS, type ActionKey, type EffectiveActions } from '@starter/access';
 
 export const reason = z.string().trim().min(1).max(1000);
 export const expiresAt = z.iso.datetime().nullish();

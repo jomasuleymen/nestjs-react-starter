@@ -1,3 +1,4 @@
+import { ADMIN_ROLE } from '@starter/access';
 import type { RoleDto, PermissionDto } from '@starter/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
@@ -90,7 +91,7 @@ export function CatalogPage(props: AccessEditorProps & { kind: Catalog }) {
             </p>
           )}
           {groups.map(({ item, grants }) => {
-            const isAdmin = rolePage && item.key === 'admin';
+            const isAdmin = rolePage && item.key === ADMIN_ROLE;
             return (
               <article
                 key={item.id}

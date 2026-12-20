@@ -1,10 +1,11 @@
-import { ActionKey, type AccessDto } from '@starter/api-client';
+import { ACTION_KEYS } from '@starter/access';
+import type { AccessDto } from '@starter/api-client';
 import { actionLabels, levelLabels } from '@shared/lib/action.labels';
 
 type Grants = AccessDto['effectiveActions'];
 
 function Differences({ before, after }: { before: Grants; after: Grants }) {
-  const changes = Object.values(ActionKey).filter((key) => before[key] !== after[key]);
+  const changes = ACTION_KEYS.filter((key) => before[key] !== after[key]);
   if (!changes.length) return <p className="text-muted-foreground">Доступ не изменится.</p>;
   return (
     <ul className="mt-2 space-y-1">

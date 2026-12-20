@@ -34,11 +34,16 @@ apps/
   api/         # NestJS API
   web/         # React frontend
 packages/
+  access/      # Shared action catalog and CASL rules
   api-client/  # OpenAPI SDK for bundled frontend apps
 ```
 
 The NestJS API owns the OpenAPI contract. Frontends consume generated types and
-operations through `@starter/api-client`.
+operations through `@starter/api-client`. Both apps use `@starter/access`. Turbo
+compiles this package before either app starts. After editing the catalog, run
+`pnpm generate` and restart running servers to pick up the new rules and SDK.
+Deploy the API with its workspace dependencies, including
+`packages/access/dist`.
 
 Package-manager and task configuration may need small compatibility adjustments.
 Record each adjustment separately from application logic changes.

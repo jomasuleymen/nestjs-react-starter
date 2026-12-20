@@ -19,7 +19,8 @@ Swagger configuration. It never starts HTTP or loads environment files.
 Prisma generation and validation use `prisma.generate.config.ts` with only the
 schema path. Database commands use `prisma.config.ts`. Installation does not
 generate the client. If you use a direct `start:*` command before running a
-Turbo task, run `pnpm --filter ./apps/api run db:generate` first.
+Turbo task, run `pnpm generate` first to build `@starter/access` and generate
+Prisma Client.
 
 The PostgreSQL 18 baseline includes users, sessions, one-time tokens, roles,
 permissions, action grants, role permissions, user assignments, overrides,

@@ -205,6 +205,13 @@ secret in the fragment and only a purpose-bound digest is persisted.
 
 ## Effective access
 
+[`@starter/access`](../packages/access/src/index.ts) defines action keys,
+allowed levels and the protected role key. Its pure rule builder returns a CASL
+rule for a valid grant and no rule for missing or incompatible grants. An `OWN`
+customer rule matches the current assignee. The API applies these rules through
+CASL Prisma. The browser uses them to control navigation and record actions.
+Keep database reads, expiry checks, overrides and seed defaults in the API.
+
 The API evaluates live grants and exact user exceptions from PostgreSQL. The
 protected admin role is permanent. CASL filters compose with business predicates
 in Prisma. Recheck administrative changes inside serializable transactions,

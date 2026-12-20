@@ -1,7 +1,7 @@
 import { GrantLevel, OverrideEffect } from '@generated/prisma/enums';
 import { ApiProperty } from '@nestjs/swagger';
 import { z } from 'zod';
-import { ACTION_KEYS, levelsFor } from '../actions';
+import { ACTION_KEYS, levelsFor } from '@starter/access';
 import { expiresAt, GrantDto, reason, roles } from './access.dto';
 
 const key = z

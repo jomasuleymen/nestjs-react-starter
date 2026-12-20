@@ -17,6 +17,7 @@
     "@casl/ability": "catalog:",
     "@casl/react": "7.1.1",
     "@hookform/resolvers": "7.0.21",
+    "@starter/access": "workspace:*",
     "@starter/api-client": "workspace:*",
     "@tanstack/react-query": "5.108.7",
     "@tanstack/react-router": "1.171.0",

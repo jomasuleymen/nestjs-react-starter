@@ -1,3 +1,4 @@
+import { ADMIN_ROLE } from '@starter/access';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { AccessDto, RoleDto } from '@starter/api-client';
 import { useMutation } from '@tanstack/react-query';
@@ -27,7 +28,7 @@ export function RoleAssignments(props: RoleAssignmentsProps) {
   const preview = useMutation(accessMutations.preview(scope));
   const save = useMutation(accessMutations.setRoles(props, id));
   const busy = preview.isPending || save.isPending;
-  const admin = roles.find((role) => role.key === 'admin');
+  const admin = roles.find((role) => role.key === ADMIN_ROLE);
   const current = employee.assignments;
   const schema = z
     .object({
@@ -115,7 +116,7 @@ export function RoleAssignments(props: RoleAssignmentsProps) {
                 />
                 {role.name}
               </label>
-              {role.key !== 'admin' && selectedRoles.includes(role.id) && (
+              {role.key !== ADMIN_ROLE && selectedRoles.includes(role.id) && (
                 <FormField
                   id={'deadline-' + role.id}
                   label={'Срок роли ' + role.name}
