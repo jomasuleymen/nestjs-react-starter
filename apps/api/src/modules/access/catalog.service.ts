@@ -176,6 +176,9 @@ export class CatalogService {
       await requireAdmin(tx, actor);
       const before = await this.getRole(id, tx);
       editable(before.key);
+      const expired = await tx.userRoleAssignment.deleteMany({
+        where: { roleId: id, expiresAt: { lte: new Date() } },
+      });
       if (await tx.userRoleAssignment.count({ where: { roleId: id } }))
         throw new ConflictException('Роль назначена сотрудникам');
       await tx.rolePermission.deleteMany({ where: { roleId: id } });
@@ -187,7 +190,7 @@ export class CatalogService {
         entityType: 'Role',
         entityId: id,
         reason,
-        changes: { before },
+        changes: { before, expiredAssignments: expired.count },
       });
     });
   }

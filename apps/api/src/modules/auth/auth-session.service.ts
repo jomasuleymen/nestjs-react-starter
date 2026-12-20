@@ -1,4 +1,4 @@
-import { resolveAccess } from '@modules/access/policy';
+import { activeSession, resolveAccess } from '@modules/access/policy';
 import type { RequestUser } from '@common/request-context';
 import StringUtils from '@common/utils/string.utils';
 import type { Prisma } from '@generated/prisma/client';
@@ -17,22 +17,13 @@ export class AuthSessionService {
     private readonly audit: AuditService,
   ) {}
 
-  private active(userId: string, now: Date) {
-    return {
-      userId,
-      user: { status: 'ACTIVE' },
-      expiresAt: { gt: now },
-      lastSeenAt: { gt: new Date(now.getTime() - 1000 * this.config.auth.idleSeconds) },
-    } satisfies Prisma.SessionWhereInput;
-  }
-
-  createSession(
+  async createSession(
     tx: Prisma.TransactionClient,
     userId: string,
     metadata: SessionMetadata,
     now: Date,
   ) {
-    return tx.session.create({
+    const session = await tx.session.create({
       data: {
         userId,
         createdAt: now,
@@ -43,22 +34,28 @@ export class AuthSessionService {
       },
       select: { id: true },
     });
+    return { sessionId: session.id, idleSeconds: this.config.auth.idleSeconds };
   }
 
   async findActiveUser(id: string, userId: string): Promise<RequestUser | null> {
     const session = await this.prisma.session.findFirst({
-      where: { id, ...this.active(userId, new Date()) },
+      where: { id, ...activeSession(userId, this.config.auth.idleSeconds, new Date()) },
       select: { user: { select: { id: true, login: true } } },
     });
     return session
-      ? { ...session.user, sessionId: id, ...(await resolveAccess(this.prisma, userId)) }
+      ? {
+          ...session.user,
+          sessionId: id,
+          idleSeconds: this.config.auth.idleSeconds,
+          ...(await resolveAccess(this.prisma, userId)),
+        }
       : null;
   }
 
   async activity(user: RequestUser) {
     const now = new Date();
     const result = await this.prisma.session.updateMany({
-      where: { id: user.sessionId, ...this.active(user.id, now) },
+      where: { id: user.sessionId, ...activeSession(user.id, user.idleSeconds, now) },
       data: { lastSeenAt: now },
     });
     if (!result.count) throw new UnauthorizedException();
@@ -66,7 +63,7 @@ export class AuthSessionService {
 
   async list(userId: string, currentId: string): Promise<SessionDto[]> {
     const sessions = await this.prisma.session.findMany({
-      where: this.active(userId, new Date()),
+      where: activeSession(userId, this.config.auth.idleSeconds, new Date()),
       orderBy: { lastSeenAt: 'desc' },
       select: {
         id: true,
@@ -85,7 +82,7 @@ export class AuthSessionService {
   }
 
   async revokeSession(id: string, userId: string, actorId: string, logout = false) {
-    await this.prisma.$transaction((tx) => this.revoke(tx, id, userId, actorId, logout));
+    await this.prisma.$transaction((tx) => this.revoke(tx, id, userId, actorId, { logout }));
   }
 
   async revoke(
@@ -93,7 +90,7 @@ export class AuthSessionService {
     id: string,
     userId: string,
     actorId: string,
-    logout = false,
+    { logout, reason }: { logout?: boolean; reason?: string },
   ) {
     const removed = await tx.session.deleteMany({ where: { id, userId } });
     if (!removed.count) {
@@ -106,6 +103,7 @@ export class AuthSessionService {
       actorId,
       entityType: 'User',
       entityId: userId,
+      reason,
       metadata: { sessionId: id },
     });
   }

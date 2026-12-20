@@ -14,4 +14,3 @@ apps/api/prisma/migrations
 packages/api-client/src/generated
 apps/web/src/routeTree.gen.ts
 .agents
-.superpowers/

@@ -14,7 +14,8 @@ const schema = z
     password: z
       .string()
       .min(minLength, `Минимум ${minLength} символов`)
-      .max(maxLength, `Максимум ${maxLength} символов`),
+      .max(maxLength, `Максимум ${maxLength} символов`)
+      .regex(/\S/, 'Пароль не может состоять только из пробелов'),
     confirm: z.string(),
   })
   .refine(({ password, confirm }) => password === confirm, {
@@ -45,9 +46,13 @@ export function SetPasswordForm({ activate, token, onSuccess }: SetPasswordFormP
       onSuccess();
     } catch (cause) {
       const error = normalizeApiError(cause);
+      if (error.validationErrors.some((issue) => issue.field === 'password')) {
+        setError('password', { message: 'Проверьте требования к паролю.' });
+        return;
+      }
       setError('root', {
         message:
-          error.status && error.status < 500 && error.status !== 429
+          error.status === 400
             ? 'Ссылка недействительна или устарела. Запросите новую у администратора.'
             : error.message,
       });

@@ -5,6 +5,7 @@ import type { ClsStore } from 'nestjs-cls';
 export type RequestUser = Readonly<
   Pick<User, 'id' | 'login'> & {
     sessionId: string;
+    idleSeconds: number;
     roles: { key: string; name: string }[];
     effectiveActions: EffectiveActions;
   }

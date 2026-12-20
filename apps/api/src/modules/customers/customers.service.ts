@@ -1,3 +1,4 @@
+import StringUtils from '@common/utils/string.utils';
 import type { RequestUser } from '@common/request-context';
 import type { Prisma } from '@generated/prisma/client';
 import type { CustomerStatus } from '@generated/prisma/enums';
@@ -83,7 +84,7 @@ function listFilter(
 ): Prisma.CustomerWhereInput {
   const where: Prisma.CustomerWhereInput = { AND: [customerScope(user, 'customers.view')] };
   if (q) {
-    const text = { contains: q.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' } as const;
+    const text = { contains: StringUtils.escapeLike(q), mode: 'insensitive' } as const;
     where.OR = [{ name: text }, { email: text }, { phone: text }, { company: text }];
   }
   if (assigneeId) where.assigneeId = assigneeId;
@@ -303,7 +304,7 @@ export class CustomersService {
     );
   }
 
-  changeStatus(user: RequestUser, { ids, status }: ChangeCustomerStatusDto) {
+  changeStatus(user: RequestUser, { ids, status, reason }: ChangeCustomerStatusDto) {
     return this.db.$transaction(
       async (tx) => {
         const actor = await recheckActor(tx, user);
@@ -333,6 +334,7 @@ export class CustomersService {
           tx,
           changes.map((row) => ({
             ...event(actor.id, row.id, statusAction(row.status, next)),
+            reason,
             changes: { from: publicStatus[row.status], to: status },
           })),
         );

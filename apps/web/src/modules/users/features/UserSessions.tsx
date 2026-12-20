@@ -34,7 +34,10 @@ export function UserSessions({
           key={item.id}
         >
           <div className="min-w-0 flex-1 basis-60 space-y-1 wrap-anywhere">
-            <p>{item.userAgent || 'Неизвестное устройство'}</p>
+            <p>
+              {item.current && 'Текущий сеанс · '}
+              {item.userAgent || 'Неизвестное устройство'}
+            </p>
             <p className="text-muted-foreground">
               {item.ipAddress || 'Адрес неизвестен'} · Последняя активность{' '}
               {new Date(item.lastSeenAt).toLocaleString('ru-RU')}
@@ -63,13 +66,17 @@ export function UserSessions({
           busy={revoke.isPending}
           error={revoke.error?.message}
           onDismiss={() => setSelected(undefined)}
-          onConfirm={() =>
-            revoke.mutate(selected, {
-              onSuccess: () => {
-                setSelected(undefined);
-                onRevoked();
+          allowNote
+          onConfirm={(reason) =>
+            revoke.mutate(
+              { sessionId: selected, reason },
+              {
+                onSuccess: () => {
+                  setSelected(undefined);
+                  onRevoked();
+                },
               },
-            })
+            )
           }
         >
           Сотруднику потребуется заново войти на этом устройстве.

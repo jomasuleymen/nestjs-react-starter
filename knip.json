@@ -3,15 +3,15 @@
   "workspaces": {
     ".": {},
     "apps/api": {
+      "prisma": { "config": "prisma.generate.config.ts" },
       "entry": ["src/{main,background,generate-openapi}.ts", "seed.ts", "prisma*.config.ts"],
-      "project": ["src/**/*.ts", "*.ts", "!src/generated/**"]
+      "project": ["src/**/*.ts", "*.ts", "prisma/**/*.prisma", "!src/generated/**"]
     },
     "apps/web": {
       "entry": ["src/main.tsx", "src/routes/**/*.{ts,tsx}", "oxlint/*.mjs"],
-      "project": ["src/**/*.{ts,tsx}", "*.config.ts", "!src/routeTree.gen.ts"]
+      "project": ["src/**/*.{ts,tsx,css}", "*.config.ts", "!src/routeTree.gen.ts"]
     },
     "packages/api-client": {
-      "entry": ["src/index.ts", "openapi-ts.config.ts"],
       "project": ["src/**/*.ts", "*.ts", "!src/generated/**"]
     }
   }

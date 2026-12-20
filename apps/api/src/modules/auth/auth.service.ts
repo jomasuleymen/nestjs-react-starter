@@ -26,7 +26,6 @@ export class AuthService {
         id: true,
         login: true,
         passwordHash: true,
-
         status: true,
       },
     });
@@ -63,7 +62,7 @@ export class AuthService {
         entityType: 'User',
         entityId: id,
       });
-      return { id, login, sessionId: session.id, ...(await resolveAccess(tx, id, now)) };
+      return { id, login, ...session, ...(await resolveAccess(tx, id, now)) };
     });
     const [accessToken, refreshToken] = await Promise.all([
       this.authTokenService.signAccessToken(authUser, authUser.sessionId),

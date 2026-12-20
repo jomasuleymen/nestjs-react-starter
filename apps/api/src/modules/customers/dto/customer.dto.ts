@@ -70,6 +70,7 @@ export const changeStatusSchema = z
       .max(50)
       .refine((ids) => new Set(ids).size === ids.length, 'Клиенты не должны повторяться'),
     status: z.enum(statuses),
+    reason: z.string().trim().min(1).max(500).optional(),
   })
   .meta({ id: 'ChangeCustomerStatusDto' });
 

@@ -1,3 +1,4 @@
+import StringUtils from '@common/utils/string.utils';
 import { fieldError } from '@common/http/validation';
 import type { RequestUser } from '@common/request-context';
 import type { Prisma, TokenPurpose, UserStatus } from '@generated/prisma/client';
@@ -58,7 +59,7 @@ export class UsersService {
 
   async list({ q, order, sort, page, size, status, roleId }: UserSearchDto) {
     const now = new Date();
-    const match = { contains: q, mode: 'insensitive' as const };
+    const match = { contains: q && StringUtils.escapeLike(q), mode: 'insensitive' as const };
     const where: Prisma.UserWhereInput = {
       status,
       roles: roleId ? { some: { roleId, ...membership(now) } } : undefined,
@@ -201,10 +202,10 @@ export class UsersService {
     });
   }
 
-  revoke(actor: RequestUser, id: string, sessionId: string) {
+  revoke(actor: RequestUser, id: string, sessionId: string, reason?: string) {
     return serializable(this.db, async (tx) => {
       await requireAdmin(tx, actor);
-      await this.sessions.revoke(tx, sessionId, id, actor.id);
+      await this.sessions.revoke(tx, sessionId, id, actor.id, { reason });
     });
   }
 

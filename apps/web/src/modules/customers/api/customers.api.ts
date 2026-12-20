@@ -1,4 +1,5 @@
 import {
+  type ChangeCustomerStatusDto,
   customersAssign,
   customersAssignees,
   customersChangeStatus,
@@ -11,7 +12,7 @@ import {
 } from '@starter/api-client';
 
 import { apiClient, ApiError, normalizeApiError, type Access } from '@api/http';
-import type { CustomerInput, CustomerSearch, CustomerStatus } from '../model/customers.types';
+import type { CustomerInput, CustomerSearch } from '../model/customers.types';
 
 function createService(access: Access) {
   const options = { client: apiClient, throwOnError: true } as const;
@@ -68,8 +69,8 @@ function createService(access: Access) {
         return { data: response.status === 204 ? undefined : response.data || undefined };
       });
     },
-    changeStatus: (ids: string[], status: CustomerStatus) =>
-      request(() => customersChangeStatus({ ...options, body: { ids, status } })),
+    changeStatus: (body: ChangeCustomerStatusDto) =>
+      request(() => customersChangeStatus({ ...options, body })),
     assign: (id: string, assigneeId: string) =>
       request(() => customersAssign({ ...options, path: { id }, body: { assigneeId } })),
     remove: (id: string) => request(() => customersRemove({ ...options, path: { id } })),

@@ -1,3 +1,4 @@
+import StringUtils from '@common/utils/string.utils';
 import { recheckActor } from '@modules/access/policy';
 import type { AuditSearchDto, AuditPageDto } from './dto/audit.dto';
 import { RequestContextService, type RequestUser } from '@common/request-context';
@@ -68,7 +69,9 @@ export class AuditService {
       entityType,
       entityId,
       actorId,
-      action: action ? { contains: action, mode: 'insensitive' } : undefined,
+      action: action
+        ? { contains: StringUtils.escapeLike(action), mode: 'insensitive' }
+        : undefined,
       createdAt: { gte: createdFrom, lt: createdBefore },
     };
     return this.db.$transaction(

@@ -27,6 +27,12 @@ export const userProfileSchema = z
   .meta({ id: 'UserProfileDto' });
 export type UserProfileDto = z.infer<typeof userProfileSchema>;
 
+export const revokeSessionSchema = z
+  .strictObject({ reason: z.string().trim().min(1).max(500).optional() })
+  .default({})
+  .meta({ id: 'RevokeSessionDto' });
+export type RevokeSessionDto = z.infer<typeof revokeSessionSchema>;
+
 export const userStatusSchema = z
   .strictObject({
     status: z.enum(UserStatus),

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { useBoolean } from 'usehooks-ts';
 import { useForm } from 'react-hook-form';
 
+import { isApiError } from '@api/http';
 import { ConfirmDialog } from '@shared/components/ConfirmDialog';
 import { useApiFormErrors } from '@shared/forms/useApiFormErrors';
 import { Dialog } from '@shared/ui/dialog';
@@ -86,6 +87,12 @@ export default function CustomerEditorDialog({
         busy={save.isPending}
         onSubmit={(input) =>
           save.mutate(input, {
+            onError: (error) => {
+              if (isApiError(error) && (error.status === 403 || error.status === 404)) {
+                onDismiss();
+                toast.error('Клиент больше недоступен');
+              }
+            },
             onSuccess: (saved) => {
               if (!service.access.isCurrent()) return;
               toast.success(customer ? 'Изменения сохранены' : 'Клиент добавлен');

@@ -257,4 +257,9 @@ preserved an active admin. A repeated upload confirmation returned the same
 file, and cleanup retained audit categories without a configured lifetime.
 Headless Chrome rendered the production bundle with live API data, including the
 personal fallback, forbidden admin route and narrow customer and audit views.
-These smoke checks do not cover a production upgrade or recovery drill.
+The browser checks exercised employee creation and permission preview. Synthetic
+keyboard events moved calendar focus and closed the picker with Escape.
+Selecting one day, clearing the filter and navigating back preserved the
+expected URL state. Both password formats were exercised against simultaneous
+blocking and reset. These smoke checks do not cover a production upgrade or
+recovery drill.

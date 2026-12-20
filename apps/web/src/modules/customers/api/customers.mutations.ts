@@ -1,9 +1,10 @@
+import type { ChangeCustomerStatusDto } from '@starter/api-client';
 import { hashKey, mutationOptions, type QueryClient } from '@tanstack/react-query';
 
 import { isApiError } from '@api/http';
-import type { Customer, CustomerInput, CustomerStatus } from '../model/customers.types';
+import type { Customer, CustomerInput } from '../model/customers.types';
 import type { CustomerService } from './customers.api';
-import { customerKeys, customerQueries } from './customers.queries';
+import { clearCustomerReferences, customerKeys, customerQueries } from './customers.queries';
 
 type CustomerAction = 'save' | 'status' | 'assign' | 'remove';
 
@@ -54,10 +55,7 @@ function writeOptions(scope: string, action: CustomerAction) {
 
 function evictCustomer(client: QueryClient, service: CustomerService, id: string) {
   client.removeQueries({ queryKey: customerQueries.detail(service, id).queryKey, exact: true });
-  client.removeQueries({ queryKey: customerKeys.timeline(service.scope, id) });
-  // Do not show an inaccessible row from a previous list while navigation refetches.
-  client.removeQueries({ queryKey: customerKeys.lists(service.scope), type: 'inactive' });
-  client.removeQueries({ queryKey: customerKeys.assignees(service.scope), type: 'inactive' });
+  clearCustomerReferences(client, service.scope, id);
 }
 
 export const customerMutations = {
@@ -72,8 +70,7 @@ export const customerMutations = {
   changeStatus: (service: CustomerService) =>
     mutationOptions({
       ...writeOptions(service.scope, 'status'),
-      mutationFn: ({ ids, status }: { ids: string[]; status: CustomerStatus }) =>
-        service.changeStatus(ids, status),
+      mutationFn: (body: ChangeCustomerStatusDto) => service.changeStatus(body),
       onSuccess: (customers, _variables, _result, { client }) =>
         updateDetails(client, service, customers),
     }),

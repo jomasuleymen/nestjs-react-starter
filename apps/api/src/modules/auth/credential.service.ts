@@ -40,8 +40,10 @@ export class CredentialService {
       createdAt.getTime() + 1000 * (activation ? config.activationSeconds : config.resetSeconds),
     );
     const data = { createdBy: actorId, tokenHash: digest(purpose, token), createdAt, expiresAt };
+    const where = { userId_purpose: { userId, purpose } };
+    const previous = await tx.userToken.findUnique({ where, select: { id: true } });
     await tx.userToken.upsert({
-      where: { userId_purpose: { userId, purpose } },
+      where,
       create: { userId, purpose, ...data },
       update: data,
       select: { id: true },
@@ -52,7 +54,7 @@ export class CredentialService {
       actorId,
       entityType: 'User',
       entityId: userId,
-      metadata: { purpose, expiresAt: expiresAt.toISOString() },
+      metadata: { purpose, replaced: !!previous, expiresAt: expiresAt.toISOString() },
     });
     return config.webOrigin + (activation ? '/activate' : '/reset-password') + '#token=' + token;
   }

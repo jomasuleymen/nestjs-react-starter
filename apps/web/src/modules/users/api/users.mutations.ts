@@ -54,8 +54,8 @@ export const userMutations = {
   revoke: (key: string, id: string) =>
     mutationOptions({
       mutationKey: writeKey(key, id, 'revoke'),
-      mutationFn: async (sessionId: string) => {
-        await usersRevokeSession({ ...options, path: { id, sessionId } });
+      mutationFn: async ({ sessionId, reason }: { sessionId: string; reason?: string }) => {
+        await usersRevokeSession({ ...options, path: { id, sessionId }, body: { reason } });
       },
       meta: { invalidates: [userKeys.detail(key, id)] },
     }),

@@ -78,8 +78,8 @@ provisioning, and limits. No database migrations were run by the agent.
 
 ```bash
 pnpm dev
-BACKGROUND_ROLE=worker BACKGROUND_JOBS=files pnpm dev:background
-BACKGROUND_ROLE=scheduler BACKGROUND_JOBS=files pnpm dev:background
+BACKGROUND_ROLE=worker BACKGROUND_JOBS=files,maintenance pnpm dev:background
+BACKGROUND_ROLE=scheduler BACKGROUND_JOBS=files,maintenance pnpm dev:background
 ```
 
 Run these commands from the monorepo root. An empty or missing `BACKGROUND_JOBS`

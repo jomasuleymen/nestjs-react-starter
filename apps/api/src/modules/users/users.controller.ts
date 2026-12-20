@@ -20,6 +20,8 @@ import { ApiTags } from '@nestjs/swagger';
 import type { z } from 'zod';
 import {
   CreatedUserDto,
+  revokeSessionSchema,
+  type RevokeSessionDto,
   UserDto,
   UserLinkDto,
   UserPageDto,
@@ -113,8 +115,9 @@ export class UsersController {
     @CurrentUser() actor: AuthenticatedUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Body({ schema: revokeSessionSchema }) input: RevokeSessionDto,
   ): Promise<void> {
-    return this.users.revoke(actor, id, sessionId);
+    return this.users.revoke(actor, id, sessionId, input.reason);
   }
 
   @Get(':id/history')

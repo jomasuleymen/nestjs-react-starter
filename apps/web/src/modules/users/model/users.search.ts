@@ -13,7 +13,7 @@ export const userSearch = z.object({
   q: z.string().trim().max(100).catch(userDefaults.q),
   sort: z.enum(['createdAt', 'login', 'name']).catch(userDefaults.sort),
   order: z.enum(['asc', 'desc']).catch(userDefaults.order),
-  page: z.int().positive().catch(userDefaults.page),
+  page: z.int().positive().max(1_000_000).catch(userDefaults.page),
   size: z.literal([10, 20, 50]).catch(userDefaults.size),
   roleId: z.uuid().optional().catch(undefined),
   status: z.enum(UserStatus).optional().catch(undefined),

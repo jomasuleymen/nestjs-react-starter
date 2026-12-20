@@ -1,5 +1,6 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, type QueryClient } from '@tanstack/react-query';
 
+import { isApiError } from '@api/http';
 import type { CustomerSearch } from '../model/customers.types';
 import type { CustomerService } from './customers.api';
 
@@ -24,6 +25,12 @@ export const customerKeys = {
   detail: (scope: string, id: string) => [...details(scope), id] as const,
 };
 
+export function clearCustomerReferences(client: QueryClient, scope: string, id: string) {
+  client.removeQueries({ queryKey: customerKeys.timeline(scope, id) });
+  client.removeQueries({ queryKey: customerKeys.lists(scope), type: 'inactive' });
+  client.removeQueries({ queryKey: customerKeys.assignees(scope), type: 'inactive' });
+}
+
 export const customerQueries = {
   list: (service: CustomerService, search: CustomerSearch) =>
     queryOptions({
@@ -47,6 +54,14 @@ export const customerQueries = {
   detail: (service: CustomerService, id: string) =>
     queryOptions({
       queryKey: customerKeys.detail(service.scope, id),
-      queryFn: ({ signal }) => service.get(id, signal),
+      queryFn: async ({ signal, client }) => {
+        try {
+          return await service.get(id, signal);
+        } catch (error) {
+          if (isApiError(error) && (error.status === 403 || error.status === 404))
+            clearCustomerReferences(client, service.scope, id);
+          throw error;
+        }
+      },
     }),
 };

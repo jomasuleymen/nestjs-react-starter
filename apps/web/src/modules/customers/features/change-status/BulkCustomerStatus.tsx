@@ -92,9 +92,10 @@ export function BulkCustomerStatus({
           onDismiss={dismiss}
           busy={mutation.isPending}
           error={mutation.error ? normalizeApiError(mutation.error).message : undefined}
-          onConfirm={() =>
+          allowNote
+          onConfirm={(reason) =>
             mutation.mutate(
-              { ids, status },
+              { ids, status, reason },
               {
                 onSuccess: () => {
                   if (!service.access.isCurrent()) return;

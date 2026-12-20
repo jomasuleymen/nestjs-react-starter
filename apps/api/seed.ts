@@ -50,14 +50,17 @@ async function seed() {
             permissions: {
               create: {
                 permission: {
-                  create: {
-                    key: 'manager-defaults',
-                    name: 'Базовые права менеджера',
-                    actions: {
-                      create: Object.entries(MANAGER_GRANTS).map(([actionKey, grantLevel]) => ({
-                        actionKey,
-                        grantLevel,
-                      })),
+                  connectOrCreate: {
+                    where: { key: 'manager-defaults' },
+                    create: {
+                      key: 'manager-defaults',
+                      name: 'Базовые права менеджера',
+                      actions: {
+                        create: Object.entries(MANAGER_GRANTS).map(([actionKey, grantLevel]) => ({
+                          actionKey,
+                          grantLevel,
+                        })),
+                      },
                     },
                   },
                 },
@@ -75,7 +78,6 @@ async function seed() {
               firstName: env.SEED_ADMIN_FIRST_NAME,
               lastName: env.SEED_ADMIN_LAST_NAME,
               passwordHash,
-
               status: 'ACTIVE',
               activatedAt: now,
               passwordChangedAt: now,

@@ -101,6 +101,15 @@ export async function resolveAccess(
   return evaluate(await loadPolicy(db, userId, now), now);
 }
 
+export function activeSession(userId: string, idleSeconds: number, now: Date) {
+  return {
+    userId,
+    user: { status: 'ACTIVE' },
+    expiresAt: { gt: now },
+    lastSeenAt: { gt: new Date(now.getTime() - idleSeconds * 1000) },
+  } satisfies Prisma.SessionWhereInput;
+}
+
 export async function recheckActor(
   db: Prisma.TransactionClient,
   actor: RequestUser,
@@ -109,9 +118,7 @@ export async function recheckActor(
   const session = await db.session.findFirst({
     where: {
       id: actor.sessionId,
-      userId: actor.id,
-      expiresAt: { gt: now },
-      user: { status: 'ACTIVE' },
+      ...activeSession(actor.id, actor.idleSeconds, now),
     },
     select: { id: true },
   });
