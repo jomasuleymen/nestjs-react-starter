@@ -16,6 +16,7 @@ import { canKeepQueryData } from '@api/http';
 import { History } from '@shared/components/History';
 import { QueryFeedback } from '@shared/components/QueryFeedback';
 import { Button } from '@shared/ui/button';
+import { IconButton } from '@shared/ui/icon-button';
 import { customerQueries } from '../api/customers.queries';
 import type { CustomerService } from '../api/customers.api';
 import { CustomerAvatar } from '../components/CustomerAvatar';
@@ -73,15 +74,14 @@ export function CustomerDetailsPage({ id, service, search, onReturn }: CustomerD
                 </Button>
               )}
               {canDelete && (
-                <Button
+                <IconButton
                   variant="outline"
-                  size="icon"
                   className="text-destructive"
-                  aria-label="Удалить клиента"
+                  label="Удалить клиента"
                   onClick={() => setDialog('remove')}
                 >
                   <Trash2 />
-                </Button>
+                </IconButton>
               )}
             </div>
           </header>

@@ -4,7 +4,6 @@ export {
   isApiError,
   isTemporaryFailure,
   normalizeApiError,
-  type ApiErrorKind,
 } from './api.error';
 export { apiClient, sessionClient, setProfileHandler, setUnauthorizedHandler } from './http.client';
 export { tokenStorage } from './token.storage';

@@ -1,6 +1,6 @@
 import type { FileResponseDto, DownloadUrlResponseDto } from '@starter/api-client';
 
-export type FileUploadPhase = 'completing' | 'hashing' | 'requesting' | 'uploading';
+type FileUploadPhase = 'completing' | 'hashing' | 'requesting' | 'uploading';
 
 export interface FileUploadProgress {
   percent: number;

@@ -9,7 +9,7 @@ import {
 import { Pencil } from 'lucide-react';
 
 import type { Access } from '@api/http';
-import { Button } from '@shared/ui/button';
+import { IconButton } from '@shared/ui/icon-button';
 
 import { formatDate } from '../lib/date.utils';
 import type { Customer } from '../model/customers.types';
@@ -24,7 +24,7 @@ export const columnWidths: Record<string, string> = {
   edit: 'w-13 @xl/list:w-16',
 };
 
-export const sortLabels = { name: 'Клиент', company: 'Компания', createdAt: 'Добавлен' };
+const sortLabels = { name: 'Клиент', company: 'Компания', createdAt: 'Добавлен' };
 
 export const customerTableFeatures = tableFeatures({
   rowPaginationFeature,
@@ -144,15 +144,14 @@ export function customerColumns(
       header: () => <span className="sr-only">Действия</span>,
       cell: ({ row }) =>
         access.can('customers.update', row.original.assigneeId) && (
-          <Button
-            size="icon"
+          <IconButton
             variant="ghost"
             className="text-muted-foreground"
-            aria-label={'Изменить ' + row.original.name}
+            label={'Изменить ' + row.original.name}
             onClick={() => onEdit(row.original)}
           >
             <Pencil />
-          </Button>
+          </IconButton>
         ),
     },
   ];

@@ -2,14 +2,7 @@ import { noop } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { customerKeys } from '@modules/customers';
 import { EmployeeAccess } from '@modules/access';
-import {
-  tabSearch,
-  userSearch,
-  userKeys,
-  userQueries,
-  UserHistory,
-  UserSessions,
-} from '@modules/users';
+import { tabSearch, userSearch, userKeys, userQueries } from '@modules/users';
 import { UserDetailsPage } from '@modules/users/pages/UserDetailsPage';
 
 export const Route = createFileRoute('/_protected/admin/users/$userId')({
@@ -34,6 +27,7 @@ function UserDetailsRoute() {
       access={access}
       search={userSearch.parse(search)}
       tab={tab}
+      onRevoked={auth.revalidateAfterChange}
       onChanged={() => {
         auth.revalidateAfterChange();
         // Customer rows and assignment options contain employee names and availability.
@@ -48,10 +42,6 @@ function UserDetailsRoute() {
           onChanged={auth.revalidateAfterChange}
         />
       )}
-      {tab === 'sessions' && (
-        <UserSessions scope={access.key} id={userId} onRevoked={auth.revalidateAfterChange} />
-      )}
-      {tab === 'history' && <UserHistory scope={access.key} id={userId} />}
     </UserDetailsPage>
   );
 }

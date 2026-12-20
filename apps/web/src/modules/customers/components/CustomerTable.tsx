@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { cn } from '@shared/lib/css.utils';
-import { Button } from '@shared/ui/button';
+import { IconButton } from '@shared/ui/icon-button';
 
 import type { CustomerService } from '../api/customers.api';
 import { BulkCustomerStatus } from '../features/change-status/BulkCustomerStatus';
@@ -190,15 +190,14 @@ function CompactSort({ sort, order, pending, onSearch }: CompactSortProps) {
           </option>
         ))}
       </select>
-      <Button
-        size="icon"
+      <IconButton
         variant="ghost"
-        aria-label={order === 'asc' ? 'Сортировать по убыванию' : 'Сортировать по возрастанию'}
+        label={order === 'asc' ? 'Сортировать по убыванию' : 'Сортировать по возрастанию'}
         aria-disabled={pending}
         onClick={() => !pending && onSearch({ order: order === 'asc' ? 'desc' : 'asc' })}
       >
         {order === 'asc' ? <ArrowUp /> : <ArrowDown />}
-      </Button>
+      </IconButton>
     </div>
   );
 }

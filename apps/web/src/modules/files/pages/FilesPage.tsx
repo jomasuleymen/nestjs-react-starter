@@ -7,6 +7,7 @@ import { PageSizeSelect } from '@shared/components/Pagination';
 import { PageLayout } from '@shared/components/PageLayout';
 import { usePageBounds } from '@shared/hooks/usePageBounds';
 import { Button } from '@shared/ui/button';
+import { IconButton } from '@shared/ui/icon-button';
 
 import { fileQueries } from '../api/files.queries';
 import { FileActions } from '../features/FileActions';
@@ -106,29 +107,27 @@ function ReadyFiles({
                 compact
                 onChange={(size) => onSearch({ page: 1, size })}
               />
-              <Button
+              <IconButton
                 variant="outline"
-                size="icon"
-                aria-label="Предыдущая страница"
+                label="Предыдущая страница"
                 aria-disabled={isPlaceholderData || page <= 1}
                 onClick={() => !isPlaceholderData && page > 1 && onSearch({ page: page - 1, size })}
               >
                 <ChevronLeft />
-              </Button>
+              </IconButton>
               <span className="tabular-nums">
                 {page} / {lastPage}
               </span>
-              <Button
+              <IconButton
                 variant="outline"
-                size="icon"
-                aria-label="Следующая страница"
+                label="Следующая страница"
                 aria-disabled={isPlaceholderData || page >= lastPage}
                 onClick={() =>
                   !isPlaceholderData && page < lastPage && onSearch({ page: page + 1, size })
                 }
               >
                 <ChevronRight />
-              </Button>
+              </IconButton>
             </div>
           </footer>
         </>

@@ -2,7 +2,7 @@ import { Dialog as Base } from '@base-ui/react/dialog';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@shared/lib/css.utils';
-import { Button } from './button';
+import { IconButton } from './icon-button';
 
 interface DialogProps {
   title: string;
@@ -54,10 +54,9 @@ export function Dialog({
             <Base.Close
               disabled={busy}
               render={
-                <Button
-                  size="icon"
+                <IconButton
                   variant="ghost"
-                  aria-label="Закрыть"
+                  label="Закрыть"
                   className="-my-1.5 -mr-1.5 text-muted-foreground"
                 />
               }

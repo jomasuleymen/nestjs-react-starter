@@ -9,6 +9,8 @@ import { QueryFeedback } from '@shared/components/QueryFeedback';
 import { Button } from '@shared/ui/button';
 
 import { userQueries } from '../api/users.queries';
+import { UserSessions } from '../features/UserSessions';
+import { UserHistory } from '../features/UserHistory';
 import { UserForm } from '../features/UserForm';
 import { AccountActions } from '../features/AccountActions';
 import { statusLabels, tabs, type UserSearch } from '../model/users.search';
@@ -19,6 +21,7 @@ interface UserDetailsPageProps {
   tab: keyof typeof tabs;
   search: UserSearch;
   children: ReactNode;
+  onRevoked: () => void;
   onChanged: () => void;
 }
 
@@ -29,6 +32,7 @@ export function UserDetailsPage({
   tab,
   children,
   onChanged,
+  onRevoked,
 }: UserDetailsPageProps) {
   const [editing, setEditing] = useState(false);
   const query = useQuery(userQueries.detail(access.key, id));
@@ -110,6 +114,10 @@ export function UserDetailsPage({
                 />
               )}
             </section>
+          ) : tab === 'sessions' ? (
+            <UserSessions scope={access.key} id={id} onRevoked={onRevoked} />
+          ) : tab === 'history' ? (
+            <UserHistory scope={access.key} id={id} />
           ) : (
             children
           )}

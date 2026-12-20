@@ -11,7 +11,7 @@ import {
 const validationError = (message: string): ApiError =>
   new ApiError(message, { kind: 'validation' });
 
-export const resolveFileContentType = (file: File, contentType?: string): string => {
+const resolveFileContentType = (file: File, contentType?: string): string => {
   const explicitContentType = contentType?.trim();
   if (explicitContentType) {
     return explicitContentType.toLowerCase();

@@ -2,7 +2,7 @@ import type { ReactTable } from '@tanstack/react-table';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { PageSizeSelect } from '@shared/components/Pagination';
-import { Button } from '@shared/ui/button';
+import { IconButton } from '@shared/ui/icon-button';
 
 import type { ChangeSearch, Customer } from '../model/customers.types';
 import type { customerTableFeatures } from './customers.columns';
@@ -38,29 +38,27 @@ export function CustomerPagination({ pending, table, onSearch }: CustomerPaginat
           />
         </label>
         <div className="flex items-center gap-1">
-          <Button
-            size="icon"
+          <IconButton
             variant="ghost"
-            aria-label="Предыдущая страница"
+            label="Предыдущая страница"
             aria-disabled={previousDisabled}
             className="border"
             onClick={() => !previousDisabled && onSearch({ page: page - 1 })}
           >
             <ChevronLeft />
-          </Button>
+          </IconButton>
           <span className="tabular-nums">
             {page} / {table.getPageCount()}
           </span>
-          <Button
-            size="icon"
+          <IconButton
             variant="ghost"
-            aria-label="Следующая страница"
+            label="Следующая страница"
             aria-disabled={nextDisabled}
             className="border"
             onClick={() => !nextDisabled && onSearch({ page: page + 1 })}
           >
             <ChevronRight />
-          </Button>
+          </IconButton>
         </div>
       </div>
     </footer>

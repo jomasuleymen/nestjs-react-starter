@@ -34,7 +34,7 @@ export type AuthState =
       profileError?: string;
     };
 
-export type SessionInvalidationReason = 'expired' | 'external' | 'logout';
+type SessionInvalidationReason = 'expired' | 'external' | 'logout';
 
 const store = createStore<AuthState>()(() => ({
   status: 'bootstrapping',

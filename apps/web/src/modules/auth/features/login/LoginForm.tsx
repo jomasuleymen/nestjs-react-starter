@@ -7,6 +7,7 @@ import { isApiError } from '@api/http';
 import { applyApiFormErrors } from '@shared/forms/useApiFormErrors';
 import { FormField } from '@shared/forms/FormField';
 import { Button } from '@shared/ui/button';
+import { IconButton } from '@shared/ui/icon-button';
 import { Input } from '@shared/ui/input';
 
 import { authSession } from '../../model/auth.store';
@@ -79,16 +80,15 @@ export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
               minLength={password.minLength}
               maxLength={password.maxLength}
             />
-            <Button
+            <IconButton
               type="button"
               variant="ghost"
-              size="icon"
               className="absolute top-1/2 right-1 -translate-y-1/2 text-muted-foreground"
-              aria-label={visible ? 'Скрыть пароль' : 'Показать пароль'}
+              label={visible ? 'Скрыть пароль' : 'Показать пароль'}
               onClick={togglePassword}
             >
               {visible ? <EyeOff /> : <Eye />}
-            </Button>
+            </IconButton>
           </div>
         )}
       </FormField>

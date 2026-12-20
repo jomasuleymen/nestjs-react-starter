@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { normalizeApiError } from '@api/http';
 import { ConfirmDialog } from '@shared/components/ConfirmDialog';
 import { Button } from '@shared/ui/button';
+import { IconButton } from '@shared/ui/icon-button';
 
 import { customerMutations } from '../../api/customers.mutations';
 import type { CustomerService } from '../../api/customers.api';
@@ -75,15 +76,9 @@ export function BulkCustomerStatus({
         </Button>
       ))}
       {clear && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="ml-auto"
-          aria-label="Снять выделение"
-          onClick={clear}
-        >
+        <IconButton variant="ghost" className="ml-auto" label="Снять выделение" onClick={clear}>
           <X />
-        </Button>
+        </IconButton>
       )}
       {status && statuses.includes(status) && (
         <ConfirmDialog

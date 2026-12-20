@@ -7,7 +7,7 @@ import { authSession, roleLabels, useCurrentAccess, useProfileError } from '@mod
 import { Brand } from '@shared/components/Brand';
 import { cn } from '@shared/lib/css.utils';
 import { ColorSchemeSwitch } from '@shared/theme/ColorSchemeSwitch';
-import { Button } from '@shared/ui/button';
+import { IconButton } from '@shared/ui/icon-button';
 import { Sidebar } from '@shared/ui/sidebar';
 import { SidebarContext } from '@shared/ui/sidebar.context';
 import { Tooltip } from '@shared/ui/tooltip';
@@ -17,27 +17,25 @@ function Toolbar({ title }: { title?: string }) {
   const sidebar = use(SidebarContext);
   return (
     <header className="flex min-h-15 items-center gap-1 border-b bg-card px-3 sm:gap-3 sm:px-6">
-      <Button
+      <IconButton
         variant="ghost"
-        size="icon"
-        aria-label={sidebar?.collapsed ? 'Развернуть меню' : 'Свернуть меню'}
+        label={sidebar?.collapsed ? 'Развернуть меню' : 'Свернуть меню'}
         aria-expanded={!sidebar?.collapsed}
         className="hidden lg:inline-flex"
         onClick={sidebar?.toggle}
       >
         <PanelLeft className="size-5" />
-      </Button>
-      <Button
+      </IconButton>
+      <IconButton
         variant="ghost"
-        size="icon"
-        aria-label="Открыть меню"
+        label="Открыть меню"
         aria-expanded={sidebar?.open}
         aria-haspopup="dialog"
         className="lg:hidden"
         onClick={sidebar?.toggle}
       >
         <Menu className="size-5" />
-      </Button>
+      </IconButton>
       <nav aria-label="Путь" className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
         <Link
           to="/"
@@ -175,14 +173,9 @@ export function ApplicationLayout() {
                     </div>
                   )}
                 </Link>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Выйти"
-                  onClick={() => void authSession.logout()}
-                >
+                <IconButton variant="ghost" label="Выйти" onClick={() => void authSession.logout()}>
                   <LogOut />
-                </Button>
+                </IconButton>
               </div>
             </div>
           </>

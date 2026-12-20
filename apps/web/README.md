@@ -73,18 +73,19 @@ Axios config and bodies. Use `ApiError.toJSON()` for diagnostic fields.
   in `src/routes/_protected/-access.ts` and use `guardPage('/path')` in the
   route. The API remains responsible for authorization. Show working interfaces
   only. Reuse the implementation directly from the repository.
-- Import `FileUploadList` from `@modules/files` to reuse the uploader on
-  `/files`. Pass the current `access` snapshot. Each list runs up to three
-  uploads concurrently. The upload service in `api/upload.service.ts`
+- Import `FileUploadList` from `@modules/files` to embed the lazy uploader in
+  another route. Render it inside Suspense with the current `access` snapshot.
+  The Files page imports it directly inside its split route. Each list runs up
+  to three uploads concurrently. The upload service in `api/upload.service.ts`
   coordinates the signed PUT and confirmation. Leaving the page cancels pending
   work. A lost confirmation response can mean the server already committed the
   file. Use **Повторить подтверждение** to confirm the same ID without another
   PUT. Recovery lasts for the current visit. The transfer aborts after one
   minute without progress. Cancelling a download stops preparation of the signed
   link until the browser takes over. Completed files appear in a separate
-  paginated list for their owner. For custom controls, use
-  `useMutation(fileMutations.upload(access))` with a file and an optional abort
-  signal.
+  paginated list for their owner. For custom controls inside the Files module,
+  use `useMutation(fileMutations.upload(access))` with a file and an optional
+  abort signal.
 - `src/modules/auth` contains the login form and session state.
 - `src/shared/api/http` (alias `@api/http`) owns the two SDK clients. Use
   `apiClient` for authenticated operations. Login, logout and refresh use
@@ -236,7 +237,7 @@ domain and pass dependencies explicitly. Files needs no session service.
 | Screen       | `useQuery(customerQueries.list(service, search))`                           |
 | Detail cache | `queryClient.getQueryData(customerQueries.detail(service, id).queryKey)`    |
 | Editor       | `useMutation(customerMutations.save(service, id))`                          |
-| Upload       | `useMutation(fileMutations.upload)`                                         |
+| Upload       | `useMutation(fileMutations.upload(access))`                                 |
 
 - Add a domain without editing [QueryClient](src/app/query.client.ts). Use the
   options' `.queryKey` for typed cache reads and writes. Use a fresh scope per
@@ -247,6 +248,18 @@ domain and pass dependencies explicitly. Files needs no session service.
   notifications, navigation and dialog dismissal at the call site.
 - Use `useApiFormErrors(save.error, setError, ['name', 'email'])` in forms
   backed by React Hook Form. List editable field paths in focus order.
+
+## Initial JavaScript
+
+Keep route validation and query options lightweight. Import tab content in the
+split page that renders it. Use `IconButton` with a required `label` for an
+icon-only action. It supplies the accessible name and tooltip.
+
+The Vite warning threshold is 750 kB per minified chunk. The shared entry is
+about 704 kB (191 kB Brotli). To compare builds, run `pnpm generate` followed by
+`pnpm --filter @starter/web exec vite build --manifest`. Follow static imports
+from the HTML entry and the active route in `dist/.vite/manifest.json`. Count
+each JS file once and compare its size and compressed size.
 
 ## Generated code and checks
 

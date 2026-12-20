@@ -1,6 +1,6 @@
 import { Moon, Sun } from 'lucide-react';
 
-import { Button } from '@shared/ui/button';
+import { IconButton } from '@shared/ui/icon-button';
 
 import { useColorScheme } from './useColorScheme';
 
@@ -10,14 +10,13 @@ export const ColorSchemeSwitch = () => {
   const label = isDark ? 'Включить светлую тему' : 'Включить тёмную тему';
 
   return (
-    <Button
+    <IconButton
       variant="ghost"
-      size="icon"
-      aria-label={label}
+      label={label}
       className="rounded-full"
       onClick={() => setColorScheme(isDark ? 'light' : 'dark')}
     >
       {isDark ? <Sun /> : <Moon />}
-    </Button>
+    </IconButton>
   );
 };

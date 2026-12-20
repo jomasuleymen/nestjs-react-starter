@@ -58,6 +58,8 @@ export default defineConfig(({ command, isPreview, mode }) => {
       // Compression plugin already does actual compression.
       reportCompressedSize: false,
 
+      // The shared entry is ~704 kB minified (~191 kB Brotli). Recheck route totals before raising.
+      chunkSizeWarningLimit: 750,
       license: true,
     },
 

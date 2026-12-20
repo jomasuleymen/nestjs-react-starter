@@ -12,6 +12,7 @@ import { PageSizeSelect, Pagination } from '@shared/components/Pagination';
 import { QueryFeedback } from '@shared/components/QueryFeedback';
 import { usePageBounds } from '@shared/hooks/usePageBounds';
 import { Button } from '@shared/ui/button';
+import { IconButton } from '@shared/ui/icon-button';
 
 import { userQueries } from '../api/users.queries';
 import { UserForm } from '../features/UserForm';
@@ -111,16 +112,15 @@ export function UsersPage({ access, search, roleFilter, onSearch, onCreated }: U
               <option value="login">По логину</option>
               <option value="name">По фамилии</option>
             </select>
-            <Button
+            <IconButton
               variant="ghost"
-              size="icon"
-              aria-label={
+              label={
                 search.order === 'asc' ? 'Сортировать по убыванию' : 'Сортировать по возрастанию'
               }
               onClick={() => onSearch({ order: search.order === 'asc' ? 'desc' : 'asc' })}
             >
               {search.order === 'asc' ? <ArrowUp /> : <ArrowDown />}
-            </Button>
+            </IconButton>
           </div>
           <span className="hidden @2xl/list:inline">Роли</span>
           <span className="hidden @2xl/list:inline">Статус</span>
