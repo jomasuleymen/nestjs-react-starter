@@ -227,13 +227,13 @@ Define keys beside the options that use them. See
 [File actions](src/modules/files/api/files.mutations.ts). Group operations by
 domain and pass dependencies explicitly. Files needs no session service.
 
-| Caller       | Example                                                                  |
-| ------------ | ------------------------------------------------------------------------ |
-| Route loader | `void queryClient.prefetchQuery(customerQueries.list(service, search))`  |
-| Screen       | `useQuery(customerQueries.list(service, search))`                        |
-| Detail cache | `queryClient.getQueryData(customerQueries.detail(service, id).queryKey)` |
-| Editor       | `useMutation(customerMutations.save(service, id))`                       |
-| Upload       | `useMutation(fileMutations.upload)`                                      |
+| Caller       | Example                                                                     |
+| ------------ | --------------------------------------------------------------------------- |
+| Route loader | `void queryClient.query(customerQueries.list(service, search)).catch(noop)` |
+| Screen       | `useQuery(customerQueries.list(service, search))`                           |
+| Detail cache | `queryClient.getQueryData(customerQueries.detail(service, id).queryKey)`    |
+| Editor       | `useMutation(customerMutations.save(service, id))`                          |
+| Upload       | `useMutation(fileMutations.upload)`                                         |
 
 - Add a domain without editing [QueryClient](src/app/query.client.ts). Use the
   options' `.queryKey` for typed cache reads and writes. Use a fresh scope per

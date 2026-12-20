@@ -1,3 +1,4 @@
+import { noop } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 
 import { customerQueries } from '@modules/customers';
@@ -5,9 +6,9 @@ import { CustomerDetailsPage } from '@modules/customers/pages/CustomerDetailsPag
 
 export const Route = createFileRoute('/_protected/customers/$customerId')({
   loader: ({ context, params }) => {
-    void context.queryClient.prefetchQuery(
-      customerQueries.detail(context.customers, params.customerId),
-    );
+    void context.queryClient
+      .query(customerQueries.detail(context.customers, params.customerId))
+      .catch(noop);
   },
   component: ProfileRoute,
 });

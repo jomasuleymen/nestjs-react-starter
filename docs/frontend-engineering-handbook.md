@@ -454,14 +454,16 @@ strictly scoped, non-persisted lookup flow.
 ## Reuse the same definition
 
 ```ts
+import { noop, useQuery } from '@tanstack/react-query';
+
 const detail = documentQueries.detail(tenant, id);
 
 // In a component
 const result = useQuery(detail);
 
 // In the relevant loader, hover handler or cache operation
-await queryClient.ensureQueryData(detail);
-await queryClient.prefetchQuery(detail);
+await queryClient.query({ ...detail, staleTime: 'static' });
+void queryClient.query(detail).catch(noop);
 const cached = queryClient.getQueryData(detail.queryKey);
 ```
 
@@ -588,9 +590,10 @@ provider. Keep loaders safe to run during preloading.
 // Illustrative typed route. The matching path and context are project-defined.
 export const Route = createFileRoute('/documents/$documentId')({
   loader: ({ context, params }) =>
-    context.queryClient.ensureQueryData(
-      documentQueries.detail(context.tenant, params.documentId),
-    ),
+    context.queryClient.query({
+      ...documentQueries.detail(context.tenant, params.documentId),
+      staleTime: 'static',
+    }),
   component: DocumentScreen,
 });
 
@@ -607,9 +610,10 @@ function DocumentScreen() {
   fields in `loaderDeps`. A change in compact view mode should not reload
   identical data.
 
-- Use `ensureQueryData` when cached data is acceptable. For a freshness-critical
-  route, explicitly choose a freshness-aware fetch or revalidation policy.
-  Provide loading, error, retry and missing-resource boundaries.
+- Use `staleTime: 'static'` when cached data is acceptable. For a
+  freshness-critical route, explicitly choose a freshness-aware fetch or
+  revalidation policy. Provide loading, error, retry and missing-resource
+  boundaries.
 
 - Use replace navigation for noisy intermediate search changes. Preserve useful
   history for committed navigation. Avoid leaking private filters through URLs,
