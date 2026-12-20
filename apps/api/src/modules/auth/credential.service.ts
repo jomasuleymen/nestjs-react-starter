@@ -49,10 +49,8 @@ export class CredentialService {
       select: { id: true },
     });
     await this.audit.record(tx, {
-      category: 'SECURITY',
       action: 'credential.issued',
       actorId,
-      entityType: 'User',
       entityId: userId,
       metadata: { purpose, replaced: !!previous, expiresAt: expiresAt.toISOString() },
     });
@@ -90,10 +88,8 @@ export class CredentialService {
       const links = await tx.userToken.deleteMany({ where: { userId } });
       const sessions = await tx.session.deleteMany({ where: { userId } });
       await this.audit.record(tx, {
-        category: 'SECURITY',
         action: activation ? 'user.activated' : 'password.reset',
         actorId: userId,
-        entityType: 'User',
         entityId: userId,
         metadata: { revokedSessions: sessions.count, revokedLinks: links.count },
       });

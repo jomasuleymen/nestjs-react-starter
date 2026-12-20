@@ -117,10 +117,8 @@ export class CatalogService {
             });
       const after = toRole(row);
       await this.audit.record(tx, {
-        category: 'ADMINISTRATION',
         action: before ? 'roles.update' : 'roles.create',
         actorId: actor.id,
-        entityType: 'Role',
         entityId: row.id,
         reason,
         changes: { before, after },
@@ -160,10 +158,8 @@ export class CatalogService {
             });
       const after = toPermission(row);
       await this.audit.record(tx, {
-        category: 'ADMINISTRATION',
         action: before ? 'permissions.update' : 'permissions.create',
         actorId: actor.id,
-        entityType: 'Permission',
         entityId: row.id,
         reason,
         changes: { before, after },
@@ -185,10 +181,8 @@ export class CatalogService {
       await tx.rolePermission.deleteMany({ where: { roleId: id } });
       await tx.role.delete({ where: { id }, select: { id: true } });
       await this.audit.record(tx, {
-        category: 'ADMINISTRATION',
         action: 'roles.delete',
         actorId: actor.id,
-        entityType: 'Role',
         entityId: id,
         reason,
         changes: { before, expiredAssignments: expired.count },
@@ -205,10 +199,8 @@ export class CatalogService {
       await tx.permissionAction.deleteMany({ where: { permissionId: id } });
       await tx.permission.delete({ where: { id }, select: { id: true } });
       await this.audit.record(tx, {
-        category: 'ADMINISTRATION',
         action: 'permissions.delete',
         actorId: actor.id,
-        entityType: 'Permission',
         entityId: id,
         reason,
         changes: { before },

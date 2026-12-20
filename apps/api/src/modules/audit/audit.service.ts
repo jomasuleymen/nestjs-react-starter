@@ -1,3 +1,4 @@
+import { AUDIT_EVENTS, type AuditEventKey } from '@starter/audit-events';
 import StringUtils from '@common/utils/string.utils';
 import { recheckActor } from '@modules/access/policy';
 import type { AuditSearchDto, AuditPageDto } from './dto/audit.dto';
@@ -10,8 +11,8 @@ import type { HistoryPageDto } from './dto/history.dto';
 
 type EventData = Pick<
   Prisma.AuditLogCreateManyInput,
-  'category' | 'action' | 'actorId' | 'entityType' | 'entityId' | 'reason' | 'changes' | 'metadata'
->;
+  'actorId' | 'entityId' | 'reason' | 'changes' | 'metadata'
+> & { action: AuditEventKey };
 
 @Injectable()
 export class AuditService {
@@ -32,7 +33,12 @@ export class AuditService {
   async recordMany(tx: Prisma.TransactionClient, events: EventData[]) {
     const tracking = this.tracking();
     await tx.auditLog.createMany({
-      data: events.map((event) => ({ ...event, ...tracking, outcome: 'SUCCESS' })),
+      data: events.map((event) => ({
+        ...event,
+        ...AUDIT_EVENTS[event.action],
+        ...tracking,
+        outcome: 'SUCCESS',
+      })),
     });
   }
 
@@ -104,7 +110,6 @@ export class AuditService {
         const total = await tx.auditLog.count({ where });
         if (exporter)
           await this.record(tx, {
-            category: 'SECURITY',
             action: 'audit.export',
             actorId: exporter.id,
             metadata: { page, size, count: rows.length },

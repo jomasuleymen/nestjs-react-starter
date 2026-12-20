@@ -98,10 +98,8 @@ export class AuthSessionService {
       throw new NotFoundException();
     }
     await this.audit.record(tx, {
-      category: 'SECURITY',
       action: logout ? 'auth.logout' : 'session.revoked',
       actorId,
-      entityType: 'User',
       entityId: userId,
       reason,
       metadata: { sessionId: id },

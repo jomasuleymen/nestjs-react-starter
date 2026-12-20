@@ -11,6 +11,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { customerStatusAction } from '@starter/access';
+import type { AuditEventKey } from '@starter/audit-events';
 import {
   dbStatus,
   publicStatus,
@@ -60,8 +61,12 @@ function profile(dto: UpdateCustomerDto) {
   };
 }
 
-function event(actorId: string, entityId: string, action: string) {
-  return { actorId, entityId, action, category: 'BUSINESS', entityType: 'Customer' } as const;
+function event(
+  actorId: string,
+  entityId: string,
+  action: Extract<AuditEventKey, `customers.${string}`>,
+) {
+  return { actorId, entityId, action };
 }
 
 function notFound() {

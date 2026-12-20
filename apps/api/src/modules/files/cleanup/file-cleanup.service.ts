@@ -67,9 +67,7 @@ export class FileCleanupService {
 
       if (!file) return null;
       await this.audit.record(tx, {
-        category: 'BUSINESS',
         action: 'files.upload_expired',
-        entityType: 'File',
         entityId: fileId,
       });
       return file;
@@ -103,9 +101,7 @@ export class FileCleanupService {
       });
       if (count) {
         await this.audit.record(tx, {
-          category: 'BUSINESS',
           action: 'files.storage_deleted',
-          entityType: 'File',
           entityId: fileId,
         });
       }

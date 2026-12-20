@@ -1,4 +1,5 @@
 import { ADMIN_ROLE } from '@starter/access';
+import { AUDIT_EVENTS } from '@starter/audit-events';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { z } from 'zod';
 
@@ -91,10 +92,9 @@ async function seed() {
           await tx.userRoleAssignment.create({ data: { userId: user.id, roleId: admin.id } });
           await tx.auditLog.create({
             data: {
-              category: 'ADMINISTRATION',
+              ...AUDIT_EVENTS['user.bootstrap'],
               action: 'user.bootstrap',
               outcome: 'SUCCESS',
-              entityType: 'User',
               entityId: user.id,
               changes: { role: ADMIN_ROLE },
             },

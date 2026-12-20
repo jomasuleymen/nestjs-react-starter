@@ -183,10 +183,8 @@ export class AccessService {
         await tx.userActionOverride.deleteMany({ where: { userId, actionKey } });
       }
       await this.audit.record(tx, {
-        category: 'ADMINISTRATION',
         action: 'users.override',
         actorId: actor.id,
-        entityType: 'User',
         entityId: userId,
         reason: input.reason,
         changes: {
@@ -229,10 +227,8 @@ export class AccessService {
         });
       if (wasAdmin && !isAdmin) await ensureActiveAdmin(tx);
       await this.audit.record(tx, {
-        category: 'ADMINISTRATION',
         action: 'users.roles',
         actorId: actor.id,
-        entityType: 'User',
         entityId: userId,
         reason: input.reason,
         changes: { from: before.map(auditAssignment), to: after.map(auditAssignment) },

@@ -12,6 +12,7 @@
       "project": ["src/**/*.{ts,tsx,css}", "*.config.ts", "!src/routeTree.gen.ts"]
     },
     "packages/access": { "project": ["src/**/*.ts"] },
+    "packages/audit-events": { "project": ["src/**/*.ts"] },
     "packages/api-client": {
       "project": ["src/**/*.ts", "*.ts", "!src/generated/**"]
     }

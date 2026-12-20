@@ -57,9 +57,7 @@ export class AuthService {
       const session = await this.authSessionService.createSession(tx, id, sessionMetadata, now);
       await this.audit.record(tx, {
         actorId: id,
-        category: 'SECURITY',
         action: 'auth.login',
-        entityType: 'User',
         entityId: id,
       });
       return { id, login, ...session, ...(await resolveAccess(tx, id, now)) };

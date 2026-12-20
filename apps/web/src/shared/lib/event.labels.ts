@@ -1,3 +1,5 @@
+import type { AuditEventKey } from '@starter/audit-events';
+
 export const eventLabels = {
   'user.bootstrap': 'Создан первый администратор',
   'users.create': 'Создание сотрудника',
@@ -30,7 +32,7 @@ export const eventLabels = {
   'permissions.update': 'Изменение разрешения',
   'permissions.delete': 'Удаление разрешения',
   'audit.export': 'Экспорт журнала',
-};
+} satisfies Record<AuditEventKey, string>;
 
 export function eventLabel(action: string) {
   return Object.hasOwn(eventLabels, action)

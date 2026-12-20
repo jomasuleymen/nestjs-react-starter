@@ -108,9 +108,7 @@ export class UsersService {
         }),
       );
       await this.audit.record(tx, {
-        category: 'ADMINISTRATION',
         actorId: actor.id,
-        entityType: 'User',
         entityId: user.id,
         action: 'users.create',
         changes: { status: user.status },
@@ -134,9 +132,7 @@ export class UsersService {
         await tx.user.update({ where: { id }, data, select: profile(new Date()) }),
       );
       await this.audit.record(tx, {
-        category: 'ADMINISTRATION',
         actorId: actor.id,
-        entityType: 'User',
         entityId: id,
         action: 'users.update',
         changes: { fields },
@@ -181,9 +177,7 @@ export class UsersService {
           );
       }
       await this.audit.record(tx, {
-        category: 'ADMINISTRATION',
         actorId: actor.id,
-        entityType: 'User',
         entityId: id,
         action: 'users.status',
         changes: { from: current.status, to: status },

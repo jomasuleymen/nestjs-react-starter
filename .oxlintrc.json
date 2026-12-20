@@ -43,7 +43,11 @@
       }
     },
     {
-      "files": ["packages/access/src/**", "packages/api-client/src/**"],
+      "files": [
+        "packages/access/src/**",
+        "packages/audit-events/src/**",
+        "packages/api-client/src/**"
+      ],
       "plugins": ["typescript", "import"],
       "rules": {
         "no-restricted-imports": [

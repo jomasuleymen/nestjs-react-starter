@@ -85,10 +85,8 @@ export class FilesService {
         });
 
         await this.audit.record(tx, {
-          category: 'BUSINESS',
           action: 'files.upload_link_issued',
           actorId: input.ownerUserId,
-          entityType: 'File',
           entityId: file.id,
         });
         return file.id;
@@ -136,10 +134,8 @@ export class FilesService {
 
       if (updated) {
         await this.audit.record(tx, {
-          category: 'BUSINESS',
           action: 'files.upload_completed',
           actorId: ownerUserId,
-          entityType: 'File',
           entityId: file.id,
         });
         return this.toFileRecord(updated);
@@ -175,10 +171,8 @@ export class FilesService {
         });
         if (!ready) throw new NotFoundException('Файл не найден');
         await this.audit.record(tx, {
-          category: 'BUSINESS',
           action: 'files.download_link_issued',
           actorId: ownerUserId,
-          entityType: 'File',
           entityId: file.id,
         });
       });
@@ -216,10 +210,8 @@ export class FilesService {
       }
 
       await this.audit.record(tx, {
-        category: 'BUSINESS',
         action: 'files.delete_requested',
         actorId: ownerUserId,
-        entityType: 'File',
         entityId: current.id,
       });
       return current;
