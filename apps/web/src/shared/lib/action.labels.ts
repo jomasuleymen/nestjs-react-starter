@@ -1,22 +1,15 @@
 import type { Action } from '@api/http';
 
+import { auditActionLabels } from './labels/audit.labels';
+import { customerActionLabels } from './labels/customers.labels';
+import { fileActionLabels } from './labels/files.labels';
+import { workspaceActionLabels } from './labels/workspace.labels';
+
 export const actionLabels = {
-  'workspace.view': 'Обзор рабочего пространства',
-  'files.view': 'Просмотр файлов',
-  'files.upload': 'Загрузка файлов',
-  'files.download': 'Скачивание файлов',
-  'files.delete': 'Удаление файлов',
-  'customers.create': 'Создание клиентов',
-  'customers.view': 'Просмотр клиентов',
-  'customers.update': 'Изменение клиентов',
-  'customers.archive': 'Архивация клиентов',
-  'customers.restore': 'Возврат клиентов из архива',
-  'customers.statistics': 'Статистика клиентов',
-  'customers.assign': 'Назначение ответственных',
-  'customers.delete': 'Удаление клиентов',
-  'customers.history.view': 'История клиентов',
-  'audit.view': 'Просмотр журнала',
-  'audit.export': 'Экспорт журнала',
+  ...workspaceActionLabels,
+  ...fileActionLabels,
+  ...customerActionLabels,
+  ...auditActionLabels,
 } satisfies Record<Action, string>;
 
 export const levelLabels = {

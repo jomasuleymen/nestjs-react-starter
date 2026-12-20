@@ -212,6 +212,17 @@ customer rule matches the current assignee. The API applies these rules through
 CASL Prisma. The browser uses them to control navigation and record actions.
 Keep database reads, expiry checks, overrides and seed defaults in the API.
 
+Define application actions in a domain file such as
+[files.actions.ts](../packages/access/src/files.actions.ts) and include them in
+[the catalog](../packages/access/src/actions.ts). The ordered tuple drives the
+UI and OpenAPI enum. The API and browser use indexed lookups for grants.
+
+For record-level access, group actions, subject, scope and ownership in a
+[domain policy](../packages/access/src/customers.policy.ts). Include its actions
+in the catalog and register the policy in
+[rules.ts](../packages/access/src/rules.ts). Apply the ownership condition in
+the API query filter and browser record check. Only Customers uses `OWN` today.
+
 The API evaluates live grants and exact user exceptions from PostgreSQL. The
 protected admin role is permanent. CASL filters compose with business predicates
 in Prisma. Recheck administrative changes inside serializable transactions,
@@ -250,10 +261,17 @@ instants.
 
 ## Audit, files and maintenance
 
-Define each successful event in
-[`@starter/audit-events`](../packages/audit-events/src/index.ts). The API uses
-its category and entity type when writing the event. TypeScript checks that the
-web app has a label for every event key. HTTP failures keep their method and
+Define successful events in a domain file such as
+[customers.events.ts](../packages/audit-events/src/customers.events.ts).
+[`@starter/audit-events`](../packages/audit-events/src/index.ts) combines the
+groups. The API writes the category and entity type from that catalog.
+
+Keep translated events, actions and change summaries in the corresponding
+[web label file](../apps/web/src/shared/lib/labels/customers.labels.ts).
+TypeScript checks coverage when
+[events](../apps/web/src/shared/lib/event.labels.ts) and
+[actions](../apps/web/src/shared/lib/action.labels.ts) are assembled. Event
+order determines the audit filter order. HTTP failures keep their method and
 route, and historical codes without a label remain readable.
 
 Define supported MIME types and extensions in

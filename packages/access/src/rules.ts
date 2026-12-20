@@ -1,7 +1,18 @@
-import { levelsFor, type ActionKey, type GrantLevel } from './actions.js';
+import type { ActionKey, GrantLevel } from './actions.js';
+import { customerPolicy } from './customers.policy.js';
+
+const policies = [customerPolicy];
+const policyByAction = new Map<ActionKey, (typeof policies)[number]>();
+for (const policy of policies) {
+  for (const action of policy.actions) policyByAction.set(action, policy);
+}
+
+export function levelsFor(action: ActionKey): GrantLevel[] {
+  return policyByAction.get(action)?.scoped.has(action) ? ['OWN', 'ALL'] : ['ALLOW'];
+}
 
 export function subjectFor(action: ActionKey) {
-  return action.startsWith('customers.') ? 'Customer' : 'Application';
+  return policyByAction.get(action)?.subject ?? 'Application';
 }
 
 export function ruleFor(action: ActionKey, level: GrantLevel | undefined, userId: string) {
@@ -9,6 +20,6 @@ export function ruleFor(action: ActionKey, level: GrantLevel | undefined, userId
   return {
     action,
     subject: subjectFor(action),
-    conditions: level === 'OWN' ? { assigneeId: userId } : undefined,
+    conditions: level === 'OWN' ? policyByAction.get(action)?.own(userId) : undefined,
   };
 }
