@@ -241,8 +241,9 @@ connecting existing infrastructure.
 
 ## Local checks
 
-After generation, run `pnpm exec knip` to review unused code. Review findings
-against CSS imports, generated SDK imports and Nest entry points before removing
-anything. This report is advisory. To enable read-only formatting and lint
-checks on staged paths and type checking before push, review existing Git hooks
-and run `pnpm exec lefthook install`.
+`pnpm check` runs Knip after SDK and route generation so the generated Axios
+client is available for dependency analysis. For a standalone check, run
+`pnpm generate` then `pnpm exec knip`. Review generated SDK imports and Nest
+entry points before removing dependencies. To enable read-only formatting and
+lint checks on staged paths and type checking before push, review existing Git
+hooks and run `pnpm hooks:install`.

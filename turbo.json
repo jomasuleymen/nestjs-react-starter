@@ -12,6 +12,10 @@
     "lint": {
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.oxlintrc.json"]
     },
+    "//#knip": {
+      "dependsOn": ["@starter/api-client#sdk:generate", "@starter/web#routes:generate"],
+      "cache": false
+    },
     "typecheck": {},
     "db:seed": { "cache": false }
   }
